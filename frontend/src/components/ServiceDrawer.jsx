@@ -12,7 +12,6 @@ export default function ServiceDrawer({
   onClose,
   onToggleStatus,
   onRefreshStatus,
-  onTogglePinned,
   onEdit,
   onReload,
   onOpenDirectory,
@@ -94,14 +93,13 @@ export default function ServiceDrawer({
     }
   }
 
-  function handleBackdropClick(event) {
-    if (event.target === event.currentTarget) {
-      onClose();
-    }
-  }
-
   return (
-    <div className="drawer-shell" onClick={handleBackdropClick}>
+    <div
+      className="drawer-shell"
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) event.preventDefault();
+      }}
+    >
       <aside
         ref={panelRef}
         className="service-drawer"
@@ -118,7 +116,6 @@ export default function ServiceDrawer({
             </span>
             <div className="drawer-title">
               <h2 title={service.name}>{service.name}</h2>
-              <span className="micro-tag">{service.type.toUpperCase()}</span>
             </div>
           </div>
           <button type="button" className="ghost-button small-button modal-close-button" onClick={onClose} aria-label="关闭" title="关闭">
@@ -148,7 +145,12 @@ export default function ServiceDrawer({
           ) : null}
 
           <div className="drawer-actions">
-            <button type="button" className="primary-button" disabled={busy} onClick={handlePrimary}>
+            <button
+              type="button"
+              className={`primary-button${primaryIcon === "stop" ? " stop-button" : ""}`}
+              disabled={busy}
+              onClick={handlePrimary}
+            >
               <Icon type={primaryIcon} className="button-icon" />
               <span>{primaryLabel}</span>
             </button>
@@ -170,35 +172,33 @@ export default function ServiceDrawer({
               <Icon type="log" className="button-icon" />
               <span>查看服务日志</span>
             </button>
+            {service.source !== "docker-container" ? (
+              <button type="button" className="ghost-button" disabled={busy} onClick={() => onOpenDirectory(service)}>
+                <Icon type="fileOpen" className="button-icon" />
+                <span>打开目录</span>
+              </button>
+            ) : null}
           </div>
 
-          <section className="drawer-more">
-            <h3>更多操作</h3>
-            <div className="drawer-more-actions">
-              <button type="button" className="ghost-button" onClick={() => onTogglePinned(service.id)}>
-                <Icon type="pin" className="button-icon" />
-                <span>{service.pinned ? "取消置顶" : "置顶"}</span>
-              </button>
-              {service.source !== "docker-container" ? (
-                <button type="button" className="ghost-button" disabled={busy} onClick={() => onOpenDirectory(service)}>
-                  <Icon type="fileOpen" className="button-icon" />
-                  <span>打开目录</span>
-                </button>
-              ) : null}
-              {service.type === "nginx" ? (
-                <button type="button" className="ghost-button" disabled={busy} onClick={() => onReload(service)}>
-                  <Icon type="reload" className="button-icon" />
-                  <span>重载配置</span>
-                </button>
-              ) : null}
-              {service.type === "docker" ? (
-                <button type="button" className="ghost-button" disabled={busy} onClick={() => onShowDocker(service)}>
-                  <Icon type="docker" className="button-icon" mono />
-                  <span>容器列表</span>
-                </button>
-              ) : null}
-            </div>
-          </section>
+          {service.type === "nginx" || service.type === "docker" ? (
+            <section className="drawer-more">
+              <h3>更多操作</h3>
+              <div className="drawer-more-actions">
+                {service.type === "nginx" ? (
+                  <button type="button" className="ghost-button" disabled={busy} onClick={() => onReload(service)}>
+                    <Icon type="reload" className="button-icon" />
+                    <span>重载配置</span>
+                  </button>
+                ) : null}
+                {service.type === "docker" ? (
+                  <button type="button" className="ghost-button" disabled={busy} onClick={() => onShowDocker(service)}>
+                    <Icon type="docker" className="button-icon" mono />
+                    <span>容器列表</span>
+                  </button>
+                ) : null}
+              </div>
+            </section>
+          ) : null}
 
           <dl className="drawer-facts">
             <div title={!metricsRunning ? (metrics?.error || "服务未运行，暂无资源数据") : undefined}>

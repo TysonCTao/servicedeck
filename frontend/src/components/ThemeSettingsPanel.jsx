@@ -30,7 +30,7 @@ export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }
                   type="button"
                   className={`theme-preset ${active ? "active" : ""}`}
                   aria-pressed={active}
-                  onClick={() => onChange({ ...preset.colors, style: preset.style || "classic" })}
+                  onClick={() => onChange({ ...preset.colors })}
                 >
                   <span className="theme-preset-swatch" style={{ background: preset.colors.backgroundColor }}>
                     <span style={{ background: preset.colors.accentColor }} />
@@ -41,6 +41,21 @@ export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }
               );
             })}
           </div>
+        </section>
+
+        <section className="form-section">
+          <h3>外观效果</h3>
+          <FormField label="玻璃质感" settingsAligned>
+            <label className="settings-switch" aria-label="玻璃质感">
+              <input
+                type="checkbox"
+                checked={theme.style === "glass"}
+                onChange={(event) => onChange({ style: event.target.checked ? "glass" : "classic" })}
+              />
+              <span className="settings-switch-slider" aria-hidden="true" />
+            </label>
+          </FormField>
+          <p className="template-hint theme-effect-hint">开启后，任意配色都会使用半透明玻璃质感与背景模糊效果。</p>
         </section>
 
         <section className="form-section">
@@ -85,7 +100,7 @@ export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }
         <div className="form-actions form-actions-end">
           <div className="theme-actions">
             <button type="button" className="ghost-button" onClick={onReset}>恢复默认</button>
-            <button type="submit" className="primary-button">保存配色</button>
+            <button type="submit" className="primary-button">保存主题</button>
           </div>
         </div>
       </form>

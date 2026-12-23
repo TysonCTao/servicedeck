@@ -26,6 +26,13 @@ type App struct {
 
 	compactBounds            domain.CompactWindowBounds
 	compactMinimizedToTray   bool
+	appIconSource            []byte
+	themeIconMu              sync.Mutex
+	updateStatus             domain.UpdateStatus
+	updateCheckMu            sync.Mutex
+	updateInstallMu          sync.Mutex
+	updateCheckerOnce        sync.Once
+	notifiedUpdateVersion    string
 	managedServices          map[string]domain.ManagedService
 	defaults                 map[string]domain.ManagedServiceDefaults
 	basicSettings            domain.BasicSettings
@@ -62,6 +69,7 @@ func New(compactBounds domain.CompactWindowBounds) *App {
 		defaults:        make(map[string]domain.ManagedServiceDefaults),
 		basicSettings:   domain.DefaultBasicSettings(),
 		themeSettings:   domain.DefaultThemeSettings(),
+		updateStatus:    domain.UpdateStatus{CurrentVersion: domain.AppVersion},
 		clock:           time.Now,
 		windowMode:      domain.LaunchModeMain,
 	}
@@ -89,6 +97,16 @@ func (a *App) AttachWindows(mainWindow, compactWindow *application.WebviewWindow
 //wails:ignore
 func (a *App) AttachNotifications(notifier *wailsnotifications.NotificationService) {
 	a.notifier = notifier
+	notifier.OnNotificationResponse(func(result wailsnotifications.NotificationResult) {
+		if result.Error != nil || result.Response.ID != updateNotificationID {
+			return
+		}
+		go func() {
+			if err := a.DownloadAndInstallUpdate(); err != nil {
+				a.notifyUpdateInstallFailure(err)
+			}
+		}()
+	})
 }
 
 // SetupTray creates the native system tray and its menu.
@@ -127,9 +145,11 @@ func (a *App) SetupTray(icon []byte) {
 	a.tray = tray
 	a.trayShowMain = showMain
 	a.trayShowCompact = showCompact
+	a.appIconSource = append([]byte(nil), icon...)
 	a.mu.Unlock()
 
 	a.refreshTrayMenu()
+	a.applyThemeIcons()
 }
 
 func (a *App) quitApplication() {
@@ -449,6 +469,34 @@ func (a *App) OnCompactWindowMoved(event *application.WindowEvent) {
 		x, y = snapX, snapY
 	}
 
+	next := domain.NormalizeCompactWindowBounds(domain.CompactWindowBounds{
+		X:      x,
+		Y:      y,
+		Width:  width,
+		Height: height,
+		Valid:  true,
+	})
+
+	a.mu.Lock()
+	if a.compactBounds != next {
+		a.compactBounds = next
+	}
+	a.mu.Unlock()
+}
+
+// OnCompactWindowResized keeps the remembered bounds in sync with the width
+// chosen by dragging the compact window edge. The height remains driven by the
+// compact layout whenever the visible service or environment counts change.
+//
+//wails:ignore
+func (a *App) OnCompactWindowResized(event *application.WindowEvent) {
+	window := a.compactWindow
+	if window == nil {
+		return
+	}
+
+	x, y := window.Position()
+	width, height := window.Size()
 	next := domain.NormalizeCompactWindowBounds(domain.CompactWindowBounds{
 		X:      x,
 		Y:      y,

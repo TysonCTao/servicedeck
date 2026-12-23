@@ -6,7 +6,8 @@ const (
 
 	CompactWidth     = 460
 	CompactHeight    = 280
-	CompactMinWidth  = 420
+	CompactMinWidth  = 360
+	CompactMaxWidth  = 720
 	CompactMinHeight = 220
 
 	SourceDockerContainer       = "docker-container"
@@ -95,6 +96,7 @@ type BasicSettings struct {
 	StatusRefreshDelaySeconds int  `json:"statusRefreshDelaySeconds"`
 	LaunchAtStartup           bool `json:"launchAtStartup"`
 	LaunchCompactOnStartup    bool `json:"launchCompactOnStartup"`
+	AutoCheckUpdates          bool `json:"autoCheckUpdates"`
 }
 
 type ThemeSettings struct {

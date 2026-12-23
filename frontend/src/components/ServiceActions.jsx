@@ -39,7 +39,12 @@ export default function ServiceActions({
       className={variant === "row" ? "row-actions" : "card-actions"}
       onClick={(event) => event.stopPropagation()}
     >
-      <button type="button" className={`${actionClass} action-primary`} disabled={busy} onClick={handlePrimary}>
+      <button
+        type="button"
+        className={`${actionClass} action-primary${primaryIcon === "stop" ? " action-danger" : ""}`}
+        disabled={busy}
+        onClick={handlePrimary}
+      >
         <Icon type={primaryIcon} className="card-action-icon" />
         <span>{primaryLabel}</span>
       </button>

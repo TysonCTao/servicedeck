@@ -3,6 +3,7 @@ import "./App.css";
 import { Events, System, Window } from "@wailsio/runtime";
 import CompactOverlay from "./components/CompactOverlay";
 import Icon from "./components/Icon";
+import ThemedAppIcon from "./components/ThemedAppIcon";
 import ThemeIconFilter from "./components/ThemeIconFilter";
 import SettingsView from "./components/SettingsView";
 import EnvironmentView from "./components/EnvironmentView";
@@ -616,6 +617,19 @@ function App() {
     }, "保存基础参数设置失败");
   }
 
+  async function handleAutoCheckUpdatesChange(enabled) {
+    await runAction(async () => {
+      const nextValue = Boolean(enabled);
+      const saved = await saveBasicSettings({ ...basicSettings, autoCheckUpdates: nextValue });
+      const nextBasicSettings = saved ?? { ...basicSettings, autoCheckUpdates: nextValue };
+      lastHydratedBasicSettingsRef.current = JSON.stringify(nextBasicSettings);
+      setBasicSettings(nextBasicSettings);
+      persistBasicSettings(nextBasicSettings);
+      setBasicSettingsForm(toBasicSettingsForm(nextBasicSettings));
+      setFeedback(nextValue ? "已开启自动检查更新" : "已关闭自动检查更新");
+    }, "保存自动检查更新设置失败");
+  }
+
   function handleThemeChange(patch) {
     setThemeForm((current) => normalizeThemeSettings({ ...current, ...patch }));
   }
@@ -629,7 +643,7 @@ function App() {
       setThemeForm(nextTheme);
       persistThemeSettings(nextTheme);
       setSettingsUpdated(nowLabel());
-      setFeedback("主题配色已保存");
+      setFeedback("主题设置已保存");
     }, "保存主题配色失败");
   }
 
@@ -763,6 +777,7 @@ function App() {
             services={services}
             metrics={resourceMetrics}
             environments={environmentItems}
+            accentColor={appliedTheme.accentColor}
             onRestore={handleRestoreMainWindow}
           />
         ) : null}
@@ -772,9 +787,11 @@ function App() {
         <section className="panel dashboard-panel">
           <div className="panel-header app-titlebar drag-region" onDoubleClick={handleTitleBarDoubleClick}>
             <div className="brand">
-              <div className="brand-mark"><Icon type="grid" className="brand-mark-icon" /></div>
+              <div className="brand-mark">
+                <ThemedAppIcon accentColor={appliedTheme.accentColor} className="brand-mark-icon" />
+              </div>
               <div>
-                <span>ServiceDeck <small className="brand-tag">本地服务台</small></span>
+                <span>ServiceDeck</span>
               </div>
             </div>
             <div className="no-drag">
@@ -788,7 +805,7 @@ function App() {
                 <button type="button" className={`nav-item ${activeView === "all" ? "active" : ""}`} onClick={() => setActiveView("all")}>
                   <Icon type="program" className="nav-icon" mono />
                   <span>服务</span>
-                  <span className="nav-count">{services.length}</span>
+                  <span className="nav-count">{services.length > 0 ? services.length : "-"}</span>
                 </button>
                 <nav className="nav-list">
                   {NAV_ITEMS.map((item) => (
@@ -800,6 +817,9 @@ function App() {
                     >
                       <Icon type={item.icon} className="nav-icon" />
                       <span>{item.label}</span>
+                      {item.key === "environments" ? (
+                        <span className="nav-count">{environmentItems.length > 0 ? environmentItems.length : "-"}</span>
+                      ) : null}
                     </button>
                   ))}
                 </nav>
@@ -916,6 +936,8 @@ function App() {
                   themeForm={themeForm}
                   platform={platform}
                   about={{ total: services.length, running: statusCounts.running, pinned: pinnedCount }}
+                  autoCheckUpdates={Boolean(basicSettings.autoCheckUpdates)}
+                  onAutoCheckUpdatesChange={handleAutoCheckUpdatesChange}
                   onSelectSection={setActiveSettingsSection}
                   onPickInstallDir={handlePickInstallDir}
                   onBasicSettingsChange={(patch) => setBasicSettingsForm((current) => ({ ...current, ...patch }))}
@@ -952,7 +974,6 @@ function App() {
           onClose={() => setShowDetailDrawer(false)}
           onToggleStatus={handleToggleStatus}
           onRefreshStatus={handleRefreshStatus}
-          onTogglePinned={handleTogglePinned}
           onEdit={openEditPanel}
           onReload={handleReload}
           onOpenDirectory={handleOpenDirectory}

@@ -36,25 +36,23 @@ export default function ServiceCard({
         </div>
         <div className="service-card-summary">
           <div className="card-title-row">
-            <h2 title={service.name}>{identity.title}</h2>
-            <span className="micro-tag">{service.type.toUpperCase()}</span>
+            <h2>{identity.title}</h2>
           </div>
           {identity.detail ? (
-            <span className="service-instance" title={service.name}>{identity.detail}</span>
+            <span className="service-instance">{identity.detail}</span>
           ) : null}
           <div className="card-meta-row">
-            <span className={`status-pill ${view.tone}`} title={view.error || undefined}>
+            <span className={`status-pill ${view.tone}`}>
               <span className="status-dot" />
               {view.label}
             </span>
-            <span className="card-ports" title={ports}>{ports}</span>
+            <span className="card-ports">{ports}</span>
           </div>
         </div>
         <button
           type="button"
           className={`pin-button ${service.pinned ? "active" : ""}`}
           aria-label={service.pinned ? "取消置顶" : "置顶"}
-          title={service.pinned ? "取消置顶" : "置顶"}
           onClick={(event) => {
             event.stopPropagation();
             onTogglePinned(service.id);
@@ -66,7 +64,7 @@ export default function ServiceCard({
       {view.checkFailed || !service.statusCheck ? (
         <div className="card-check-slot">
           {view.checkFailed ? (
-            <p className="card-check-error" title={view.error}>检查失败：{view.error || "无法确认当前状态"}</p>
+            <p className="card-check-error">检查失败：{view.error || "无法确认当前状态"}</p>
           ) : (
             <p className="card-check-hint">尚未检查运行状态</p>
           )}

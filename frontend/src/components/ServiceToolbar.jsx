@@ -1,4 +1,4 @@
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "./Icon";
 
 export default function ServiceToolbar({
@@ -16,16 +16,9 @@ export default function ServiceToolbar({
   onOpenDocker,
 }) {
   const [addMenuOpen, setAddMenuOpen] = useState(false);
-  const addMenuRef = useRef(null);
 
   useEffect(() => {
     if (!addMenuOpen) return undefined;
-
-    function handlePointerDown(event) {
-      if (addMenuRef.current && !addMenuRef.current.contains(event.target)) {
-        setAddMenuOpen(false);
-      }
-    }
 
     function handleKeyDown(event) {
       if (event.key === "Escape") {
@@ -33,10 +26,8 @@ export default function ServiceToolbar({
       }
     }
 
-    document.addEventListener("mousedown", handlePointerDown);
     document.addEventListener("keydown", handleKeyDown);
     return () => {
-      document.removeEventListener("mousedown", handlePointerDown);
       document.removeEventListener("keydown", handleKeyDown);
     };
   }, [addMenuOpen]);
@@ -77,7 +68,7 @@ export default function ServiceToolbar({
           >
             <Icon type="refresh" className="button-icon" />
           </button>
-          <div className="add-menu" ref={addMenuRef}>
+          <div className="add-menu">
             <button
               type="button"
               className="toolbar-icon-button add-menu-toggle"

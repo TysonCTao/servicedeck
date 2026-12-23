@@ -161,16 +161,23 @@ func (a *App) SaveDefaults(input domain.ManagedServiceDefaults) (domain.ManagedS
 
 func (a *App) SaveBasicSettings(input domain.BasicSettings) (domain.BasicSettings, error) {
 	a.mu.Lock()
-	defer a.mu.Unlock()
-
+	wasAutoCheckingUpdates := a.basicSettings.AutoCheckUpdates
 	a.basicSettings = domain.NormalizeBasicSettings(input)
+	settings := a.basicSettings
 	if err := platform.SyncLaunchAtStartup(a.basicSettings.LaunchAtStartup, a.basicSettings.LaunchCompactOnStartup); err != nil {
+		a.mu.Unlock()
 		return domain.BasicSettings{}, err
 	}
 	if err := a.saveLocked(); err != nil {
+		a.mu.Unlock()
 		return domain.BasicSettings{}, err
 	}
-	return a.basicSettings, nil
+	a.mu.Unlock()
+
+	if settings.AutoCheckUpdates && !wasAutoCheckingUpdates {
+		go a.runScheduledUpdateCheck()
+	}
+	return settings, nil
 }
 
 func (a *App) SaveThemeSettings(input domain.ThemeSettings) (domain.ThemeSettings, error) {
@@ -180,13 +187,15 @@ func (a *App) SaveThemeSettings(input domain.ThemeSettings) (domain.ThemeSetting
 	}
 
 	a.mu.Lock()
-	defer a.mu.Unlock()
-
 	a.themeSettings = theme
 	if err := a.saveLocked(); err != nil {
+		a.mu.Unlock()
 		return domain.ThemeSettings{}, err
 	}
-	return a.themeSettings, nil
+	a.mu.Unlock()
+
+	a.applyThemeIcons()
+	return theme, nil
 }
 
 func (a *App) ClearLogs() error {

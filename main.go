@@ -91,15 +91,19 @@ func main() {
 		},
 	})
 	compactWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
-		Name:          "compact",
-		Title:         "ServiceDeck Compact",
-		Width:         compactBounds.Width,
-		Height:        compactBounds.Height,
-		MinWidth:      domain.CompactMinWidth,
-		MinHeight:     domain.CompactMinHeight,
-		URL:           "/?window=compact",
-		Frameless:     true,
-		AlwaysOnTop:   false,
+		Name:        "compact",
+		Title:       "ServiceDeck Compact",
+		Width:       compactBounds.Width,
+		Height:      compactBounds.Height,
+		MinWidth:    domain.CompactMinWidth,
+		MaxWidth:    domain.CompactMaxWidth,
+		MinHeight:   domain.CompactMinHeight,
+		URL:         "/?window=compact",
+		Frameless:   true,
+		AlwaysOnTop: false,
+		// Width is resized only through the overlay's custom edge handles so the
+		// height can stay content-driven; native edge resizing would also
+		// change the height.
 		DisableResize: true,
 		// The compact overlay renders its own caption controls; hide the native
 		// frameless close glyph.
@@ -123,7 +127,12 @@ func main() {
 	mainWindow.RegisterHook(events.Common.WindowClosing, appService.OnMainWindowClosing)
 	compactWindow.RegisterHook(events.Common.WindowClosing, appService.OnCompactWindowClosing)
 	compactWindow.RegisterHook(events.Common.WindowDidMove, appService.OnCompactWindowMoved)
+	compactWindow.RegisterHook(events.Common.WindowDidResize, appService.OnCompactWindowResized)
+	refreshThemeIcons := func(_ *application.WindowEvent) { appService.ApplyThemeIcons() }
+	mainWindow.RegisterHook(events.Common.WindowRuntimeReady, refreshThemeIcons)
+	compactWindow.RegisterHook(events.Common.WindowRuntimeReady, refreshThemeIcons)
 	appService.SetupTray(appIcon)
+	appService.StartUpdateChecker()
 
 	if err := wailsApp.Run(); err != nil {
 		println("Error:", err.Error())

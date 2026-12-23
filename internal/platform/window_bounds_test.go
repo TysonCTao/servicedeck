@@ -60,9 +60,9 @@ func TestSnapCompactWindowPrefersOverlappingScreen(t *testing.T) {
 
 func TestComputeCompactWindowBoundsUsesPrimaryDIPWorkArea(t *testing.T) {
 	primary := WindowWorkArea{X: 0, Y: 0, Width: 1707, Height: 1019}
-	got := ComputeCompactWindowBounds(domain.CompactWindowBounds{Width: 320, Height: 476}, []WindowWorkArea{primary}, primary)
-	if !got.Valid || got.X != 1363 || got.Y != 24 {
-		t.Fatalf("got %+v, want valid position (1363, 24)", got)
+	got := ComputeCompactWindowBounds(domain.CompactWindowBounds{Width: 520, Height: 476}, []WindowWorkArea{primary}, primary)
+	if !got.Valid || got.Width != 520 || got.X != 1163 || got.Y != 24 {
+		t.Fatalf("got %+v, want valid width 520 at position (1163, 24)", got)
 	}
 }
 

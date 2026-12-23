@@ -27,7 +27,7 @@
     linear-gradient(155deg, rgba(255, 255, 255, 0.88), rgba(255, 255, 255, 0.70));
   backdrop-filter: blur(24px) saturate(130%);
   box-shadow: none;
-  padding: 20px;
+  padding: 8px 12px 12px;
   display: flex;
   flex-direction: column;
   gap: 16px;
@@ -44,11 +44,60 @@
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.28);
 }
 .compact-card.locked {
-  --wails-draggable: no-drag;
+  --wails-draggable: drag;
 }
 .compact-card.selecting .compact-list { user-select: text; }
 .compact-card.selecting .compact-header { cursor: default; user-select: none; }
-.compact-card.locked .compact-header { cursor: default; }
+.compact-card.locked .compact-header { cursor: grab; }
+
+/* Locked hides the header controls (except the lock itself), keeps version
+   toggles usable, disables edge resizing, and keeps the window draggable. */
+.compact-card.locked .compact-header-actions > .compact-header-button {
+  display: none;
+}
+.compact-card.locked .compact-resize-handle {
+  display: none;
+}
+
+/* Invisible edge hit areas with a subtle grip. Height stays content-driven, so
+   only the left and right edges can be dragged. */
+.compact-resize-handle {
+  position: absolute;
+  top: 8px;
+  bottom: 8px;
+  z-index: 25;
+  width: 10px;
+  cursor: ew-resize;
+  touch-action: none;
+  --wails-draggable: no-drag;
+}
+.compact-resize-handle-left { left: 0; }
+.compact-resize-handle-right { right: 0; }
+.compact-resize-handle::after {
+  content: "";
+  position: absolute;
+  top: 50%;
+  width: 3px;
+  height: 28px;
+  margin-top: -14px;
+  border-radius: 999px;
+  background: rgba(var(--accent-rgb), 0.22);
+  transition: height 140ms ease, margin-top 140ms ease, background-color 140ms ease;
+  pointer-events: none;
+}
+.compact-resize-handle-left::after { left: 2px; }
+.compact-resize-handle-right::after { right: 2px; }
+.compact-resize-handle:hover::after,
+.compact-resize-handle.active::after {
+  height: 40px;
+  margin-top: -20px;
+  background: rgba(var(--accent-rgb), 0.44);
+}
+body.compact-resizing,
+body.compact-resizing * {
+  cursor: ew-resize !important;
+  user-select: none !important;
+}
 
 /* Shared with the modal header; compact-specific sizing is scoped below. */
 .compact-header {
@@ -78,8 +127,8 @@
   flex: 1 1 auto;
 }
 .compact-app-icon {
-  width: 32px;
-  height: 32px;
+  width: 28px;
+  height: 28px;
   flex: 0 0 auto;
   object-fit: contain;
   border-radius: 9px;
@@ -312,39 +361,6 @@
   font-weight: 500;
   white-space: nowrap;
 }
-.compact-section-link {
-  display: inline-flex;
-  align-items: center;
-  gap: 3px;
-  flex: 0 0 auto;
-  border: 0;
-  padding: 0;
-  background: transparent;
-  color: var(--text-muted);
-  font-size: 11px;
-  font-weight: 500;
-  line-height: 1.2;
-  cursor: pointer;
-  transform: none;
-  --wails-draggable: no-drag;
-  transition: color 140ms ease;
-}
-.compact-section-link:hover {
-  color: var(--text-secondary);
-  background: transparent;
-  transform: none;
-}
-.compact-section-link svg {
-  width: 11px;
-  height: 11px;
-  display: block;
-  fill: none;
-  stroke: currentColor;
-  stroke-width: 1.6;
-  stroke-linecap: round;
-  stroke-linejoin: round;
-}
-
 .compact-list {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -357,8 +373,9 @@
   padding-right: 2px;
 }
 
-/* Keep the 60px cards, 8px card gaps, 48px header, 20px section headers, and
-   44px environment cards in sync with domain.CompactWindowHeightForCounts. */
+/* Keep the 8px top / 12px side and bottom card padding, 60px cards, 8px card
+   gaps, 48px header, 20px section headers, and 44px environment cards in sync
+   with domain.CompactWindowHeightForCounts. */
 .compact-item {
   position: relative;
   display: flex;
@@ -565,8 +582,9 @@
   top: calc(100% + 6px);
   left: 0;
   z-index: 30;
-  width: 224px;
-  max-width: calc(100vw - 48px);
+  width: max-content;
+  min-width: 188px;
+  max-width: min(264px, calc(100vw - 48px));
   max-height: 160px;
   display: flex;
   flex-direction: column;

@@ -20,6 +20,8 @@ export default function SettingsView({
   settingsUpdated,
   platform,
   about,
+  autoCheckUpdates,
+  onAutoCheckUpdatesChange,
   onSelectSection,
   onPickInstallDir,
   onBasicSettingsChange,
@@ -71,7 +73,7 @@ export default function SettingsView({
             <span className="settings-section-icon"><Icon type="palette" className="settings-section-icon-img" /></span>
             <span className="settings-menu-copy">
               <strong>主题配色</strong>
-              <small>自定义主色、底色和图标颜色</small>
+              <small>自定义配色、图标与玻璃质感</small>
             </span>
           </button>
           <button type="button" className={`settings-menu-item ${activeSection === "about" ? "active" : ""}`} onClick={() => onSelectSection("about")}>
@@ -240,6 +242,8 @@ export default function SettingsView({
               total={about?.total ?? 0}
               running={about?.running ?? 0}
               pinned={about?.pinned ?? 0}
+              autoCheckUpdates={Boolean(autoCheckUpdates)}
+              onAutoCheckUpdatesChange={onAutoCheckUpdatesChange}
             />
           </section>
         )}

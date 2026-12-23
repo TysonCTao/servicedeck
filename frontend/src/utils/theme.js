@@ -7,8 +7,9 @@ export const DEFAULT_THEME_SETTINGS = Object.freeze({
 
 export const THEME_STORAGE_KEY = "servicedeck.theme-settings";
 
-// design/2.md: ice-blue canvas with a technology-blue accent.
-const GLASS_THEME_COLORS = Object.freeze({
+// design/2.md: ice-blue canvas with a technology-blue accent. It is a regular
+// palette now; glass is an independent style option that any palette can use.
+const ICE_BLUE_THEME_COLORS = Object.freeze({
   accentColor: "#247BEB",
   backgroundColor: "#DCEBFF",
   iconColor: "#247BEB",
@@ -76,10 +77,9 @@ export const THEME_PRESETS = [
     colors: { accentColor: "#4D5A65", backgroundColor: "#F4F5F6", iconColor: "#343E47" },
   },
   {
-    id: "ice-blue-glass",
-    label: "冰蓝玻璃",
-    style: "glass",
-    colors: GLASS_THEME_COLORS,
+    id: "ice-blue",
+    label: "冰蓝",
+    colors: ICE_BLUE_THEME_COLORS,
   },
 ];
 
@@ -100,9 +100,9 @@ function normalizeThemeStyle(style, colors) {
   const value = typeof style === "string" ? style.trim().toLowerCase() : "";
   if (value === "glass" || value === "classic") return value;
   if (!value
-    && colors.accentColor === GLASS_THEME_COLORS.accentColor
-    && colors.backgroundColor === GLASS_THEME_COLORS.backgroundColor
-    && colors.iconColor === GLASS_THEME_COLORS.iconColor) {
+    && colors.accentColor === ICE_BLUE_THEME_COLORS.accentColor
+    && colors.backgroundColor === ICE_BLUE_THEME_COLORS.backgroundColor
+    && colors.iconColor === ICE_BLUE_THEME_COLORS.iconColor) {
     return "glass";
   }
   return "classic";
@@ -211,11 +211,12 @@ export function getInitialThemeSettings() {
   return readPersistedThemeSettings() || normalizeThemeSettings(DEFAULT_THEME_SETTINGS);
 }
 
+const THEME_COLOR_KEYS = ["accentColor", "backgroundColor", "iconColor"];
+
+// Presets only describe colors, so the active preset stays highlighted no
+// matter which appearance style (classic or glass) is selected.
 export function themePresetMatches(theme, preset) {
   const current = normalizeThemeSettings(theme);
-  const presetTheme = normalizeThemeSettings({
-    ...(preset.colors || {}),
-    style: preset.style || "classic",
-  });
-  return Object.keys(DEFAULT_THEME_SETTINGS).every((key) => current[key] === presetTheme[key]);
+  const presetColors = normalizeThemeSettings(preset.colors || {});
+  return THEME_COLOR_KEYS.every((key) => current[key] === presetColors[key]);
 }

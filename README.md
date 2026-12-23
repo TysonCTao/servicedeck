@@ -1,140 +1,88 @@
-# ServiceDeck（服务台）
+<div align="center">
+  <img src="build/appicon.png" alt="ServiceDeck 图标" width="112" height="112" />
+  <h1>ServiceDeck（服务台）</h1>
+  <p>为 Windows 打造的本地服务管理桌面工具。<br />把数据库、中间件、Docker 容器、Windows 服务和本地程序，收进一个窗口统一管理。</p>
 
-一个基于 Go、React 和 Wails v3 的本地服务台，用来统一管理中间件进程、数据库、Docker 容器、Windows 服务和本地程序：查看状态、启停、读取日志以及管理默认模板。
+  [![Latest release](https://img.shields.io/github/v/release/TysonCTao/servicedeck?display_name=tag&sort=semver)](https://github.com/TysonCTao/servicedeck/releases)
+  [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D6?logo=windows11&logoColor=white)](#运行要求)
+  [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+</div>
 
-## 技术栈
+## 简介
 
-- Go 1.26+（`go.mod` 使用 `go 1.26.0`，Go 1.21+ 会自动切换工具链）
-- React 18
-- Wails v3（`github.com/wailsapp/wails/v3 v3.1.0`）
-- `@wailsio/runtime` 3.1.0
-- Vite 3 + pnpm
+ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机运行的数据库、中间件、Docker 容器、Windows 服务和普通程序集中到一个界面里：查看状态、启动和停止、了解资源占用、查看日志，以及管理常用模板。
 
-## 开发环境准备
+无需账号，也没有云端依赖——配置和服务数据都保存在本机。
 
-```bash
-go install github.com/wailsapp/wails/v3/cmd/wails3@v3.1.0
-npm install -g pnpm
-```
+## 功能特性
 
-安装后确认 `wails3` 在 PATH 中（默认位于 `%USERPROFILE%\go\bin`）：
+- **统一管理**：支持本地程序、Windows 服务、Docker 容器，以及 44 个常见的数据库与中间件模板。
+- **状态与启停**：启动、停止、刷新服务状态；状态检查失败时显示“待确认”，不误报为已停止。
+- **资源监控**：展示运行时长、CPU 占比和内存占用。
+- **日志**：查看服务执行日志，支持自动刷新与导出。
+- **开发环境**：自动检测 Git、Node.js、Python、Java、Go、Rust、.NET 等常见开发环境，展示多版本信息，也支持手动维护。
+- **服务发现**：可扫描并导入 Docker 容器和 Windows 服务，也支持从零新增服务。
+- **双窗口**：主窗口负责完整管理；悬浮窗常驻桌面，可拖拽、边缘吸附、锁定位置、置顶显示，并记住上次的位置与宽度。
+- **主题外观**：内置 13 套配色预设，支持自定义主题主色、页面底色与界面图标颜色；玻璃质感为独立开关，任意配色都可搭配使用。托盘和任务栏图标会跟随主题主色变化。
+- **版本更新**：关于页显示当前版本，可从 GitHub Releases 检查更新；发现新版本后可一键下载、自动替换程序并重启。也可开启自动检查更新，在启动时及每天检查新版本并提醒。
 
-```bash
-wails3 version
-```
+## 下载
 
-## 安装前端依赖
+前往 [Releases](https://github.com/TysonCTao/servicedeck/releases) 下载最新版本：
 
-```bash
-cd frontend
-pnpm install
-```
+- **zip 版（推荐）**：解压后运行 `servicedeck.exe`
+- **单文件版**：直接运行 `.exe`
 
-## 本地开发
+## 运行要求
 
-在项目根目录执行：
+- Windows 10 / 11 x64
+- Microsoft Edge WebView2 Runtime（Windows 11 已自带，Windows 10 通常随 Edge 安装）
+- 首次启动需要管理员权限，以便管理 Windows 服务和系统级进程
 
-```bash
-wails3 task dev
-```
+运行程序无需额外安装 Go、Node.js 或数据库等环境。
 
-等价于 `wails3 dev -config ./build/config.yml -port 34115`，会启动 Vite 开发服务器并在变更时重新编译 Go 后端。
+## 快速开始
 
-## 生产构建
+1. 下载并解压（或直接打开单文件版）。
+2. 首次启动时允许管理员权限请求。
+3. 在「服务」页点击右上角的添加按钮，选择“新增服务”“扫描 Windows 服务”或“Docker 容器”。
+4. 在服务卡片上启动、停止服务，或打开详情查看日志、安装目录和更多信息。
+5. 在「环境」页自动检测本机的开发环境，在「设置」中调整主题配色和基础偏好。
 
-在项目根目录执行：
+## 界面与操作
 
-```bash
-wails3 build
-```
+### 主窗口
 
-构建完成后，可执行文件输出到 `build/bin/servicedeck.exe`。前端绑定由构建任务通过 `wails3 generate bindings` 自动生成到 `frontend/bindings/`，也可以手动执行：
+- 无边框窗口，提供最小化、最大化/还原、切换到悬浮窗和关闭到托盘。
+- 服务支持卡片与列表两种视图，可按状态筛选、搜索、置顶排序。
+- 点击服务卡片可打开详情抽屉，查看状态、资源占用、端口、安装目录、日志和最近事件。
 
-```bash
-wails3 generate bindings -clean=true
-```
+### 悬浮窗
 
-## 项目结构
+- 紧凑显示正在运行的服务和开发环境，可切换回主窗口。
+- 可拖拽左右边缘调整宽度（360–720px），宽度和位置会被记住。
+- 支持拖动、边缘吸附与锁定（锁定后隐藏顶部其余按钮并禁止拖动边缘调宽，仍可拖动窗口位置和多版本环境的版本按钮）；高度随内容自动调整，并限制在当前屏幕可用范围内。
+- 点击顶部的固定按钮可将悬浮窗固定在最顶端，再次点击取消置顶。
+- 可以通过托盘图标重新显示，或在托盘中彻底退出。
 
-```text
-servicedeck/
-├─ frontend/                React 前端
-│  ├─ bindings/             Wails v3 自动生成的绑定（不要手改）
-│  └─ src/
-│     ├─ api/               Wails 绑定的调用封装
-│     ├─ components/        页面、面板与通用组件
-│     ├─ hooks/             窗口模式、主题、轮询等自定义 Hooks
-│     ├─ utils/             表单转换、主题色、常量与格式化
-│     ├─ App.jsx            应用壳与状态编排
-│     └─ main.jsx           入口
-├─ internal/
-│  ├─ app/                  Wails 服务：CRUD、动作、窗口/托盘、存储、导入
-│  ├─ command/              命令执行器与状态探测
-│  ├─ domain/               领域模型（ManagedService）、默认模板、纯辅助函数
-│  ├─ integration/          Docker、Windows 服务、日志文件集成
-│  └─ platform/             平台适配（提权、PowerShell、开机自启、窗口位置）
-├─ build/                   Wails v3 构建配置
-│  ├─ config.yml            应用元数据与 dev 模式配置
-│  ├─ Taskfile.yml          公共任务（绑定生成、前端构建等）
-│  └─ windows/              Windows 构建任务、清单与图标
-├─ Taskfile.yml             项目任务入口
-├─ main.go                  应用入口（application.New、主/悬浮窗、托盘挂载）
-├─ go.mod / go.sum          Go 模块定义（module servicedeck）
-└─ README.md
-```
+### 主题与外观
 
-构建配置说明：
+- 默认主题为“苔石白 · Moss Deck”，内置 13 套预设配色。
+- 支持自定义主题主色、页面底色和界面图标颜色，主窗口与悬浮窗实时共享。
+- 玻璃质感可单独开关，开启后任意配色都能使用 Windows 11 Acrylic 原生背景模糊与半透明玻璃层次。
+- 托盘图标和任务栏图标会按当前主题主色重新着色。
 
-- `wails3 build` / `wails3 task build`：生产构建（`-tags production`）。
-- `wails3 build DEV=true`：开发构建（供 `wails3 dev` 使用）。
-- 应用前端静态资源通过 `//go:embed all:frontend/dist` 打包进可执行文件。
+## 数据与隐私
 
-## 窗口模型
+- 配置与服务数据保存在程序所在目录的 `servicedeck/service-state.json`。
+- 所有服务数据都留在本机，不会上传到网络。版本更新检查会访问 GitHub 公网 API，下载更新时会从 GitHub Releases 下载新版本程序；这些网络访问仅在手动检查/更新或开启“自动检查更新”后才会发起。
+- 如需彻底移除程序，请先从托盘菜单退出，再删除程序文件及同目录下的 `servicedeck` 数据目录。
 
-Wails v3 支持单进程多窗口，应用只运行一个进程，同时创建两个窗口：
+## 反馈
 
-- **主窗口**：完整管理界面，无系统边框，顶部为自绘标题栏，提供最小化、最大化/还原、缩小到悬浮窗、关闭到托盘四个控制。
-- **悬浮窗**：无边框紧凑状态窗口，宽度固定 460px，不强制置顶，使用 Windows 11 原生圆角和窗口阴影。顶部显示应用图标、ServiceDeck 标题和“x 个服务 · y 个环境”副标题，右侧提供最小化到托盘、放大到主窗口、锁定位置和打开设置四个按钮；点击最小化会隐藏悬浮窗并弹出系统通知，提示程序仍在后台运行、点击托盘图标即可恢复。内容分为“运行中的服务”和“开发环境”两个区域；运行中服务区展示服务卡片与运行/CPU/内存信息；开发环境区使用两列环境卡片，卡片内含品牌图标、环境名称和版本标签，1–3 个版本直接显示标签，4 个及以上折叠为版本数量按钮并可在当前窗口内展开版本浮层，默认版本以绿色圆点标识；环境区标题中的安装数量可打开主窗口环境页。高度按运行中服务数量和环境卡片行数自动增长，避免列表内部滚动；超过当前屏幕可用高度时才回退为滚动。
+遇到问题或有功能建议，欢迎在 [Issues](https://github.com/TysonCTao/servicedeck/issues) 中反馈。
 
-两个窗口共享同一个 Go `App` 服务实例和内存状态，切换窗口只做原生显示/隐藏，不再通过子进程 + 控制文件同步状态。关闭主窗口会隐藏到系统托盘；悬浮窗的放大按钮会恢复主窗口；托盘提供“显示主窗口 / 显示悬浮窗 / 退出程序”。
-
-悬浮窗可以按住任意空白区域拖动；位置会被约束在当前显示器的工作区内，靠近屏幕边缘时自动吸附，并在每次缩小/放大之间保留上一次的位置。锁定位置后不能拖动，但窗口层级和其他按钮不受影响，短按锁定按钮会显示“长按解锁”提示并播放动画，按住约 0.8 秒解锁。点击悬浮窗的最小化按钮后，单击托盘图标可直接恢复悬浮窗，其余情况下单击托盘图标打开主窗口；托盘菜单中的“显示悬浮窗”始终可用。切换到另一块显示器或分辨率发生变化后，悬浮窗会自动回到当前可用工作区。悬浮窗默认用于拖动，按住 Shift 后可拖选其中的文字。主界面中服务名、类型、端口、备注、路径、错误和日志等正文内容可选中复制，按钮、导航、状态胶囊和标题栏等控件与窗口装饰不可选中。服务页的标题、筛选、搜索和视图切换固定在顶部，只有卡片/列表区域滚动。整体界面使用默认的苔石白毛玻璃主题，可在设置中心的「主题配色」中自定义主题主色、页面底色和界面图标颜色，主窗口与悬浮窗共享同一套主题。
-
-## 主题
-
-默认主题为 **苔石白 · Moss Deck**：雾白玻璃、苔石绿强调色、统一的运行/启动/停止/待确认状态色、Windows 系统字体。设置中心的「主题配色」提供 13 套预设（默认仍为苔石白），并支持自定义主题主色、页面底色和界面图标颜色；修改时会实时预览，保存后持久化并同步到主窗口与悬浮窗。其中「冰蓝玻璃」采用冰川蓝底色与科技蓝强调色，并启用完整的玻璃样式：主窗口和悬浮窗使用 Windows 11 Acrylic 原生背景模糊，配合半透明玻璃层、顶部边缘高光、蓝灰色文字、柔和阴影与更大的卡片圆角；其他主题保持原有的经典样式。主题颜色不限制明暗或对比度，由用户自行调整显示效果；全局滚动条使用主题强调色的半透明滑块。运行状态色保持语义固定，服务默认设置优先使用程序自身图标，通用程序图标跟随主题图标颜色，服务卡片中的 Nginx、MySQL、Docker 等品牌图标保留原色。
-
-## 命名
-
-- 产品、模块、可执行文件、数据目录与绑定路径统一使用 `ServiceDeck` / `servicedeck`，仓库目录为 `servicedeck`。
-- 领域模型使用 `ManagedService`；所有数据库、容器、服务和普通程序都统一为受管服务。
-- 数据文件：可执行文件同目录下的 `servicedeck/service-state.json`。
-- 开机自启注册表值：`ServiceDeck`。
-- 本地界面偏好：localStorage 键 `servicedeck.basic-settings`、`servicedeck.theme-settings`。
-
-## 当前功能
-
-- 服务新增、编辑、删除
-- 44 个主流数据库与中间件模板，按数据库/中间件分组并按常见使用热度排序：Nginx、Docker、通用服务，MySQL/MariaDB/PostgreSQL/SQL Server/Oracle/ClickHouse/TiDB、MongoDB/Redis/Memcached/Cassandra/HBase/Neo4j/InfluxDB、Elasticsearch/OpenSearch/Solr、RabbitMQ/Kafka/RocketMQ/ActiveMQ/Pulsar/NATS、ZooKeeper/etcd/Consul/Nacos、OpenResty/Apache/Caddy/Traefik/HAProxy/Kong/APISIX、Tomcat/Jetty/WildFly/WebLogic/WebSphere、MinIO；模板优先使用真实产品图标，通用图标跟随主题图标颜色
-- 服务启动、停止、状态刷新；检查失败显示“待确认”而不是误报已停止
-- 服务运行时长、CPU 占比与内存占比（Windows 服务、Docker 容器、普通命令服务）
-- 服务概览：运行中、已停止、待确认、平均 CPU 占用与服务内存占用摘要
-- 卡片与列表均按实例拆分名称；列表展示运行时长、CPU、内存独立列
-- 环境页：从 Windows 注册表、卸载信息、PATH、环境变量与常见安装目录自动检测 Git、Node.js、Python、Java、Go、Rust、.NET、Ruby、PHP、Deno、Bun、Kotlin、Scala、C/C++、R、Dart、Lua、Perl、Elixir、Maven、Gradle 等开发环境，并标记当前 PATH 版本；支持手动添加、编辑和删除环境；只读展示，不修改系统 PATH、JAVA_HOME 等环境变量；悬浮窗以两列环境卡片展示环境并支持查看多版本明细
-- 服务卡片 / 列表视图、置顶排序、详情抽屉、按服务带入执行日志
-- 「苔石白 · Moss Deck」默认主题、13 套预设配色与冰蓝玻璃 Acrylic 样式
-- 日志查看与导出
-- 无边框主窗口 / 自绘标题栏 / 悬浮窗模式（悬浮窗不强制置顶）
-- 关闭主窗口时隐藏到托盘
-- 悬浮窗拖动边界约束、边缘吸附与位置记忆
-- Docker 容器、Windows 服务扫描导入；扫描到的 Windows 服务端口按服务进程树读取实际 TCP 监听端口，手动新增的服务始终使用用户填写的端口；扫描到的 Docker Desktop Service（com.docker.service）按 Docker Desktop 管理，启动会拉起 Docker Desktop，状态按 Docker 引擎是否可用判断
-
-## 数据与权限
-
-- 数据文件：可执行文件同目录下的 `servicedeck/service-state.json`。
-- 程序以管理员身份启动（开发构建以及 `build/bin/` 下的构建产物会跳过启动时自动提权）。
-
-## 版权与许可
+## 许可
 
 Copyright (c) 2026 soyocan
 

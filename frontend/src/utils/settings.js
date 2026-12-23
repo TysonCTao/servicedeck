@@ -5,6 +5,7 @@ export function defaultBasicSettingsFormValue() {
     statusRefreshDelaySeconds: 3,
     launchAtStartup: false,
     launchCompactOnStartup: false,
+    autoCheckUpdates: false,
   };
 }
 
@@ -17,6 +18,7 @@ export function emptyBasicSettingsForm() {
     statusRefreshDelaySeconds: "3",
     launchAtStartup: false,
     launchCompactOnStartup: false,
+    autoCheckUpdates: false,
   };
 }
 
@@ -26,6 +28,7 @@ export function toBasicSettingsForm(settings) {
     statusRefreshDelaySeconds: String(next.statusRefreshDelaySeconds ?? 3),
     launchAtStartup: Boolean(next.launchAtStartup),
     launchCompactOnStartup: Boolean(next.launchCompactOnStartup),
+    autoCheckUpdates: Boolean(next.autoCheckUpdates),
   };
 }
 
@@ -35,6 +38,7 @@ export function toBasicSettingsPayload(form) {
     statusRefreshDelaySeconds: Number.isFinite(parsed) ? parsed : 3,
     launchAtStartup: Boolean(form.launchAtStartup),
     launchCompactOnStartup: Boolean(form.launchCompactOnStartup),
+    autoCheckUpdates: Boolean(form.autoCheckUpdates),
   };
 }
 
@@ -51,6 +55,7 @@ export function readPersistedBasicSettings() {
       statusRefreshDelaySeconds: parsed.statusRefreshDelaySeconds ?? defaults.statusRefreshDelaySeconds,
       launchAtStartup: Boolean(parsed.launchAtStartup),
       launchCompactOnStartup: Boolean(parsed.launchCompactOnStartup),
+      autoCheckUpdates: Boolean(parsed.autoCheckUpdates),
     };
   } catch (error) {
     return null;

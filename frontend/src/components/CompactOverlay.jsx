@@ -1,9 +1,9 @@
-import { useEffect, useRef, useState } from "react";
-import { Events } from "@wailsio/runtime";
+import { useEffect, useLayoutEffect, useRef, useState } from "react";
+import { Events, Window as WailsWindow } from "@wailsio/runtime";
 import Icon from "./Icon";
-import appIcon from "../assets/images/app-icon.png";
+import ThemedAppIcon from "./ThemedAppIcon";
 import ServiceResourceLine from "./ServiceResourceLine";
-import { minimizeCompactToTray } from "../api/backend";
+import { minimizeCompactToTray, persistCompactWindowBounds } from "../api/backend";
 import { isRunningService, serviceStatusView } from "../utils/status";
 import { splitDisplayName } from "../utils/format";
 import { ENVIRONMENT_TYPES, NAVIGATE_VIEW_EVENT } from "../utils/constants";
@@ -12,6 +12,13 @@ import "./CompactOverlay.css";
 const LOCK_UNLOCK_HOLD_MS = 800;
 const UNLOCK_HINT_DURATION_MS = 1600;
 const COLLAPSED_ENVIRONMENT_THRESHOLD = 4;
+const VERSION_POPOVER_MAX_HEIGHT = 160;
+const VERSION_POPOVER_GAP = 6;
+const VERSION_POPOVER_EDGE_MARGIN = 20;
+// Keep in sync with domain.CompactMinWidth and domain.CompactMaxWidth in
+// internal/domain/types.go.
+const COMPACT_MIN_WIDTH = 360;
+const COMPACT_MAX_WIDTH = 720;
 const ENVIRONMENT_TYPE_BY_KEY = new Map(ENVIRONMENT_TYPES.map((type) => [type.key, type]));
 const ENVIRONMENT_TYPE_ORDER = new Map(ENVIRONMENT_TYPES.map((type, index) => [type.key, index]));
 
@@ -72,22 +79,19 @@ function ChevronDownIcon() {
   );
 }
 
-function ChevronRightIcon() {
-  return (
-    <svg viewBox="0 0 16 16" aria-hidden="true">
-      <path d="M6 3.2l4.8 4.8L6 12.8" />
-    </svg>
-  );
-}
-
-export default function CompactOverlay({ services, metrics, environments = [], onRestore }) {
+export default function CompactOverlay({ services, metrics, environments = [], accentColor = "", onRestore }) {
   const [selectionMode, setSelectionMode] = useState(false);
   const [locked, setLocked] = useState(false);
+  const [alwaysOnTop, setAlwaysOnTop] = useState(false);
   const [unlockHolding, setUnlockHolding] = useState(false);
   const [unlockHintVisible, setUnlockHintVisible] = useState(false);
   const [unlockHintKey, setUnlockHintKey] = useState(0);
   const [unlockPulse, setUnlockPulse] = useState(false);
   const [openEnvironmentGroup, setOpenEnvironmentGroup] = useState("");
+  const [popoverLayout, setPopoverLayout] = useState({ key: "", above: false, maxHeight: VERSION_POPOVER_MAX_HEIGHT });
+  const [resizingSide, setResizingSide] = useState("");
+  const popoverRef = useRef(null);
+  const resizeSessionRef = useRef(null);
   const unlockTimerRef = useRef(null);
   const unlockHintTimerRef = useRef(null);
   const unlockPulseTimerRef = useRef(null);
@@ -107,6 +111,13 @@ export default function CompactOverlay({ services, metrics, environments = [], o
         unlockPulseTimerRef.current = null;
       }
     };
+  }, []);
+
+  useEffect(() => () => {
+    const session = resizeSessionRef.current;
+    if (session?.frame) window.cancelAnimationFrame(session.frame);
+    resizeSessionRef.current = null;
+    document.body.classList.remove("compact-resizing");
   }, []);
 
   useEffect(() => {
@@ -138,22 +149,12 @@ export default function CompactOverlay({ services, metrics, environments = [], o
   useEffect(() => {
     if (!openEnvironmentGroup) return undefined;
 
-    function closePopover(event) {
-      const target = event.target;
-      if (target instanceof Element && target.closest(".compact-version-toggle, .compact-version-popover")) {
-        return;
-      }
-      setOpenEnvironmentGroup("");
-    }
-
     function closeOnEscape(event) {
       if (event.key === "Escape") setOpenEnvironmentGroup("");
     }
 
-    document.addEventListener("pointerdown", closePopover, true);
     document.addEventListener("keydown", closeOnEscape);
     return () => {
-      document.removeEventListener("pointerdown", closePopover, true);
       document.removeEventListener("keydown", closeOnEscape);
     };
   }, [openEnvironmentGroup]);
@@ -207,6 +208,50 @@ export default function CompactOverlay({ services, metrics, environments = [], o
       if (item.active) versionInfo.active = true;
     }
   });
+
+  useLayoutEffect(() => {
+    if (!openEnvironmentGroup) {
+      setPopoverLayout((current) => (
+        current.key ? { key: "", above: false, maxHeight: VERSION_POPOVER_MAX_HEIGHT } : current
+      ));
+      return undefined;
+    }
+
+    function updatePopoverLayout() {
+      const popover = popoverRef.current;
+      const card = popover?.closest(".compact-environment-card");
+      if (!card) return;
+
+      const cardRect = card.getBoundingClientRect();
+      const spaceBelow = window.innerHeight - cardRect.bottom - VERSION_POPOVER_GAP - VERSION_POPOVER_EDGE_MARGIN;
+      const spaceAbove = cardRect.top - VERSION_POPOVER_GAP - VERSION_POPOVER_EDGE_MARGIN;
+      const fitsBelow = spaceBelow >= VERSION_POPOVER_MAX_HEIGHT;
+      const fitsAbove = spaceAbove >= VERSION_POPOVER_MAX_HEIGHT;
+      const above = !fitsBelow && (fitsAbove || spaceAbove > spaceBelow);
+      const available = Math.max(0, above ? spaceAbove : spaceBelow);
+      const maxHeight = Math.max(0, Math.min(VERSION_POPOVER_MAX_HEIGHT, Math.floor(available)));
+
+      setPopoverLayout((current) => (
+        current.key === openEnvironmentGroup && current.above === above && current.maxHeight === maxHeight
+          ? current
+          : { key: openEnvironmentGroup, above, maxHeight }
+      ));
+    }
+
+    updatePopoverLayout();
+    window.addEventListener("resize", updatePopoverLayout);
+    return () => window.removeEventListener("resize", updatePopoverLayout);
+  }, [openEnvironmentGroup, environmentGroups.length]);
+
+  async function toggleAlwaysOnTop() {
+    const next = !alwaysOnTop;
+    setAlwaysOnTop(next);
+    try {
+      await WailsWindow.SetAlwaysOnTop(next);
+    } catch {
+      setAlwaysOnTop(!next);
+    }
+  }
 
   async function openMainView(view) {
     setOpenEnvironmentGroup("");
@@ -271,6 +316,7 @@ export default function CompactOverlay({ services, metrics, environments = [], o
     clearUnlockPulse();
     if (!locked) {
       clearUnlockHint();
+      setOpenEnvironmentGroup("");
       setLocked(true);
       return;
     }
@@ -294,15 +340,125 @@ export default function CompactOverlay({ services, metrics, environments = [], o
     setUnlockHolding(false);
   }
 
+  function resizeLimits() {
+    const screen = window.screen;
+    const availWidth = Number.isFinite(screen?.availWidth) && screen.availWidth > 0
+      ? Math.round(screen.availWidth)
+      : Math.round(window.innerWidth);
+    const availLeft = Number.isFinite(screen?.availLeft) ? Math.round(screen.availLeft) : 0;
+    return {
+      left: availLeft,
+      right: availLeft + availWidth,
+      maxWidth: Math.max(COMPACT_MIN_WIDTH, Math.min(COMPACT_MAX_WIDTH, availWidth)),
+    };
+  }
+
+  function resizeTarget(session, pointerScreenX) {
+    const limits = session.limits;
+    const deltaX = pointerScreenX - session.startScreenX;
+    if (session.side === "left") {
+      const rightEdge = session.startX + session.startWidth;
+      let width = Math.round(session.startWidth - deltaX);
+      width = Math.max(COMPACT_MIN_WIDTH, Math.min(limits.maxWidth, width));
+      width = Math.min(width, rightEdge - limits.left);
+      width = Math.max(COMPACT_MIN_WIDTH, width);
+      return { x: rightEdge - width, width };
+    }
+    let width = Math.round(session.startWidth + deltaX);
+    width = Math.max(COMPACT_MIN_WIDTH, Math.min(limits.maxWidth, width));
+    width = Math.min(width, limits.right - session.startX);
+    width = Math.max(COMPACT_MIN_WIDTH, width);
+    return { x: session.startX, width };
+  }
+
+  function pushResize(session) {
+    session.queue = session.queue.then(async () => {
+      const targetX = session.targetX;
+      const targetWidth = session.targetWidth;
+      if (targetX !== session.appliedX) {
+        await WailsWindow.SetPosition(targetX, session.startY);
+        session.appliedX = targetX;
+      }
+      if (targetWidth !== session.appliedWidth) {
+        await WailsWindow.SetSize(targetWidth, session.startHeight);
+        session.appliedWidth = targetWidth;
+      }
+    }).catch(() => {});
+    return session.queue;
+  }
+
+  function handleResizePointerDown(side, event) {
+    if (event.button !== 0 || locked) return;
+    event.preventDefault();
+    const startWidth = Math.round(window.innerWidth);
+    const startHeight = Math.round(window.innerHeight);
+    const startX = Math.round(window.screenX);
+    const startY = Math.round(window.screenY);
+    resizeSessionRef.current = {
+      side,
+      pointerId: event.pointerId,
+      startScreenX: event.screenX,
+      startWidth,
+      startHeight,
+      startX,
+      startY,
+      targetX: startX,
+      targetWidth: startWidth,
+      appliedX: startX,
+      appliedWidth: startWidth,
+      limits: resizeLimits(),
+      frame: 0,
+      queue: Promise.resolve(),
+    };
+    event.currentTarget.setPointerCapture?.(event.pointerId);
+    document.body.classList.add("compact-resizing");
+    setResizingSide(side);
+  }
+
+  function handleResizePointerMove(event) {
+    const session = resizeSessionRef.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    event.preventDefault();
+    const target = resizeTarget(session, event.screenX);
+    session.targetX = target.x;
+    session.targetWidth = target.width;
+    if (session.frame) return;
+    session.frame = window.requestAnimationFrame(() => {
+      session.frame = 0;
+      if (resizeSessionRef.current === session) pushResize(session);
+    });
+  }
+
+  function endResize(event, updateTarget = true) {
+    const session = resizeSessionRef.current;
+    if (!session || session.pointerId !== event.pointerId) return;
+    if (updateTarget) {
+      const target = resizeTarget(session, event.screenX);
+      session.targetX = target.x;
+      session.targetWidth = target.width;
+    }
+    if (session.frame) window.cancelAnimationFrame(session.frame);
+    session.frame = 0;
+    resizeSessionRef.current = null;
+    document.body.classList.remove("compact-resizing");
+    setResizingSide("");
+    if (event.currentTarget?.hasPointerCapture?.(event.pointerId)) {
+      event.currentTarget.releasePointerCapture(event.pointerId);
+    }
+    const changed = session.targetWidth !== session.startWidth || session.targetX !== session.startX;
+    void pushResize(session)
+      .then(() => (changed ? persistCompactWindowBounds() : undefined))
+      .catch(() => {});
+  }
+
   const environmentCount = environmentGroups.length;
-  const lastEnvironmentRowStart = Math.max(0, environmentCount - (environmentCount % 2 || 2));
 
   return (
     <main className="compact-shell">
       <section className={`compact-card${selectionMode ? " selecting" : ""}${locked ? " locked" : ""}`}>
         <header className="compact-header">
           <div className="compact-identity">
-            <img className="compact-app-icon" src={appIcon} alt="" draggable={false} />
+            <ThemedAppIcon accentColor={accentColor} className="compact-app-icon" />
             <div className="compact-identity-text">
               <strong>ServiceDeck</strong>
               <span>{services.length} 个服务 · {environmentCount} 个环境</span>
@@ -331,9 +487,9 @@ export default function CompactOverlay({ services, metrics, environments = [], o
               <button
                 type="button"
                 className={`compact-header-button${locked ? " active" : ""}${unlockHolding ? " holding" : ""}${unlockPulse ? " unlocked" : ""}`}
-                aria-label={locked ? "已锁定位置，长按解锁" : "锁定位置"}
+                aria-label={locked ? "已锁定操作，长按解锁" : "锁定操作"}
                 aria-pressed={locked}
-                title={locked ? "长按解锁" : "锁定位置"}
+                title={locked ? "长按解锁" : "锁定操作"}
                 onPointerDown={handleLockPressStart}
                 onPointerUp={handleLockPressEnd}
                 onPointerCancel={cancelUnlockHold}
@@ -355,6 +511,16 @@ export default function CompactOverlay({ services, metrics, environments = [], o
             </span>
             <button
               type="button"
+              className={`compact-header-button${alwaysOnTop ? " active" : ""}`}
+              aria-label={alwaysOnTop ? "取消置顶" : "固定在最顶端"}
+              aria-pressed={alwaysOnTop}
+              title={alwaysOnTop ? "取消置顶" : "固定在最顶端"}
+              onClick={() => { void toggleAlwaysOnTop(); }}
+            >
+              <Icon type="pin" className="compact-header-icon" />
+            </button>
+            <button
+              type="button"
               className="compact-header-button"
               aria-label="打开设置"
               title="打开设置"
@@ -364,6 +530,31 @@ export default function CompactOverlay({ services, metrics, environments = [], o
             </button>
           </div>
         </header>
+
+        <div
+          className={`compact-resize-handle compact-resize-handle-left${resizingSide === "left" ? " active" : ""}`}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="拖动调整悬浮窗宽度"
+          title="拖动调整宽度"
+          onPointerDown={(event) => handleResizePointerDown("left", event)}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={endResize}
+          onPointerCancel={(event) => endResize(event, false)}
+          onLostPointerCapture={(event) => endResize(event, false)}
+        />
+        <div
+          className={`compact-resize-handle compact-resize-handle-right${resizingSide === "right" ? " active" : ""}`}
+          role="separator"
+          aria-orientation="vertical"
+          aria-label="拖动调整悬浮窗宽度"
+          title="拖动调整宽度"
+          onPointerDown={(event) => handleResizePointerDown("right", event)}
+          onPointerMove={handleResizePointerMove}
+          onPointerUp={endResize}
+          onPointerCancel={(event) => endResize(event, false)}
+          onLostPointerCapture={(event) => endResize(event, false)}
+        />
 
         <section className="compact-section compact-services-section">
           <div className="compact-section-head">
@@ -400,22 +591,14 @@ export default function CompactOverlay({ services, metrics, environments = [], o
               <Icon type="environment" className="compact-section-icon" />
               <span>开发环境</span>
             </div>
-            <button
-              type="button"
-              className="compact-section-link"
-              aria-label="查看全部开发环境"
-              onClick={() => { void openMainView("environments"); }}
-            >
-              <span>{environmentCount} 个已安装</span>
-              <ChevronRightIcon />
-            </button>
           </div>
           <div className="compact-environment-grid">
             {environmentGroups.length ? environmentGroups.map((group, index) => {
               const collapsed = group.entries.length >= COLLAPSED_ENVIRONMENT_THRESHOLD;
               const open = collapsed && openEnvironmentGroup === group.key;
               const alignRight = index % 2 === 1;
-              const placeAbove = index >= lastEnvironmentRowStart;
+              const layout = open && popoverLayout.key === group.key ? popoverLayout : null;
+              const placeAbove = Boolean(layout?.above);
               const popoverId = `compact-environment-versions-${group.key}`;
               return (
                 <div
@@ -454,7 +637,14 @@ export default function CompactOverlay({ services, metrics, environments = [], o
                     </span>
                   )}
                   {open ? (
-                    <div id={popoverId} className="compact-version-popover" role="dialog" aria-label={`${group.label} 版本`}>
+                    <div
+                      ref={popoverRef}
+                      id={popoverId}
+                      className="compact-version-popover"
+                      style={{ maxHeight: layout?.maxHeight ?? VERSION_POPOVER_MAX_HEIGHT }}
+                      role="dialog"
+                      aria-label={`${group.label} 版本`}
+                    >
                       <strong className="compact-version-popover-title">{group.label} 版本</strong>
                       <div className="compact-version-list">
                         {group.entries.map((entry) => (

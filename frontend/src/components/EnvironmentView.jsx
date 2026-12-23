@@ -140,16 +140,24 @@ export default function EnvironmentView() {
         <div className="environment-header-actions">
           <button
             type="button"
-            className="ghost-button small-button"
+            className={`toolbar-icon-button${detecting ? " refreshing" : ""}`}
             onClick={handleDetect}
             disabled={loading || detecting}
+            aria-label={detecting ? "正在检测环境" : "重新检测环境"}
+            aria-busy={detecting}
+            data-tooltip={detecting ? "正在检测环境" : "重新检测环境"}
           >
-            <Icon type="refresh" className={`button-icon${detecting ? " environment-spin" : ""}`} />
-            <span>{detecting ? "检测中..." : "重新检测"}</span>
+            <Icon type="refresh" className="button-icon" />
           </button>
-          <button type="button" className="primary-button small-button" onClick={openCreateForm} disabled={loading}>
+          <button
+            type="button"
+            className="toolbar-icon-button"
+            onClick={openCreateForm}
+            disabled={loading}
+            aria-label="手动添加环境"
+            data-tooltip="手动添加环境"
+          >
             <Icon type="plus" className="button-icon" />
-            <span>手动添加</span>
           </button>
         </div>
       </header>
@@ -162,7 +170,7 @@ export default function EnvironmentView() {
       ) : groups.length === 0 ? (
         <div className="environment-empty-state">
           <strong>{detecting ? "正在检测本机环境..." : "还没有环境信息"}</strong>
-          <p>{detecting ? "正在读取 Git、Node.js、Python、Java 的注册信息与可执行文件。" : "可以点击“重新检测”扫描已注册环境，或点击“手动添加”登记一个环境。"}</p>
+          <p>{detecting ? "正在读取 Git、Node.js、Python、Java 的注册信息与可执行文件。" : "可以点击右上角的检测按钮扫描已注册环境，或点击添加按钮登记一个环境。"}</p>
         </div>
       ) : (
         <div className="environment-groups">

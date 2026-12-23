@@ -19,6 +19,7 @@ export {
     SettingsState,
     StatusCheck,
     ThemeSettings,
+    UpdateStatus,
     WindowPlacement,
     WindowsServiceCandidate
 } from "./models.js";

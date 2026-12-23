@@ -113,47 +113,43 @@ button:hover { transform: translateY(-1px); }
   background: transparent;
 }
 
-* {
-  scrollbar-width: thin;
-  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+/* Chromium 121+ lets the standard scrollbar-width / scrollbar-color properties
+   override ::-webkit-scrollbar rules, so the standard properties are left unset
+   here. The thumb stays transparent until utils/scrollbars.js marks the
+   scrolling element with .is-scrolling; the arrow buttons are always removed. */
+*::-webkit-scrollbar {
+  width: 10px;
+  height: 10px;
 }
 
-*:hover {
-  scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track);
+*::-webkit-scrollbar-track {
+  background: var(--scrollbar-track);
 }
 
-/* Chromium 121+ uses the standard properties above; keep the legacy fallback
-   for older WebView2 versions and other WebKit engines. */
-@supports not (scrollbar-color: auto) {
-  *::-webkit-scrollbar {
-    width: 10px;
-    height: 10px;
-  }
+*::-webkit-scrollbar-button {
+  display: none;
+  width: 0;
+  height: 0;
+}
 
-  *::-webkit-scrollbar-track {
-    background: transparent;
-  }
+*::-webkit-scrollbar-thumb {
+  min-height: 28px;
+  border: 2px solid transparent;
+  border-radius: 999px;
+  background: transparent;
+  background-clip: padding-box;
+}
 
-  *::-webkit-scrollbar-button {
-    display: none;
-    width: 0;
-    height: 0;
-  }
+.is-scrolling::-webkit-scrollbar-thumb {
+  background: var(--scrollbar-thumb);
+  background-clip: padding-box;
+}
 
-  *::-webkit-scrollbar-thumb {
-    min-height: 28px;
-    border: 2px solid transparent;
-    border-radius: 999px;
-    background: var(--scrollbar-thumb);
-    background-clip: padding-box;
-  }
+.is-scrolling::-webkit-scrollbar-thumb:hover {
+  background: var(--scrollbar-thumb-hover);
+  background-clip: padding-box;
+}
 
-  *:hover::-webkit-scrollbar-thumb {
-    background: var(--scrollbar-thumb-hover);
-    background-clip: padding-box;
-  }
-
-  *::-webkit-scrollbar-corner {
-    background: transparent;
-  }
+*::-webkit-scrollbar-corner {
+  background: transparent;
 }

@@ -17,6 +17,17 @@ import { Call as $Call, CancellablePromise as $CancellablePromise, Create as $Cr
 import * as domain$0 from "../domain/models.js";
 
 /**
+ * CheckForUpdates queries the latest GitHub Release and compares it with the
+ * running version. The result is remembered for GetUpdateStatus.
+ * @returns {$CancellablePromise<domain$0.UpdateStatus>}
+ */
+export function CheckForUpdates() {
+    return $Call.ByID(194197959).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
+    }));
+}
+
+/**
  * @param {string} current
  * @returns {$CancellablePromise<string>}
  */
@@ -45,7 +56,7 @@ export function ClearLogs() {
  */
 export function CreateEnvironment(input) {
     return $Call.ByID(603817677, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
@@ -55,7 +66,7 @@ export function CreateEnvironment(input) {
  */
 export function CreateManagedService(input) {
     return $Call.ByID(1482844564, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -65,7 +76,7 @@ export function CreateManagedService(input) {
  */
 export function CreateManagedServiceFromDockerContainer(ref) {
     return $Call.ByID(829156079, ref).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -75,7 +86,7 @@ export function CreateManagedServiceFromDockerContainer(ref) {
  */
 export function CreateManagedServiceFromWindowsService(name) {
     return $Call.ByID(3339778392, name).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -85,7 +96,7 @@ export function CreateManagedServiceFromWindowsService(name) {
  */
 export function DeleteEnvironment(id) {
     return $Call.ByID(1483555436, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
@@ -105,8 +116,18 @@ export function DeleteManagedService(id) {
  */
 export function DetectEnvironments() {
     return $Call.ByID(2151763033).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
+}
+
+/**
+ * DownloadAndInstallUpdate downloads the Windows executable from the latest
+ * GitHub Release, verifies it when GitHub provides a digest, and starts a
+ * helper that replaces this executable and relaunches it after the app exits.
+ * @returns {$CancellablePromise<void>}
+ */
+export function DownloadAndInstallUpdate() {
+    return $Call.ByID(941286693);
 }
 
 /**
@@ -117,11 +138,19 @@ export function ExportLogs() {
 }
 
 /**
+ * GetAppVersion returns the version currently running.
+ * @returns {$CancellablePromise<string>}
+ */
+export function GetAppVersion() {
+    return $Call.ByID(2298326249);
+}
+
+/**
  * @returns {$CancellablePromise<domain$0.CompactWindowBounds>}
  */
 export function GetCompactWindowBounds() {
     return $Call.ByID(2290500828).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType2($result);
+        return $$createType3($result);
     }));
 }
 
@@ -130,7 +159,7 @@ export function GetCompactWindowBounds() {
  */
 export function GetEnvironmentState() {
     return $Call.ByID(3536361878).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
@@ -139,7 +168,7 @@ export function GetEnvironmentState() {
  */
 export function GetMainWindowPlacement() {
     return $Call.ByID(2232088148).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -149,7 +178,7 @@ export function GetMainWindowPlacement() {
  */
 export function GetManagedServiceLog(id) {
     return $Call.ByID(2297355438, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -161,7 +190,7 @@ export function GetManagedServiceLog(id) {
  */
 export function GetServiceResourceMetrics() {
     return $Call.ByID(538415044).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType6($result);
+        return $$createType7($result);
     }));
 }
 
@@ -170,7 +199,18 @@ export function GetServiceResourceMetrics() {
  */
 export function GetSettings() {
     return $Call.ByID(628387865).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType8($result);
+    }));
+}
+
+/**
+ * GetUpdateStatus returns the result of the most recent successful update
+ * check without making a new network request.
+ * @returns {$CancellablePromise<domain$0.UpdateStatus>}
+ */
+export function GetUpdateStatus() {
+    return $Call.ByID(1724991391).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType0($result);
     }));
 }
 
@@ -179,7 +219,7 @@ export function GetSettings() {
  */
 export function ListDockerContainers() {
     return $Call.ByID(1973162856).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType9($result);
+        return $$createType10($result);
     }));
 }
 
@@ -188,7 +228,7 @@ export function ListDockerContainers() {
  */
 export function ListManagedServices() {
     return $Call.ByID(446066913).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType11($result);
     }));
 }
 
@@ -197,7 +237,7 @@ export function ListManagedServices() {
  */
 export function ListWindowsServiceCandidates() {
     return $Call.ByID(3227329198).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType12($result);
+        return $$createType13($result);
     }));
 }
 
@@ -266,7 +306,7 @@ export function RefreshCompactWindowLayout() {
  */
 export function RefreshManagedServiceStatus(id) {
     return $Call.ByID(2731929797, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -276,7 +316,7 @@ export function RefreshManagedServiceStatus(id) {
  */
 export function RefreshManagedServiceStatusSilent(id) {
     return $Call.ByID(68544292, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -286,7 +326,7 @@ export function RefreshManagedServiceStatusSilent(id) {
  */
 export function ReloadManagedService(id) {
     return $Call.ByID(1932468165, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -303,7 +343,7 @@ export function RestoreMainWindow() {
  */
 export function SaveBasicSettings(input) {
     return $Call.ByID(2821932352, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType14($result);
     }));
 }
 
@@ -313,7 +353,7 @@ export function SaveBasicSettings(input) {
  */
 export function SaveDefaults(input) {
     return $Call.ByID(603440599, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType15($result);
     }));
 }
 
@@ -323,7 +363,7 @@ export function SaveDefaults(input) {
  */
 export function SaveThemeSettings(input) {
     return $Call.ByID(3522008759, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+        return $$createType16($result);
     }));
 }
 
@@ -333,7 +373,7 @@ export function SaveThemeSettings(input) {
  */
 export function StartManagedService(id) {
     return $Call.ByID(3024741260, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -343,7 +383,7 @@ export function StartManagedService(id) {
  */
 export function StopManagedService(id) {
     return $Call.ByID(2473261288, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -353,7 +393,7 @@ export function StopManagedService(id) {
  */
 export function TogglePinned(id) {
     return $Call.ByID(1847601686, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
@@ -363,7 +403,7 @@ export function TogglePinned(id) {
  */
 export function UpdateEnvironment(input) {
     return $Call.ByID(1726196830, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType0($result);
+        return $$createType1($result);
     }));
 }
 
@@ -373,24 +413,25 @@ export function UpdateEnvironment(input) {
  */
 export function UpdateManagedService(input) {
     return $Call.ByID(2241214097, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType1($result);
+        return $$createType2($result);
     }));
 }
 
 // Private type creation functions
-const $$createType0 = domain$0.EnvironmentState.createFrom;
-const $$createType1 = domain$0.ManagedService.createFrom;
-const $$createType2 = domain$0.CompactWindowBounds.createFrom;
-const $$createType3 = domain$0.WindowPlacement.createFrom;
-const $$createType4 = domain$0.ManagedServiceLogSnapshot.createFrom;
-const $$createType5 = domain$0.ServiceResourceMetrics.createFrom;
-const $$createType6 = $Create.Array($$createType5);
-const $$createType7 = domain$0.SettingsState.createFrom;
-const $$createType8 = domain$0.DockerContainer.createFrom;
-const $$createType9 = $Create.Array($$createType8);
-const $$createType10 = domain$0.AppState.createFrom;
-const $$createType11 = domain$0.WindowsServiceCandidate.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = domain$0.BasicSettings.createFrom;
-const $$createType14 = domain$0.ManagedServiceDefaults.createFrom;
-const $$createType15 = domain$0.ThemeSettings.createFrom;
+const $$createType0 = domain$0.UpdateStatus.createFrom;
+const $$createType1 = domain$0.EnvironmentState.createFrom;
+const $$createType2 = domain$0.ManagedService.createFrom;
+const $$createType3 = domain$0.CompactWindowBounds.createFrom;
+const $$createType4 = domain$0.WindowPlacement.createFrom;
+const $$createType5 = domain$0.ManagedServiceLogSnapshot.createFrom;
+const $$createType6 = domain$0.ServiceResourceMetrics.createFrom;
+const $$createType7 = $Create.Array($$createType6);
+const $$createType8 = domain$0.SettingsState.createFrom;
+const $$createType9 = domain$0.DockerContainer.createFrom;
+const $$createType10 = $Create.Array($$createType9);
+const $$createType11 = domain$0.AppState.createFrom;
+const $$createType12 = domain$0.WindowsServiceCandidate.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = domain$0.BasicSettings.createFrom;
+const $$createType15 = domain$0.ManagedServiceDefaults.createFrom;
+const $$createType16 = domain$0.ThemeSettings.createFrom;

@@ -79,19 +79,15 @@ export default function Modal({ title, onClose, children, wide = false, centered
     };
   }, []);
 
-  function handleBackdropClick(event) {
-    if (event.target === event.currentTarget) {
-      onClose?.();
-    }
-  }
-
   return (
     <div
       className={`modal-shell ${centered ? "centered" : ""}`}
-      onClick={handleBackdropClick}
       role="dialog"
       aria-modal="true"
       aria-label={title}
+      onMouseDown={(event) => {
+        if (event.target === event.currentTarget) event.preventDefault();
+      }}
     >
       <section
         ref={panelRef}

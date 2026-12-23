@@ -104,6 +104,22 @@ export async function refreshCompactWindowLayout() {
   return Backend.RefreshCompactWindowLayout();
 }
 
+export async function getAppVersion() {
+  return Backend.GetAppVersion();
+}
+
+export async function getUpdateStatus() {
+  return Backend.GetUpdateStatus();
+}
+
+export async function checkForUpdates() {
+  return Backend.CheckForUpdates();
+}
+
+export async function downloadAndInstallUpdate() {
+  return Backend.DownloadAndInstallUpdate();
+}
+
 export async function restoreMainWindow() {
   return Backend.RestoreMainWindow();
 }

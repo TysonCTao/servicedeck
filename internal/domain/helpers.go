@@ -325,6 +325,7 @@ func DefaultBasicSettings() BasicSettings {
 		StatusRefreshDelaySeconds: 3,
 		LaunchAtStartup:           false,
 		LaunchCompactOnStartup:    false,
+		AutoCheckUpdates:          false,
 	}
 }
 
@@ -344,11 +345,20 @@ func NormalizeBasicSettings(input BasicSettings) BasicSettings {
 	}
 	settings.LaunchAtStartup = input.LaunchAtStartup
 	settings.LaunchCompactOnStartup = input.LaunchCompactOnStartup
+	settings.AutoCheckUpdates = input.AutoCheckUpdates
 	return settings
 }
 
 func NormalizeCompactWindowBounds(bounds CompactWindowBounds) CompactWindowBounds {
-	bounds.Width = CompactWidth
+	if bounds.Width == 0 {
+		bounds.Width = CompactWidth
+	}
+	if bounds.Width < CompactMinWidth {
+		bounds.Width = CompactMinWidth
+	}
+	if bounds.Width > CompactMaxWidth {
+		bounds.Width = CompactMaxWidth
+	}
 	if bounds.Height < CompactMinHeight {
 		bounds.Height = CompactHeight
 	}
@@ -357,15 +367,15 @@ func NormalizeCompactWindowBounds(bounds CompactWindowBounds) CompactWindowBound
 
 // CompactWindowHeightForCounts returns the compact window height needed to
 // show every running service and environment card without an internal
-// scrollbar. These measurements mirror CompactOverlay.css: 2px border, 20px
-// card padding all around, a 48px header, two 16px gaps between the header and
-// the two sections, 20px section headers with 8px gaps, 60px service cards with
-// 8px gaps, 44px two-column environment cards with 8px gaps, and a 4px safety
-// allowance. Empty service and environment states use their 48px and 44px
-// placeholder heights.
+// scrollbar. These measurements mirror CompactOverlay.css: 2px border, 8px top
+// and 12px side/bottom card padding, a 48px header, two 16px gaps between the
+// header and the two sections, 20px section headers with 8px gaps, 60px service
+// cards with 8px gaps, 44px two-column environment cards with 8px gaps, and a
+// 4px safety allowance. Empty service and environment states use their 48px
+// and 44px placeholder heights.
 func CompactWindowHeightForCounts(serviceCount, environmentGroupCount int) int {
 	const (
-		baseChromeHeight     = 2 + 40 + 48 + 16 + 16 + 4
+		baseChromeHeight     = 2 + 20 + 48 + 16 + 16 + 4
 		serviceRowHeight     = 60
 		serviceRowGap        = 8
 		emptyServiceHeight   = 48

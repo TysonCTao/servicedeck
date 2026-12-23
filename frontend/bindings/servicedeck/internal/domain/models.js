@@ -174,6 +174,13 @@ export class BasicSettings {
              */
             this["launchCompactOnStartup"] = false;
         }
+        if (!("autoCheckUpdates" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["autoCheckUpdates"] = false;
+        }
 
         Object.assign(this, $$source);
     }
@@ -1408,6 +1415,79 @@ export class ThemeSettings {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new ThemeSettings(/** @type {Partial<ThemeSettings>} */($$parsedSource));
+    }
+}
+
+/**
+ * UpdateStatus describes the most recent GitHub version check.
+ */
+export class UpdateStatus {
+    /**
+     * Creates a new UpdateStatus instance.
+     * @param {Partial<UpdateStatus>} [$$source = {}] - The source object to create the UpdateStatus.
+     */
+    constructor($$source = {}) {
+        if (!("currentVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["currentVersion"] = "";
+        }
+        if (!("latestVersion" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["latestVersion"] = "";
+        }
+        if (!("hasUpdate" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["hasUpdate"] = false;
+        }
+        if (!("releaseName" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["releaseName"] = "";
+        }
+        if (!("releaseUrl" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["releaseUrl"] = "";
+        }
+        if (!("publishedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["publishedAt"] = "";
+        }
+        if (!("checkedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["checkedAt"] = "";
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateStatus instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {UpdateStatus}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateStatus(/** @type {Partial<UpdateStatus>} */($$parsedSource));
     }
 }
 
