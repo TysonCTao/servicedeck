@@ -1,0 +1,587 @@
+package app
+
+import (
+	"strings"
+	"sync"
+	"time"
+
+	"github.com/wailsapp/wails/v3/pkg/application"
+	wailsnotifications "github.com/wailsapp/wails/v3/pkg/services/notifications"
+
+	"servicedeck/internal/command"
+	"servicedeck/internal/domain"
+	"servicedeck/internal/platform"
+)
+
+// App is the Wails service exposed to the frontend and the owner of all
+// ServiceDeck state.
+type App struct {
+	wailsApp        *application.App
+	mainWindow      *application.WebviewWindow
+	compactWindow   *application.WebviewWindow
+	tray            *application.SystemTray
+	trayShowMain    *application.MenuItem
+	trayShowCompact *application.MenuItem
+	notifier        *wailsnotifications.NotificationService
+
+	compactBounds            domain.CompactWindowBounds
+	compactMinimizedToTray   bool
+	managedServices          map[string]domain.ManagedService
+	defaults                 map[string]domain.ManagedServiceDefaults
+	basicSettings            domain.BasicSettings
+	themeSettings            domain.ThemeSettings
+	logs                     []domain.ExecutionLog
+	environments             []domain.EnvironmentEntry
+	environmentLastScannedAt string
+	environmentScanMu        sync.Mutex
+	order                    []string
+	// Last discovery results are reused by one-click add so it does not rescan.
+	dockerScanCache          []domain.DockerContainer
+	windowsServiceScanCache  []domain.WindowsServiceCandidate
+	clock                    func() time.Time
+	dataFile                 string
+	windowMode               string
+	mainWindowPlacement      domain.WindowPlacement
+	windowHidden             bool
+	quitting                 bool
+	runner                   *command.Runner
+	resourceMetricsMu        sync.Mutex
+	resourceMetricsCache     []domain.ServiceResourceMetrics
+	resourceMetricsSampled   time.Time
+	resourceMetricsSignature string
+	windowsPortsMu           sync.Mutex
+	windowsPortsRefreshing   bool
+	windowsPortsRefreshedAt  time.Time
+	mu                       sync.RWMutex
+}
+
+func New(compactBounds domain.CompactWindowBounds) *App {
+	app := &App{
+		compactBounds:   domain.NormalizeCompactWindowBounds(compactBounds),
+		managedServices: make(map[string]domain.ManagedService),
+		defaults:        make(map[string]domain.ManagedServiceDefaults),
+		basicSettings:   domain.DefaultBasicSettings(),
+		themeSettings:   domain.DefaultThemeSettings(),
+		clock:           time.Now,
+		windowMode:      domain.LaunchModeMain,
+	}
+
+	app.dataFile = app.storagePath()
+	app.runner = command.NewRunner(tempDir, app.appendLog)
+	app.loadSeeds(domain.SeedManagedServices(), domain.SeedDefaults())
+
+	return app
+}
+
+//wails:ignore
+func (a *App) AttachApplication(wailsApp *application.App) {
+	a.wailsApp = wailsApp
+}
+
+//wails:ignore
+func (a *App) AttachWindows(mainWindow, compactWindow *application.WebviewWindow) {
+	a.mainWindow = mainWindow
+	a.compactWindow = compactWindow
+}
+
+// AttachNotifications wires the native desktop notification service.
+//
+//wails:ignore
+func (a *App) AttachNotifications(notifier *wailsnotifications.NotificationService) {
+	a.notifier = notifier
+}
+
+// SetupTray creates the native system tray and its menu.
+//
+//wails:ignore
+func (a *App) SetupTray(icon []byte) {
+	if a.wailsApp == nil {
+		return
+	}
+
+	tray := a.wailsApp.SystemTray.New()
+	tray.SetTooltip("ServiceDeck服务台")
+	if len(icon) > 0 {
+		tray.SetIcon(icon)
+	}
+
+	menu := a.wailsApp.NewMenu()
+	showMain := menu.Add("显示主窗口")
+	showMain.OnClick(func(_ *application.Context) {
+		a.openMainWindowFromTray()
+	})
+	showCompact := menu.Add("显示悬浮窗")
+	showCompact.OnClick(func(_ *application.Context) {
+		a.switchWindowMode(domain.LaunchModeCompact)
+	})
+	menu.AddSeparator()
+	quitItem := menu.Add("退出程序")
+	quitItem.OnClick(func(_ *application.Context) {
+		a.quitApplication()
+	})
+
+	tray.SetMenu(menu)
+	tray.OnClick(a.handleTrayClick)
+
+	a.mu.Lock()
+	a.tray = tray
+	a.trayShowMain = showMain
+	a.trayShowCompact = showCompact
+	a.mu.Unlock()
+
+	a.refreshTrayMenu()
+}
+
+func (a *App) quitApplication() {
+	a.rememberMainWindowPlacement()
+	a.rememberCompactWindowBounds()
+
+	a.mu.Lock()
+	a.quitting = true
+	a.mu.Unlock()
+
+	if a.wailsApp != nil {
+		a.wailsApp.Quit()
+	}
+}
+
+func (a *App) MinimizeToTray() error {
+	if a.wailsApp == nil {
+		return nil
+	}
+	a.mu.RLock()
+	mode := a.windowMode
+	a.mu.RUnlock()
+	if mode == domain.LaunchModeCompact {
+		return nil
+	}
+	a.switchWindowMode(domain.LaunchModeCompact)
+	return nil
+}
+
+func (a *App) RestoreMainWindow() error {
+	if a.wailsApp == nil {
+		return nil
+	}
+	a.switchWindowMode(domain.LaunchModeMain)
+	return nil
+}
+
+// MinimizeCompactToTray hides the compact overlay and shows a native system
+// notification explaining that it can be restored from the tray icon.
+func (a *App) MinimizeCompactToTray() error {
+	window := a.compactWindow
+	if window == nil {
+		return nil
+	}
+
+	a.mu.Lock()
+	a.compactMinimizedToTray = true
+	a.mu.Unlock()
+	window.Hide()
+
+	if a.notifier == nil {
+		return nil
+	}
+	return a.notifier.SendNotification(wailsnotifications.NotificationOptions{
+		ID:    "servicedeck-compact-minimized",
+		Title: "ServiceDeck 仍在后台运行",
+		Body:  "悬浮窗已隐藏，点击托盘图标即可恢复。",
+		Sound: &wailsnotifications.NotificationSound{Silent: true},
+	})
+}
+
+func (a *App) openMainWindowFromTray() {
+	a.switchWindowMode(domain.LaunchModeMain)
+}
+
+func (a *App) handleTrayClick() {
+	a.mu.RLock()
+	restoreCompact := a.compactMinimizedToTray
+	a.mu.RUnlock()
+	if restoreCompact {
+		a.switchWindowMode(domain.LaunchModeCompact)
+		return
+	}
+	a.openMainWindowFromTray()
+}
+
+func (a *App) switchWindowMode(mode string) {
+	mode = strings.ToLower(strings.TrimSpace(mode))
+	if mode != domain.LaunchModeCompact {
+		mode = domain.LaunchModeMain
+	}
+	if a.wailsApp == nil {
+		return
+	}
+
+	a.mu.Lock()
+	a.compactMinimizedToTray = false
+	a.mu.Unlock()
+
+	if mode == domain.LaunchModeCompact {
+		if a.compactWindow == nil {
+			return
+		}
+		a.rememberMainWindowPlacement()
+		a.applyCompactWindowBounds(a.ensureCompactWindowBounds())
+		a.hideMainWindow()
+		a.compactWindow.Show()
+		a.compactWindow.UnMinimise()
+		a.compactWindow.Focus()
+		a.SetWindowMode(true)
+		return
+	}
+
+	if a.mainWindow == nil {
+		return
+	}
+	a.rememberCompactWindowBounds()
+	if a.compactWindow != nil {
+		a.compactWindow.Hide()
+	}
+	a.showMainWindow()
+	a.SetWindowMode(false)
+}
+
+// SetWindowMode sets the initial window mode. It is used by main before the
+// windows are shown.
+//
+//wails:ignore
+func (a *App) SetWindowMode(compact bool) {
+	mode := domain.LaunchModeMain
+	if compact {
+		mode = domain.LaunchModeCompact
+	}
+	a.mu.Lock()
+	a.windowMode = mode
+	a.windowHidden = compact
+	a.mu.Unlock()
+	a.refreshTrayMenu()
+}
+
+// OnMainWindowClosing hides the main window to the tray instead of exiting.
+//
+//wails:ignore
+func (a *App) OnMainWindowClosing(event *application.WindowEvent) {
+	a.mu.RLock()
+	quitting := a.quitting
+	a.mu.RUnlock()
+	if quitting {
+		return
+	}
+	a.rememberMainWindowPlacement()
+	a.hideMainWindow()
+	event.Cancel()
+}
+
+// OnCompactWindowClosing restores the main window when the compact window is
+// closed by the user.
+//
+//wails:ignore
+func (a *App) OnCompactWindowClosing(event *application.WindowEvent) {
+	a.mu.RLock()
+	quitting := a.quitting
+	a.mu.RUnlock()
+	if quitting {
+		return
+	}
+	a.rememberCompactWindowBounds()
+	if a.compactWindow != nil {
+		a.compactWindow.Hide()
+	}
+	if a.mainWindow != nil {
+		a.showMainWindow()
+	}
+	a.SetWindowMode(false)
+	event.Cancel()
+}
+
+func (a *App) hideMainWindow() {
+	if a.mainWindow == nil {
+		return
+	}
+	a.mainWindow.Hide()
+	a.mu.Lock()
+	a.windowHidden = true
+	a.mu.Unlock()
+	a.refreshTrayMenu()
+}
+
+func (a *App) showMainWindow() {
+	if a.mainWindow == nil {
+		return
+	}
+	a.mu.Lock()
+	a.windowHidden = false
+	a.mu.Unlock()
+
+	window := a.mainWindow
+	window.UnFullscreen()
+	window.UnMaximise()
+	window.SetMinSize(1180, 780)
+	window.SetMaxSize(0, 0)
+	window.SetSize(1280, 860)
+	window.Center()
+	window.SetAlwaysOnTop(true)
+	window.Show()
+	window.UnMinimise()
+	a.refreshTrayMenu()
+
+	go func() {
+		time.Sleep(450 * time.Millisecond)
+		window.SetAlwaysOnTop(false)
+	}()
+}
+
+func (a *App) applyCompactWindowBounds(bounds domain.CompactWindowBounds) {
+	if a.compactWindow == nil {
+		return
+	}
+	a.compactWindow.SetSize(bounds.Width, bounds.Height)
+	a.compactWindow.SetPosition(bounds.X, bounds.Y)
+}
+
+func (a *App) ensureCompactWindowBounds() domain.CompactWindowBounds {
+	a.mu.RLock()
+	bounds := a.compactBounds
+	serviceCount := 0
+	for _, service := range a.managedServices {
+		if isConfirmedRunningService(service) {
+			serviceCount++
+		}
+	}
+	environmentGroups := compactEnvironmentGroupCount(a.environments)
+	a.mu.RUnlock()
+
+	areas, primary := a.compactWorkAreas()
+	bounds = platform.ComputeCompactWindowBounds(bounds, areas, primary)
+	heightLimit := platform.CompactWindowHeightLimit(bounds.X, bounds.Y, bounds.Width, bounds.Height, areas, primary)
+	bounds.Height = domain.CompactWindowHeightForCounts(serviceCount, environmentGroups)
+	if heightLimit > 0 && bounds.Height > heightLimit {
+		bounds.Height = heightLimit
+	}
+	if bounds.Height < domain.CompactMinHeight {
+		bounds.Height = domain.CompactMinHeight
+	}
+	bounds.X, bounds.Y = platform.SnapCompactWindowPosition(bounds.X, bounds.Y, bounds.Width, bounds.Height, areas, primary)
+
+	a.mu.Lock()
+	a.compactBounds = bounds
+	a.mu.Unlock()
+	return bounds
+}
+
+// compactWorkAreas returns current monitor work areas in Wails' DIP coordinate
+// space. Win32 reports physical pixels, which do not match WebviewWindow
+// positions on scaled displays.
+func (a *App) compactWorkAreas() ([]platform.WindowWorkArea, platform.WindowWorkArea) {
+	if a.wailsApp == nil || a.wailsApp.Screen == nil {
+		return nil, platform.WindowWorkArea{}
+	}
+
+	screens := a.wailsApp.Screen.GetAll()
+	areas := make([]platform.WindowWorkArea, 0, len(screens))
+	for _, screen := range screens {
+		if screen == nil {
+			continue
+		}
+		area := platform.WindowWorkArea{
+			X:      screen.WorkArea.X,
+			Y:      screen.WorkArea.Y,
+			Width:  screen.WorkArea.Width,
+			Height: screen.WorkArea.Height,
+		}
+		if area.Width > 0 && area.Height > 0 {
+			areas = append(areas, area)
+		}
+	}
+
+	primary := platform.WindowWorkArea{}
+	if screen := a.wailsApp.Screen.GetPrimary(); screen != nil {
+		primary = platform.WindowWorkArea{
+			X:      screen.WorkArea.X,
+			Y:      screen.WorkArea.Y,
+			Width:  screen.WorkArea.Width,
+			Height: screen.WorkArea.Height,
+		}
+	}
+	if (primary.Width <= 0 || primary.Height <= 0) && len(areas) > 0 {
+		primary = areas[0]
+	}
+	return areas, primary
+}
+
+// ScheduleCompactWindowBoundsRecovery schedules a bounds recovery after the
+// monitor topology or work area changes. Wails updates its screen list while
+// processing the Windows display-change message, so the check is deferred
+// briefly.
+//
+//wails:ignore
+func (a *App) ScheduleCompactWindowBoundsRecovery() {
+	time.AfterFunc(600*time.Millisecond, func() {
+		window := a.compactWindow
+		if window == nil || !window.IsVisible() {
+			return
+		}
+		a.applyCompactWindowBounds(a.ensureCompactWindowBounds())
+		a.rememberCompactWindowBounds()
+	})
+}
+
+// OnCompactWindowMoved keeps the compact window inside the monitor work area,
+// snaps it to an edge when it is close to one, and remembers the position for
+// the next time the compact window is shown.
+//
+//wails:ignore
+func (a *App) OnCompactWindowMoved(event *application.WindowEvent) {
+	window := a.compactWindow
+	if window == nil {
+		return
+	}
+
+	x, y := window.Position()
+	width, height := window.Size()
+	areas, primary := a.compactWorkAreas()
+	snapX, snapY := platform.SnapCompactWindowPosition(x, y, width, height, areas, primary)
+	if snapX != x || snapY != y {
+		window.SetPosition(snapX, snapY)
+		x, y = snapX, snapY
+	}
+
+	next := domain.NormalizeCompactWindowBounds(domain.CompactWindowBounds{
+		X:      x,
+		Y:      y,
+		Width:  width,
+		Height: height,
+		Valid:  true,
+	})
+
+	a.mu.Lock()
+	if a.compactBounds != next {
+		a.compactBounds = next
+	}
+	a.mu.Unlock()
+}
+
+// RefreshCompactWindowLayout recalculates the compact window height after the
+// visible running-service or environment count changes.
+func (a *App) RefreshCompactWindowLayout() {
+	window := a.compactWindow
+	if window == nil || !window.IsVisible() {
+		return
+	}
+	a.applyCompactWindowBounds(a.ensureCompactWindowBounds())
+}
+
+// PrepareCompactBounds computes and stores the initial compact window bounds.
+//
+//wails:ignore
+func (a *App) PrepareCompactBounds() domain.CompactWindowBounds {
+	return a.ensureCompactWindowBounds()
+}
+
+func isConfirmedRunningService(service domain.ManagedService) bool {
+	if service.Status != "running" {
+		return false
+	}
+	if service.StatusCheck == nil || service.StatusCheck.Result == domain.CheckResultError {
+		return false
+	}
+	return true
+}
+
+func compactEnvironmentGroupCount(environments []domain.EnvironmentEntry) int {
+	types := make(map[string]struct{}, len(environments))
+	for _, environment := range environments {
+		types[environment.Type] = struct{}{}
+	}
+	return len(types)
+}
+
+// BasicSettingsSnapshot returns the current basic settings without exposing the
+// whole settings state. Used by main while creating windows.
+//
+//wails:ignore
+func (a *App) BasicSettingsSnapshot() domain.BasicSettings {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.basicSettings
+}
+
+func (a *App) refreshTrayMenu() {
+	a.mu.RLock()
+	mode := a.windowMode
+	hidden := a.windowHidden
+	showMain := a.trayShowMain
+	showCompact := a.trayShowCompact
+	a.mu.RUnlock()
+
+	if showMain == nil || showCompact == nil {
+		return
+	}
+
+	showMain.SetEnabled(mode != domain.LaunchModeMain || hidden)
+	// Keep this available even while compact mode is active: the floating
+	// window may have been left behind on a disconnected monitor, and this item
+	// must be able to bring it back into the current work area.
+	showCompact.SetEnabled(true)
+}
+
+func (a *App) GetMainWindowPlacement() domain.WindowPlacement {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.mainWindowPlacement
+}
+
+func (a *App) GetCompactWindowBounds() domain.CompactWindowBounds {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.compactBounds
+}
+
+func (a *App) PersistCompactWindowBounds() {
+	a.rememberCompactWindowBounds()
+}
+
+func (a *App) rememberMainWindowPlacement() {
+	window := a.mainWindow
+	if window == nil || window.IsMinimised() || window.IsMaximised() || window.IsFullscreen() {
+		return
+	}
+
+	x, y := window.Position()
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	next := domain.WindowPlacement{X: x, Y: y, Valid: true}
+	if a.mainWindowPlacement == next {
+		return
+	}
+	a.mainWindowPlacement = next
+	_ = a.saveLocked()
+}
+
+func (a *App) rememberCompactWindowBounds() {
+	window := a.compactWindow
+	if window == nil {
+		return
+	}
+
+	x, y := window.Position()
+	width, height := window.Size()
+	next := domain.NormalizeCompactWindowBounds(domain.CompactWindowBounds{
+		X:      x,
+		Y:      y,
+		Width:  width,
+		Height: height,
+		Valid:  true,
+	})
+
+	a.mu.Lock()
+	defer a.mu.Unlock()
+
+	a.compactBounds = next
+	_ = a.saveLocked()
+}

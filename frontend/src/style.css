@@ -1,0 +1,159 @@
+:root {
+  color-scheme: light;
+  --font-ui: "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  font-family: var(--font-ui);
+  --font-display: "Segoe UI Variable Display", "Segoe UI Variable Text", "Segoe UI", "Microsoft YaHei UI", "Microsoft YaHei", sans-serif;
+  color: var(--text-primary);
+
+  /* 默认主题配色；用户主题由 frontend/src/utils/theme.js 写入运行时变量。 */
+  --canvas: #F4F6F3;
+  --canvas-top: #F6F7F5;
+  --canvas-deep: #EEF1ED;
+  --icon-color: #3F5232;
+  --text-primary: #1F2923;
+  --text-secondary: #526057;
+  --text-muted: #68736B;
+  --line-soft: rgba(53, 67, 55, 0.08);
+  --line: rgba(53, 67, 55, 0.13);
+  --line-strong: rgba(53, 67, 55, 0.2);
+  --glass-highlight: rgba(255, 255, 255, 0.92);
+  --glass-title: rgba(255, 255, 255, 0.8);
+  --glass-sidebar: rgba(255, 255, 255, 0.68);
+  --glass-dashboard: rgba(255, 255, 255, 0.38);
+  --glass-card: rgba(255, 255, 255, 0.86);
+  --glass-popover: rgba(255, 255, 255, 0.94);
+  --control-bg: rgba(var(--accent-rgb), 0.08);
+  --control-bg-hover: rgba(var(--accent-rgb), 0.13);
+
+  --accent: #526642;
+  --accent-color: rgb(82, 102, 66);
+  --accent-strong: rgb(63, 82, 50);
+  --accent-soft: #E8EFE3;
+  --accent-rgb: 82, 102, 66;
+  --accent-shadow: rgba(63, 82, 50, 0.2);
+
+  --scrollbar-track: transparent;
+  --scrollbar-thumb: rgba(var(--accent-rgb), 0.36);
+  --scrollbar-thumb-hover: rgba(var(--accent-rgb), 0.56);
+
+  --state-running: #20714F;
+  --state-running-soft: #E7F1EA;
+  --state-starting: #855F0A;
+  --state-starting-soft: #FFF4D8;
+  --state-stopped: #626E67;
+  --state-stopped-soft: #EEF1EE;
+  --state-unknown: #53656D;
+  --state-unknown-soft: #EDF2F4;
+  --danger: #A83F37;
+  --danger-soft: #F7EAE8;
+  --warning: #855F0A;
+  --warning-soft: #FFF4D8;
+  --success: #20714F;
+  --success-soft: #E7F1EA;
+  --data-cpu: #3F7EAA;
+  --data-memory: #7658A8;
+
+  --shadow-sm: 0 6px 18px rgba(26, 36, 28, 0.06);
+  --shadow-lg: 0 14px 36px rgba(26, 36, 28, 0.09);
+  --focus-ring: 0 0 0 3px rgba(82, 102, 66, 0.36);
+
+  /* 兼容旧样式 / 旧数据的别名；运行时由主题设置更新。 */
+  --compact-bg-rgb: 244, 246, 243;
+  --compact-bg: #F4F6F3;
+  --compact-bg-strong: #E8EFE3;
+
+  background: var(--canvas);
+  font-synthesis: none;
+  text-rendering: optimizeLegibility;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  font-variant-numeric: tabular-nums;
+}
+
+:root[data-window-mode="main"] {
+  background:
+    radial-gradient(rgba(var(--accent-rgb), 0.035) 1px, transparent 1.2px) 0 0 / 24px 24px,
+    radial-gradient(circle at 8% 2%, rgba(255, 255, 255, 0.96), rgba(255, 255, 255, 0) 38%),
+    radial-gradient(circle at 88% 0%, rgba(var(--accent-rgb), 0.13), rgba(var(--accent-rgb), 0) 34%),
+    radial-gradient(circle at 78% 100%, rgba(var(--accent-rgb), 0.07), rgba(var(--accent-rgb), 0) 40%),
+    linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas-deep) 100%);
+}
+
+:root[data-window-mode="compact"],
+:root[data-window-mode="compact"] body {
+  background:
+    radial-gradient(circle at 12% 0%, rgba(255, 255, 255, 0.92), rgba(255, 255, 255, 0) 44%),
+    linear-gradient(180deg, var(--canvas-top) 0%, var(--canvas-deep) 100%);
+}
+
+* { box-sizing: border-box; }
+html { min-height: 100%; }
+body {
+  margin: 0;
+  min-height: 100vh;
+  height: 100vh;
+  overflow: hidden;
+  overflow-x: hidden;
+  background: inherit;
+}
+button, input, textarea { font: inherit; }
+button {
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
+  line-height: 1.2;
+  letter-spacing: 0;
+  user-select: none;
+  transition: transform 180ms ease, box-shadow 180ms ease, background-color 180ms ease;
+}
+button:hover { transform: translateY(-1px); }
+#root {
+  height: 100vh;
+  box-sizing: border-box;
+  background: transparent;
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--scrollbar-thumb) var(--scrollbar-track);
+}
+
+*:hover {
+  scrollbar-color: var(--scrollbar-thumb-hover) var(--scrollbar-track);
+}
+
+/* Chromium 121+ uses the standard properties above; keep the legacy fallback
+   for older WebView2 versions and other WebKit engines. */
+@supports not (scrollbar-color: auto) {
+  *::-webkit-scrollbar {
+    width: 10px;
+    height: 10px;
+  }
+
+  *::-webkit-scrollbar-track {
+    background: transparent;
+  }
+
+  *::-webkit-scrollbar-button {
+    display: none;
+    width: 0;
+    height: 0;
+  }
+
+  *::-webkit-scrollbar-thumb {
+    min-height: 28px;
+    border: 2px solid transparent;
+    border-radius: 999px;
+    background: var(--scrollbar-thumb);
+    background-clip: padding-box;
+  }
+
+  *:hover::-webkit-scrollbar-thumb {
+    background: var(--scrollbar-thumb-hover);
+    background-clip: padding-box;
+  }
+
+  *::-webkit-scrollbar-corner {
+    background: transparent;
+  }
+}

@@ -1,0 +1,112 @@
+//go:build windows
+
+package integration
+
+import (
+	"path/filepath"
+	"testing"
+
+	"servicedeck/internal/domain"
+)
+
+func TestExtractEnvironmentVersion(t *testing.T) {
+	tests := []struct {
+		kind   string
+		output string
+		want   string
+	}{
+		{kind: "git", output: "git version 2.47.0.windows.1", want: "2.47.0.windows.1"},
+		{kind: "node", output: "v22.12.0", want: "22.12.0"},
+		{kind: "python", output: "Python 3.10.3", want: "3.10.3"},
+		{kind: "java", output: "java version \"23.0.1\" 2024-10-15 LTS", want: "23.0.1"},
+		{kind: "java", output: "openjdk version \"1.8.0_431\"", want: "1.8.0_431"},
+		{kind: "go", output: "go version go1.22.5 windows/amd64", want: "1.22.5"},
+		{kind: "rust", output: "rustc 1.78.0 (9b00956e5 2024-04-29)", want: "1.78.0"},
+		{kind: "dotnet", output: "8.0.401", want: "8.0.401"},
+		{kind: "php", output: "PHP 8.3.8 (cli) (built: Jun 1 2024)", want: "8.3.8"},
+		{kind: "cpp", output: "g++.exe (MinGW-W64) 13.2.0\nCopyright (C) 2023", want: "13.2.0"},
+		{kind: "lua", output: "Lua 5.4.6  Copyright (C) 1994-2023", want: "5.4.6"},
+		{kind: "perl", output: "This is perl 5, version 38, subversion 2 (v5.38.2)", want: "5.38.2"},
+		{kind: "elixir", output: "Erlang/OTP 26 [erts-14.2.5]\nElixir 1.16.2 (compiled with Erlang/OTP 26)", want: "1.16.2"},
+		{kind: "maven", output: "Apache Maven 3.9.8 (f8dbf42)\nJava version: 23.0.1", want: "3.9.8"},
+		{kind: "gradle", output: "------------------------------------------------------------\nGradle 8.8\n------------------------------------------------------------\nKotlin: 1.9.22", want: "8.8"},
+		{kind: "git", output: "no version here", want: ""},
+	}
+	for _, test := range tests {
+		if got := extractEnvironmentVersion(test.kind, test.output); got != test.want {
+			t.Fatalf("extractEnvironmentVersion(%q, %q) = %q, want %q", test.kind, test.output, got, test.want)
+		}
+	}
+}
+
+func TestExpectedEnvironmentExecutable(t *testing.T) {
+	tests := []struct {
+		kind string
+		name string
+		want bool
+	}{
+		{kind: domain.EnvironmentTypeGit, name: "git.exe", want: true},
+		{kind: domain.EnvironmentTypeNode, name: "node.exe", want: true},
+		{kind: domain.EnvironmentTypePython, name: "python.exe", want: true},
+		{kind: domain.EnvironmentTypePython, name: "python3.exe", want: true},
+		{kind: domain.EnvironmentTypeJava, name: "java.exe", want: true},
+		{kind: domain.EnvironmentTypeJava, name: "javac.exe", want: false},
+		{kind: "go", name: "go.exe", want: true},
+		{kind: "maven", name: "mvn.cmd", want: true},
+		{kind: "cpp", name: "clang++.exe", want: true},
+		{kind: "cpp", name: "not-a-compiler.exe", want: false},
+		{kind: domain.EnvironmentTypeOther, name: "python.exe", want: false},
+	}
+	for _, test := range tests {
+		if got := expectedEnvironmentExecutable(test.kind, test.name); got != test.want {
+			t.Fatalf("expectedEnvironmentExecutable(%q, %q) = %v, want %v", test.kind, test.name, got, test.want)
+		}
+	}
+}
+
+func TestEnvironmentVersionArgs(t *testing.T) {
+	tests := []struct {
+		kind string
+		exe  string
+		want string
+	}{
+		{kind: "go", exe: "go.exe", want: "version"},
+		{kind: "maven", exe: "mvn.cmd", want: "-v"},
+		{kind: "r", exe: "Rscript.exe", want: "--version"},
+		{kind: "java", exe: "java.exe", want: "-version"},
+	}
+	for _, test := range tests {
+		args, ok := environmentVersionArgs(test.kind, test.exe)
+		if !ok || len(args) != 1 || args[0] != test.want {
+			t.Fatalf("environmentVersionArgs(%q, %q) = %#v, %v; want [%q], true", test.kind, test.exe, args, ok, test.want)
+		}
+	}
+}
+
+func TestEnvironmentInstallPath(t *testing.T) {
+	cases := []struct {
+		kind string
+		path string
+		want string
+	}{
+		{kind: domain.EnvironmentTypeGit, path: filepath.Join("E:", "environment", "Git", "cmd", "git.exe"), want: filepath.Join("E:", "environment", "Git")},
+		{kind: domain.EnvironmentTypeJava, path: filepath.Join("E:", "environment", "jdk21", "bin", "java.exe"), want: filepath.Join("E:", "environment", "jdk21")},
+		{kind: domain.EnvironmentTypeNode, path: filepath.Join("E:", "environment", "nodejs", "node.exe"), want: filepath.Join("E:", "environment", "nodejs")},
+		{kind: "rust", path: filepath.Join("C:", "Users", "me", ".rustup", "toolchains", "stable", "bin", "rustc.exe"), want: filepath.Join("C:", "Users", "me", ".rustup", "toolchains", "stable")},
+		{kind: "dart", path: filepath.Join("C:", "dart-sdk", "bin", "dart.exe"), want: filepath.Join("C:", "dart-sdk")},
+	}
+	for _, test := range cases {
+		if got := environmentInstallPath(test.kind, test.path); got != test.want {
+			t.Fatalf("environmentInstallPath(%q, %q) = %q, want %q", test.kind, test.path, got, test.want)
+		}
+	}
+}
+
+func TestEnvironmentVersionCompare(t *testing.T) {
+	if environmentVersionCompare("23.0.1", "21.0.2") <= 0 {
+		t.Fatal("expected 23.0.1 to sort after 21.0.2")
+	}
+	if environmentVersionCompare("1.8.0_431", "1.8.0_431") != 0 {
+		t.Fatal("expected equal versions to compare equal")
+	}
+}

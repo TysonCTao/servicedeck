@@ -1,0 +1,20 @@
+<!DOCTYPE html>
+<html lang="zh-CN">
+<head>
+    <meta charset="UTF-8"/>
+    <meta content="width=device-width, initial-scale=1.0" name="viewport"/>
+    <title>ServiceDeck</title>
+    <script>
+        (function () {
+            var windowParam = new URLSearchParams(window.location.search).get("window");
+            var compactMode = windowParam === "compact"
+                || (windowParam !== "main" && window.innerWidth <= 420 && window.innerHeight <= 360);
+            document.documentElement.setAttribute("data-window-mode", compactMode ? "compact" : "main");
+        })();
+    </script>
+</head>
+<body>
+<div id="root"></div>
+<script src="./src/main.jsx" type="module"></script>
+</body>
+</html>

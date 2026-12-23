@@ -1,0 +1,59 @@
+version: '3'
+
+tasks:
+  go:mod:tidy:
+    summary: Runs `go mod tidy`
+    internal: true
+    run: once
+    cmds:
+      - go mod tidy
+
+  install:frontend:deps:
+    summary: Install frontend dependencies
+    run: once
+    cmds:
+      - task: install:frontend:deps:{{.PACKAGE_MANAGER}}
+
+  install:frontend:deps:pnpm:
+    dir: frontend
+    cmds:
+      - pnpm install
+
+  generate:bindings:
+    summary: Generates Wails v3 bindings and models for the frontend
+    run: once
+    deps:
+      - task: go:mod:tidy
+    cmds:
+      - wails3 generate bindings -clean=true
+
+  build:frontend:
+    summary: Builds the frontend project
+    run: once
+    deps:
+      - task: install:frontend:deps
+      - task: generate:bindings
+    cmds:
+      - task: frontend:run
+        vars:
+          SCRIPT: '{{if eq .DEV "true"}}build:dev{{else}}build{{end}}'
+    env:
+      PRODUCTION: '{{if eq .DEV "true"}}false{{else}}true{{end}}'
+
+  frontend:run:
+    summary: Runs a frontend script
+    dir: frontend
+    cmds:
+      - pnpm run {{.SCRIPT}}
+
+  dev:frontend:
+    summary: Runs the frontend in development mode
+    deps:
+      - task: install:frontend:deps
+    cmds:
+      - task: frontend:dev
+
+  frontend:dev:
+    dir: frontend
+    cmds:
+      - pnpm dev -- --port {{.VITE_PORT}} --strictPort

@@ -1,0 +1,204 @@
+package app
+
+import (
+	"encoding/json"
+	"fmt"
+	"os"
+	"path/filepath"
+	"strings"
+
+	"servicedeck/internal/domain"
+)
+
+const (
+	dataDirName   = "servicedeck"
+	dataFileName  = "service-state.json"
+	exportDirName = "exports"
+)
+
+func (a *App) loadSeeds(seedItems []domain.ManagedService, seedDefaults []domain.ManagedServiceDefaults) {
+	a.applyDefaults(seedDefaults)
+	a.basicSettings = domain.DefaultBasicSettings()
+	if err := a.loadFromDisk(); err == nil {
+		a.mergeMissingDefaults(seedDefaults)
+		return
+	}
+
+	for _, item := range seedItems {
+		item.LastUpdated = a.nowLabel()
+		a.managedServices[item.ID] = item
+		a.order = append(a.order, item.ID)
+	}
+	_ = a.saveLocked()
+}
+
+func (a *App) loadFromDisk() error {
+	payload, err := a.readStoredState()
+	if err != nil {
+		return err
+	}
+
+	var stored domain.AppState
+	if err := json.Unmarshal(payload, &stored); err != nil {
+		return err
+	}
+	if len(stored.Items) == 0 && len(stored.Defaults) == 0 {
+		return fmt.Errorf("no persisted state found")
+	}
+
+	a.managedServices = make(map[string]domain.ManagedService, len(stored.Items))
+	a.order = a.order[:0]
+	changed := false
+	for _, item := range stored.Items {
+		item.ID = strings.TrimSpace(item.ID)
+		if item.ID == "" {
+			continue
+		}
+		if item.Type == "" {
+			item.Type = domain.NormalizeType(item.Icon)
+		}
+		if item.Icon == "" {
+			item.Icon = item.Type
+		}
+		item.Source = strings.TrimSpace(item.Source)
+		item.SourceRef = strings.TrimSpace(item.SourceRef)
+		item.LogPath = strings.TrimSpace(item.LogPath)
+		if item.Source == "" && item.IsService && strings.HasPrefix(strings.TrimSpace(item.Notes), domain.WindowsServiceNotesPrefix) {
+			item.Source = domain.SourceWindowsService
+			changed = true
+		}
+		normalizedItem := domain.EnforcePlatformDefaults(item)
+		if normalizedItem.StartCommand != item.StartCommand || normalizedItem.StatusCommand != item.StatusCommand || normalizedItem.StopCommand != item.StopCommand {
+			item = normalizedItem
+			changed = true
+		}
+		a.managedServices[item.ID] = item
+		a.order = append(a.order, item.ID)
+	}
+
+	if len(stored.Defaults) > 0 {
+		a.defaults = make(map[string]domain.ManagedServiceDefaults, len(stored.Defaults))
+		for _, item := range stored.Defaults {
+			normalized, err := domain.NormalizeDefaults(item)
+			if err != nil {
+				continue
+			}
+			a.defaults[normalized.Type] = normalized
+		}
+	}
+
+	a.basicSettings = domain.NormalizeBasicSettings(stored.BasicSettings)
+	a.themeSettings = domain.NormalizeThemeSettings(stored.Theme)
+	a.logs = append([]domain.ExecutionLog(nil), stored.Logs...)
+	a.environments = append([]domain.EnvironmentEntry(nil), stored.Environments...)
+	a.environmentLastScannedAt = strings.TrimSpace(stored.EnvironmentLastScannedAt)
+	a.mainWindowPlacement = stored.MainWindowPlacement
+	if !a.compactBounds.Valid && stored.CompactWindowBounds.Valid {
+		a.compactBounds = domain.NormalizeCompactWindowBounds(stored.CompactWindowBounds)
+	}
+
+	if changed {
+		_ = a.saveLocked()
+	}
+	return nil
+}
+
+func (a *App) saveLocked() error {
+	state := a.snapshotLocked()
+	if err := os.MkdirAll(filepath.Dir(a.dataFile), 0o755); err != nil {
+		return err
+	}
+
+	payload, err := json.MarshalIndent(state, "", "  ")
+	if err != nil {
+		return err
+	}
+	return os.WriteFile(a.dataFile, payload, 0o644)
+}
+
+func (a *App) storagePath() string {
+	return filepath.Join(dataRootDir(), dataFileName)
+}
+
+func dataRootDir() string {
+	return filepath.Join(executableDir(), dataDirName)
+}
+
+func exportsDir() string {
+	return filepath.Join(dataRootDir(), exportDirName)
+}
+
+func tempDir() string {
+	return filepath.Join(dataRootDir(), "temp")
+}
+
+// WebviewDataDir returns the WebView2 user data directory.
+func WebviewDataDir() string {
+	return filepath.Join(dataRootDir(), "webview")
+}
+
+func executableDir() string {
+	executable, err := os.Executable()
+	if err != nil {
+		return "."
+	}
+	return filepath.Dir(executable)
+}
+
+func (a *App) readStoredState() ([]byte, error) {
+	return os.ReadFile(a.dataFile)
+}
+
+var legacyTemplateCategoryIcons = map[string]bool{
+	"database":  true,
+	"cache":     true,
+	"search":    true,
+	"queue":     true,
+	"registry":  true,
+	"web":       true,
+	"gateway":   true,
+	"appserver": true,
+	"storage":   true,
+}
+
+func (a *App) mergeMissingDefaults(seeds []domain.ManagedServiceDefaults) {
+	changed := false
+	for _, item := range seeds {
+		existing, ok := a.defaults[item.Type]
+		if !ok {
+			a.defaults[item.Type] = item
+			changed = true
+			continue
+		}
+		// Enabled is template availability metadata rather than a user-editable
+		// field. Existing installations should pick up newly supported templates.
+		if item.Enabled && !existing.Enabled {
+			existing.Enabled = true
+			changed = true
+		}
+		// Older builds used generic category icons for templates. Upgrade those
+		// to the real product icon, while keeping deliberately chosen custom icons.
+		if item.Icon != "" && (existing.Icon == "" || legacyTemplateCategoryIcons[existing.Icon]) {
+			existing.Icon = item.Icon
+			changed = true
+		}
+		if existing.Type == "generic" && (existing.Icon == "service" || existing.Icon == "program") && existing.Icon != item.Icon {
+			existing.Icon = item.Icon
+			changed = true
+		}
+		if (existing.Type == "elastic" && existing.Label == "ElasticSearch") || (existing.Type == "generic" && existing.Label == "通用程序") {
+			existing.Label = item.Label
+			changed = true
+		}
+		a.defaults[item.Type] = existing
+	}
+	if changed {
+		_ = a.saveLocked()
+	}
+}
+
+func (a *App) applyDefaults(items []domain.ManagedServiceDefaults) {
+	for _, item := range items {
+		a.defaults[item.Type] = item
+	}
+}

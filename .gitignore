@@ -1,0 +1,61 @@
+# =========================
+# Go 相关
+# =========================
+/bin/
+/build/bin/
+/build/release/
+/vendor/
+/*.exe
+/*.dll
+/*.so
+/*.dylib
+*.test
+*.out
+
+# Wails v3 自动生成
+/wails/
+
+# =========================
+# Node / React 相关
+# =========================
+/node_modules/
+/frontend/node_modules/
+/frontend/dist/
+/frontend/build/
+/frontend/.pnp/
+/frontend/.pnp.js
+
+# npm / pnpm / yarn 日志
+npm-debug.log*
+yarn-debug.log*
+yarn-error.log*
+pnpm-debug.log*
+
+# =========================
+# 操作系统相关
+# =========================
+.DS_Store
+Thumbs.db
+*.swp
+*.swo
+
+# =========================
+# IDE / 编辑器相关
+# =========================
+.vscode/
+.idea/
+*.iml
+
+# =========================
+# 设计稿与内部文档（不上传 GitHub）
+# =========================
+/design/
+/docs/
+/desgin.png
+
+# =========================
+# 临时文件
+# =========================
+*.log
+*.tmp
+*.bak
