@@ -59,40 +59,10 @@ func dockerContainerDefault(serviceType, label, icon string, ports []string, con
 	}
 }
 
+// SeedManagedServices intentionally returns no services. A fresh installation
+// starts empty; the user adds services manually or scans local services.
 func SeedManagedServices() []ManagedService {
-	return []ManagedService{
-		{
-			ID:            "gateway-nginx",
-			Type:          "nginx",
-			Name:          "Nginx Gateway",
-			Icon:          "nginx",
-			Ports:         []string{"80", "443"},
-			Status:        "running",
-			Pinned:        true,
-			Path:          `C:\nginx\nginx.exe`,
-			StartCommand:  "nginx.exe",
-			StatusCommand: NginxStatusCommand(),
-			StopCommand:   "nginx -s stop",
-			WorkingDir:    `C:\nginx`,
-			LogPath:       `C:\nginx\logs\error.log`,
-			Notes:         "Local reverse proxy entry",
-		},
-		{
-			ID:            "admin-nginx",
-			Type:          "nginx",
-			Name:          "Nginx Admin",
-			Icon:          "nginx",
-			Ports:         []string{"8080"},
-			Status:        "stopped",
-			Path:          `D:\ServiceDeck\nginx-admin\nginx.exe`,
-			StartCommand:  "nginx.exe -p .",
-			StatusCommand: NginxStatusCommand(),
-			StopCommand:   "nginx -s stop",
-			WorkingDir:    `D:\ServiceDeck\nginx-admin`,
-			LogPath:       `D:\ServiceDeck\nginx-admin\logs\error.log`,
-			Notes:         "Admin console entry",
-		},
-	}
+	return nil
 }
 
 func SeedDefaults() []ManagedServiceDefaults {

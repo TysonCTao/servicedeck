@@ -2,6 +2,12 @@ package domain
 
 import "testing"
 
+func TestSeedManagedServicesStartsEmpty(t *testing.T) {
+	if got := SeedManagedServices(); len(got) != 0 {
+		t.Fatalf("SeedManagedServices() returned %d services, want 0", len(got))
+	}
+}
+
 func TestSeedDefaultsCoverage(t *testing.T) {
 	defaults := SeedDefaults()
 	if len(defaults) != 44 {

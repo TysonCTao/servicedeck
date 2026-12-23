@@ -870,11 +870,30 @@ function App() {
                     )}
 
                     {!loading && visibleServices.length === 0 ? (
-                      <div className="empty-state">
-                        {services.length === 0
-                          ? "暂无服务，点击“添加”接入本地服务。"
-                          : "没有符合筛选条件的服务，试试调整筛选或搜索条件。"}
-                      </div>
+                      services.length === 0 ? (
+                        <div className="empty-state service-empty-state">
+                          <strong>还没有接入任何服务</strong>
+                          <p>可以新增服务手动接入，也可以扫描本地已安装的 Windows 服务或 Docker 容器。</p>
+                          <div className="service-empty-actions">
+                            <button type="button" className="primary-button" onClick={openCreatePanel}>
+                              <Icon type="plus" className="button-icon" />
+                              <span>新增服务</span>
+                            </button>
+                            {platform === "windows" ? (
+                              <button type="button" className="ghost-button" onClick={openServiceScanPanel}>
+                                <Icon type="windows" className="button-icon" />
+                                <span>扫描 Windows 服务</span>
+                              </button>
+                            ) : null}
+                            <button type="button" className="ghost-button" onClick={() => openDockerPanel(null)}>
+                              <Icon type="docker" className="button-icon" />
+                              <span>扫描 Docker 容器</span>
+                            </button>
+                          </div>
+                        </div>
+                      ) : (
+                        <div className="empty-state">没有符合筛选条件的服务，试试调整筛选或搜索条件。</div>
+                      )
                     ) : null}
                   </div>
 
