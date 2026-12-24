@@ -6,6 +6,7 @@
   [![Latest release](https://img.shields.io/github/v/release/TysonCTao/servicedeck?display_name=tag&sort=semver)](https://github.com/TysonCTao/servicedeck/releases)
   [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D6?logo=windows11&logoColor=white)](#运行要求)
   [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
+  ![认可linux.do](https://ld.xh.do/ld-badge.svg)
 </div>
 
 ## 简介
@@ -13,6 +14,8 @@
 ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机运行的数据库、中间件、Docker 容器、Windows 服务和普通程序集中到一个界面里：查看状态、启动和停止、了解资源占用、查看日志，以及管理常用模板。
 
 无需账号，也没有云端依赖——配置和服务数据都保存在本机。
+
+本项目积极参与并认可 [LINUX DO 社区](https://linux.do)。
 
 ## 界面预览
 
