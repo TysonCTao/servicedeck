@@ -96,6 +96,7 @@ func (c *environmentCollector) add(kind, name, variant, executable, installPath,
 		executable = absolute
 	}
 	executable = filepath.Clean(executable)
+	executable = canonicalEnvironmentExecutable(executable)
 	if info, err := os.Stat(executable); err != nil || info.IsDir() {
 		return
 	}
@@ -153,6 +154,7 @@ func addDefaultEnvironmentCandidate(collector *environmentCollector, kind, execu
 // Version information is read from the installed executable.
 func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 	collector := &environmentCollector{seen: make(map[string]struct{})}
+	collectNVMEnvironmentCandidates(collector)
 	collectRegistryEnvironmentCandidates(collector)
 	collectJAVAHomeCandidate(collector)
 	collectUninstallEnvironmentCandidates(collector)
@@ -229,7 +231,7 @@ func markPathEnvironments(entries []domain.EnvironmentEntry, seenEntries map[str
 		if activeExecutable == "" {
 			continue
 		}
-		activeExecutable = filepath.Clean(activeExecutable)
+		activeExecutable = canonicalEnvironmentExecutable(activeExecutable)
 		activeKey := strings.ToLower(activeExecutable)
 		activeVersion := ""
 
@@ -257,6 +259,23 @@ func markPathEnvironments(entries []domain.EnvironmentEntry, seenEntries map[str
 				}
 				if match < 0 || entries[index].Variant == "JDK" && entries[match].Variant != "JDK" {
 					match = index
+				}
+			}
+			if match >= 0 {
+				entries[match].Active = true
+				continue
+			}
+		}
+		if kind == domain.EnvironmentTypeNode {
+			activeVersion = getVersion(kind, activeExecutable).version
+			match := -1
+			for index := range entries {
+				if entries[index].Type != kind || entries[index].Variant != "NVM" || entries[index].Version == "" || activeVersion == "" {
+					continue
+				}
+				if entries[index].Version == activeVersion {
+					match = index
+					break
 				}
 			}
 			if match >= 0 {
@@ -366,6 +385,122 @@ func parseVersionPart(value string) (int, error) {
 		number = number*10 + int(char-'0')
 	}
 	return number, nil
+}
+
+func canonicalEnvironmentExecutable(path string) string {
+	cleaned := filepath.Clean(path)
+	if resolved, err := filepath.EvalSymlinks(cleaned); err == nil && strings.TrimSpace(resolved) != "" {
+		return filepath.Clean(resolved)
+	}
+	return cleaned
+}
+
+// collectNVMEnvironmentCandidates discovers Node.js versions installed by
+// nvm-windows. Each vX.Y.Z directory under the nvm root contains its own
+// node.exe, so all installed versions are collected as Node.js environments.
+func collectNVMEnvironmentCandidates(collector *environmentCollector) {
+	for _, root := range nvmRootCandidates() {
+		entries, err := os.ReadDir(root)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			name := strings.TrimSpace(entry.Name())
+			if !isNVMVersionDirectoryName(name) {
+				continue
+			}
+			executable := filepath.Join(root, name, "node.exe")
+			if !environmentFileExists(executable) {
+				continue
+			}
+			collector.add(domain.EnvironmentTypeNode, "Node.js", "NVM", executable, "", "nvm-windows")
+		}
+	}
+}
+
+func isNVMVersionDirectoryName(name string) bool {
+	name = strings.TrimSpace(name)
+	if name == "" {
+		return false
+	}
+	start := 0
+	if name[0] == 'v' || name[0] == 'V' {
+		start = 1
+	}
+	if start >= len(name) || name[start] < '0' || name[start] > '9' {
+		return false
+	}
+	for _, char := range name[start:] {
+		if (char < '0' || char > '9') && char != '.' && char != '-' && char != '_' {
+			return false
+		}
+	}
+	return true
+}
+
+func nvmRootCandidates() []string {
+	roots := make([]string, 0, 8)
+	appendRoot := func(root string) {
+		root = cleanEnvironmentPath(root)
+		if root == "" || !filepath.IsAbs(root) {
+			return
+		}
+		for _, existing := range roots {
+			if strings.EqualFold(existing, root) {
+				return
+			}
+		}
+		roots = append(roots, root)
+	}
+
+	appendRoot(os.Getenv("NVM_HOME"))
+	if appData := cleanEnvironmentPath(os.Getenv("APPDATA")); appData != "" {
+		appendRoot(filepath.Join(appData, "nvm"))
+	}
+	if programFiles := cleanEnvironmentPath(os.Getenv("ProgramFiles")); programFiles != "" {
+		appendRoot(filepath.Join(programFiles, "nvm"))
+	}
+	appendRoot(`C:\nvm4w`)
+	if symlink := cleanEnvironmentPath(os.Getenv("NVM_SYMLINK")); symlink != "" {
+		if resolved, err := filepath.EvalSymlinks(symlink); err == nil {
+			resolved = filepath.Clean(resolved)
+			if !strings.EqualFold(resolved, symlink) {
+				appendRoot(filepath.Dir(resolved))
+			}
+		}
+	}
+
+	for index := 0; index < len(roots); index++ {
+		if configured := readNVMSettingsRoot(filepath.Join(roots[index], "settings.txt")); configured != "" {
+			appendRoot(configured)
+		}
+	}
+	return roots
+}
+
+func readNVMSettingsRoot(path string) string {
+	content, err := os.ReadFile(path)
+	if err != nil {
+		return ""
+	}
+	for _, line := range strings.Split(string(content), "\n") {
+		line = strings.TrimSpace(line)
+		if line == "" || strings.HasPrefix(line, "#") || strings.HasPrefix(line, ";") {
+			continue
+		}
+		separator := strings.Index(line, ":")
+		if separator < 0 {
+			continue
+		}
+		key := strings.ToLower(strings.TrimSpace(line[:separator]))
+		if key != "root" {
+			continue
+		}
+		root := strings.TrimSpace(line[separator+1:])
+		root = strings.Trim(root, `"'`)
+		return root
+	}
+	return ""
 }
 
 func collectRegistryEnvironmentCandidates(collector *environmentCollector) {

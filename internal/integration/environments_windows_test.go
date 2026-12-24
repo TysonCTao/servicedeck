@@ -3,6 +3,7 @@
 package integration
 
 import (
+	"os"
 	"path/filepath"
 	"testing"
 
@@ -108,5 +109,80 @@ func TestEnvironmentVersionCompare(t *testing.T) {
 	}
 	if environmentVersionCompare("1.8.0_431", "1.8.0_431") != 0 {
 		t.Fatal("expected equal versions to compare equal")
+	}
+}
+
+func TestIsNVMVersionDirectoryName(t *testing.T) {
+	tests := []struct {
+		name string
+		want bool
+	}{
+		{name: "v18.20.5", want: true},
+		{name: "v22.12.0", want: true},
+		{name: "20.11.1", want: true},
+		{name: "v20.11.1-rc.1", want: true},
+		{name: "node_modules", want: false},
+		{name: "v", want: false},
+		{name: "vnext", want: false},
+		{name: ".cache", want: false},
+	}
+	for _, test := range tests {
+		if got := isNVMVersionDirectoryName(test.name); got != test.want {
+			t.Fatalf("isNVMVersionDirectoryName(%q) = %v, want %v", test.name, got, test.want)
+		}
+	}
+}
+
+func TestReadNVMSettingsRoot(t *testing.T) {
+	root := t.TempDir()
+	settingsPath := filepath.Join(root, "settings.txt")
+	content := "arch: 64\r\nroot: C:\\Users\\me\\nvm\r\npath: C:\\Program Files\\nodejs\r\n"
+	if err := os.WriteFile(settingsPath, []byte(content), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if got, want := readNVMSettingsRoot(settingsPath), `C:\Users\me\nvm`; got != want {
+		t.Fatalf("readNVMSettingsRoot = %q, want %q", got, want)
+	}
+	if got := readNVMSettingsRoot(filepath.Join(root, "missing.txt")); got != "" {
+		t.Fatalf("missing settings file returned %q", got)
+	}
+}
+
+func TestCollectNVMEnvironmentCandidatesFindsAllNodeVersions(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("NVM_HOME", root)
+	versions := []string{"v99.1.0", "v99.2.0", "v99.3.0"}
+	for _, version := range versions {
+		dir := filepath.Join(root, version)
+		if err := os.MkdirAll(dir, 0o755); err != nil {
+			t.Fatal(err)
+		}
+		if err := os.WriteFile(filepath.Join(dir, "node.exe"), []byte("stub"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	other := filepath.Join(root, "not-a-version")
+	if err := os.MkdirAll(other, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(other, "node.exe"), []byte("stub"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+
+	collector := &environmentCollector{seen: make(map[string]struct{})}
+	collectNVMEnvironmentCandidates(collector)
+	found := make(map[string]bool)
+	for _, item := range collector.items {
+		if item.Kind == domain.EnvironmentTypeNode && item.SourceDetail == "nvm-windows" {
+			found[filepath.Base(filepath.Dir(item.Executable))] = true
+		}
+	}
+	for _, version := range versions {
+		if !found[version] {
+			t.Fatalf("NVM version %s was not collected", version)
+		}
+	}
+	if found["not-a-version"] {
+		t.Fatal("non-version directory should not be collected")
 	}
 }
