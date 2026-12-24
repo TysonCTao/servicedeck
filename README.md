@@ -14,6 +14,26 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
 
 无需账号，也没有云端依赖——配置和服务数据都保存在本机。
 
+## 界面预览
+
+<table>
+  <tr>
+    <td colspan="2" align="center"><a href="screenshots/services.png"><img src="screenshots/services.png" alt="服务总览界面" width="100%"></a><br><sub>服务总览 · 服务状态、资源占用与快捷操作</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="screenshots/environments.png"><img src="screenshots/environments.png" alt="开发环境界面" width="100%"></a><br><sub>开发环境 · 自动检测与多版本路径</sub></td>
+    <td width="50%" align="center"><a href="screenshots/logs.png"><img src="screenshots/logs.png" alt="执行日志界面" width="100%"></a><br><sub>执行日志 · 启动、停止与状态检查记录</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="screenshots/theme-settings.png"><img src="screenshots/theme-settings.png" alt="主题设置界面" width="100%"></a><br><sub>主题设置 · 配色预设、玻璃质感与实时预览</sub></td>
+  </tr>
+</table>
+
+<p align="center">
+  <a href="screenshots/compact-overlay.png"><img src="screenshots/compact-overlay.png" alt="悬浮窗界面" width="300"></a><br>
+  <sub>悬浮窗 · 常驻桌面的轻量服务面板</sub>
+</p>
+
 ## 功能特性
 
 - **统一管理**：支持本地程序、Windows 服务、Docker 容器，以及 44 个常见的数据库与中间件模板。
