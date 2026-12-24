@@ -115,8 +115,9 @@
 }
 .environment-grid {
   display: grid;
-  grid-template-columns: repeat(auto-fit, minmax(300px, 1fr));
+  grid-template-columns: repeat(auto-fill, 300px);
   gap: 14px;
+  justify-content: start;
 }
 .environment-card {
   display: flex;
@@ -305,6 +306,3 @@
   box-shadow: 0 6px 14px rgba(var(--accent-rgb), 0.10);
 }
 .environment-type-icon { width: 16px; height: 16px; object-fit: contain; display: block; }
-@media (max-width: 980px) {
-  .environment-grid { grid-template-columns: 1fr; }
-}

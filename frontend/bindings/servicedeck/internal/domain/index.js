@@ -20,6 +20,11 @@ export {
     StatusCheck,
     ThemeSettings,
     UpdateStatus,
+    VMServiceCandidate,
+    VirtualMachine,
+    VirtualMachineInput,
+    VirtualMachineOverview,
+    VirtualMachineScanCandidate,
     WindowPlacement,
     WindowsServiceCandidate
 } from "./models.js";

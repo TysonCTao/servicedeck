@@ -1,6 +1,7 @@
 export const NAVIGATE_VIEW_EVENT = "servicedeck:navigate-view";
 
 export const NAV_ITEMS = [
+  { key: "virtualmachines", label: "服务器", icon: "server" },
   { key: "environments", label: "环境", icon: "environment" },
   { key: "logs", label: "日志", icon: "log" },
   { key: "settings", label: "设置", icon: "gear" },
@@ -9,6 +10,7 @@ export const NAV_ITEMS = [
 export const ENVIRONMENT_TYPES = [
   { key: "git", label: "Git", icon: "git" },
   { key: "node", label: "Node.js", icon: "node" },
+  { key: "nvm", label: "NVM", icon: "nvm" },
   { key: "python", label: "Python", icon: "python" },
   { key: "java", label: "Java", icon: "java" },
   { key: "go", label: "Go", icon: "go" },
@@ -28,12 +30,14 @@ export const ENVIRONMENT_TYPES = [
   { key: "elixir", label: "Elixir", icon: "elixir" },
   { key: "maven", label: "Maven", icon: "maven" },
   { key: "gradle", label: "Gradle", icon: "gradle" },
+  { key: "agent", label: "Agent", icon: "agent" },
   { key: "other", label: "其他", icon: "program" },
 ];
 
 export const SERVICE_TEMPLATE_GROUPS = [
   { key: "database", label: "数据库" },
   { key: "middleware", label: "中间件" },
+  { key: "ai", label: "AI 服务" },
 ];
 
 // The array order is also the popularity order inside each group.
@@ -82,6 +86,7 @@ export const SERVICE_TEMPLATES = [
   { key: "weblogic", label: "WebLogic", icon: "weblogic", category: "middleware", enabled: true },
   { key: "websphere", label: "WebSphere", icon: "websphere", category: "middleware", enabled: true },
   { key: "minio", label: "MinIO", icon: "minio", category: "middleware", enabled: true },
+  { key: "ollama", label: "Ollama", icon: "ollama", category: "ai", enabled: true },
   { key: "generic", label: "通用服务", icon: "program", category: "middleware", enabled: true },
 ];
 

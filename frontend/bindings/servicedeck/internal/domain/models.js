@@ -40,6 +40,13 @@ export class AppState {
              */
             this["environmentLastScannedAt"] = undefined;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {VirtualMachine[] | undefined}
+             */
+            this["virtualMachines"] = undefined;
+        }
         if (!("defaults" in $$source)) {
             /**
              * @member
@@ -82,6 +89,13 @@ export class AppState {
              */
             this["compactWindowBounds"] = (new CompactWindowBounds());
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["suppressedAutoServices"] = undefined;
+        }
         if (!("lastUpdated" in $$source)) {
             /**
              * @member
@@ -110,11 +124,13 @@ export class AppState {
         const $$createField1_0 = $$createType3;
         const $$createField2_0 = $$createType5;
         const $$createField4_0 = $$createType7;
-        const $$createField5_0 = $$createType8;
-        const $$createField6_0 = $$createType9;
+        const $$createField5_0 = $$createType9;
+        const $$createField6_0 = $$createType10;
         const $$createField7_0 = $$createType11;
-        const $$createField8_0 = $$createType12;
-        const $$createField9_0 = $$createType13;
+        const $$createField8_0 = $$createType13;
+        const $$createField9_0 = $$createType14;
+        const $$createField10_0 = $$createType15;
+        const $$createField11_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
             $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
@@ -125,23 +141,29 @@ export class AppState {
         if ("environments" in $$parsedSource) {
             $$parsedSource["environments"] = $$createField2_0($$parsedSource["environments"]);
         }
+        if ("virtualMachines" in $$parsedSource) {
+            $$parsedSource["virtualMachines"] = $$createField4_0($$parsedSource["virtualMachines"]);
+        }
         if ("defaults" in $$parsedSource) {
-            $$parsedSource["defaults"] = $$createField4_0($$parsedSource["defaults"]);
+            $$parsedSource["defaults"] = $$createField5_0($$parsedSource["defaults"]);
         }
         if ("basicSettings" in $$parsedSource) {
-            $$parsedSource["basicSettings"] = $$createField5_0($$parsedSource["basicSettings"]);
+            $$parsedSource["basicSettings"] = $$createField6_0($$parsedSource["basicSettings"]);
         }
         if ("theme" in $$parsedSource) {
-            $$parsedSource["theme"] = $$createField6_0($$parsedSource["theme"]);
+            $$parsedSource["theme"] = $$createField7_0($$parsedSource["theme"]);
         }
         if ("logs" in $$parsedSource) {
-            $$parsedSource["logs"] = $$createField7_0($$parsedSource["logs"]);
+            $$parsedSource["logs"] = $$createField8_0($$parsedSource["logs"]);
         }
         if ("mainWindowPlacement" in $$parsedSource) {
-            $$parsedSource["mainWindowPlacement"] = $$createField8_0($$parsedSource["mainWindowPlacement"]);
+            $$parsedSource["mainWindowPlacement"] = $$createField9_0($$parsedSource["mainWindowPlacement"]);
         }
         if ("compactWindowBounds" in $$parsedSource) {
-            $$parsedSource["compactWindowBounds"] = $$createField9_0($$parsedSource["compactWindowBounds"]);
+            $$parsedSource["compactWindowBounds"] = $$createField10_0($$parsedSource["compactWindowBounds"]);
+        }
+        if ("suppressedAutoServices" in $$parsedSource) {
+            $$parsedSource["suppressedAutoServices"] = $$createField11_0($$parsedSource["suppressedAutoServices"]);
         }
         return new AppState(/** @type {Partial<AppState>} */($$parsedSource));
     }
@@ -331,7 +353,7 @@ export class DockerContainer {
      * @returns {DockerContainer}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType14;
+        const $$createField6_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
             $$parsedSource["ports"] = $$createField6_0($$parsedSource["ports"]);
@@ -824,8 +846,8 @@ export class ManagedService {
      * @returns {ManagedService}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType14;
-        const $$createField20_0 = $$createType16;
+        const $$createField6_0 = $$createType16;
+        const $$createField20_0 = $$createType18;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
             $$parsedSource["ports"] = $$createField6_0($$parsedSource["ports"]);
@@ -958,7 +980,7 @@ export class ManagedServiceDefaults {
      * @returns {ManagedServiceDefaults}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType14;
+        const $$createField3_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
             $$parsedSource["ports"] = $$createField3_0($$parsedSource["ports"]);
@@ -1102,7 +1124,7 @@ export class ManagedServiceInput {
      * @returns {ManagedServiceInput}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType14;
+        const $$createField6_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
             $$parsedSource["ports"] = $$createField6_0($$parsedSource["ports"]);
@@ -1302,10 +1324,10 @@ export class SettingsState {
      * @returns {SettingsState}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType7;
-        const $$createField1_0 = $$createType8;
-        const $$createField2_0 = $$createType9;
-        const $$createField4_0 = $$createType11;
+        const $$createField0_0 = $$createType9;
+        const $$createField1_0 = $$createType10;
+        const $$createField2_0 = $$createType11;
+        const $$createField4_0 = $$createType13;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("defaults" in $$parsedSource) {
             $$parsedSource["defaults"] = $$createField0_0($$parsedSource["defaults"]);
@@ -1395,6 +1417,13 @@ export class ThemeSettings {
              * @type {string}
              */
             this["iconColor"] = "";
+        }
+        if (!("badgeColor" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["badgeColor"] = "";
         }
         if (!("style" in $$source)) {
             /**
@@ -1488,6 +1517,760 @@ export class UpdateStatus {
     static createFrom($$source = {}) {
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         return new UpdateStatus(/** @type {Partial<UpdateStatus>} */($$parsedSource));
+    }
+}
+
+/**
+ * VMServiceCandidate describes a service found inside a VM. It carries
+ * everything needed to add the service so the UI does not have to synthesize
+ * remote commands.
+ */
+export class VMServiceCandidate {
+    /**
+     * Creates a new VMServiceCandidate instance.
+     * @param {Partial<VMServiceCandidate>} [$$source = {}] - The source object to create the VMServiceCandidate.
+     */
+    constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["source"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["sourceRef"] = undefined;
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["displayName"] = undefined;
+        }
+        if (!("type" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["type"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["icon"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["state"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["status"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["startCommand"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["statusCommand"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["stopCommand"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["workingDir"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["ports"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["description"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["isService"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["serviceName"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["added"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new VMServiceCandidate instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {VMServiceCandidate}
+     */
+    static createFrom($$source = {}) {
+        const $$createField12_0 = $$createType16;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ports" in $$parsedSource) {
+            $$parsedSource["ports"] = $$createField12_0($$parsedSource["ports"]);
+        }
+        return new VMServiceCandidate(/** @type {Partial<VMServiceCandidate>} */($$parsedSource));
+    }
+}
+
+/**
+ * VirtualMachine is a machine managed from the "服务器" tab. Services and
+ * environments discovered inside the machine live in their own slices so the
+ * local machine remains a completely separate scope.
+ */
+export class VirtualMachine {
+    /**
+     * Creates a new VirtualMachine instance.
+     * @param {Partial<VirtualMachine>} [$$source = {}] - The source object to create the VirtualMachine.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("provider" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["provider"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["providerRef"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * CloudProvider identifies the cloud vendor for manually added servers
+             * (aliyun, aws, ...). Local hypervisors leave this empty.
+             * @member
+             * @type {string | undefined}
+             */
+            this["cloudProvider"] = undefined;
+        }
+        if (!("guestOS" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["guestOS"] = "";
+        }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * StatusDetail carries the provider's original state text (Running, Off,
+             * poweroff, Paused ...) without forcing every provider into our status set.
+             * @member
+             * @type {string | undefined}
+             */
+            this["statusDetail"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["ip"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["description"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["notes"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {StatusCheck | null | undefined}
+             */
+            this["statusCheck"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["lastUpdated"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["createdAt"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["pinned"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * Guest connection settings. Password/passphrase is stored encrypted by
+             * Windows DPAPI in CredentialCipher and is never returned to the frontend.
+             * @member
+             * @type {string | undefined}
+             */
+            this["protocol"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["host"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["port"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["username"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["authMethod"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["keyPath"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["useTLS"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["credentialCipher"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {boolean | undefined}
+             */
+            this["hasCredential"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {ManagedService[] | undefined}
+             */
+            this["services"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {EnvironmentEntry[] | undefined}
+             */
+            this["environments"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["environmentLastScannedAt"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new VirtualMachine instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {VirtualMachine}
+     */
+    static createFrom($$source = {}) {
+        const $$createField11_0 = $$createType18;
+        const $$createField24_0 = $$createType1;
+        const $$createField25_0 = $$createType5;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("statusCheck" in $$parsedSource) {
+            $$parsedSource["statusCheck"] = $$createField11_0($$parsedSource["statusCheck"]);
+        }
+        if ("services" in $$parsedSource) {
+            $$parsedSource["services"] = $$createField24_0($$parsedSource["services"]);
+        }
+        if ("environments" in $$parsedSource) {
+            $$parsedSource["environments"] = $$createField25_0($$parsedSource["environments"]);
+        }
+        return new VirtualMachine(/** @type {Partial<VirtualMachine>} */($$parsedSource));
+    }
+}
+
+/**
+ * VirtualMachineInput is used when creating or editing a VM. Password is the
+ * plain-text password or key passphrase from the form; it is encrypted before
+ * being persisted and is empty when editing without changing the secret.
+ */
+export class VirtualMachineInput {
+    /**
+     * Creates a new VirtualMachineInput instance.
+     * @param {Partial<VirtualMachineInput>} [$$source = {}] - The source object to create the VirtualMachineInput.
+     */
+    constructor($$source = {}) {
+        if (!("id" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["id"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("provider" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["provider"] = "";
+        }
+        if (!("providerRef" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["providerRef"] = "";
+        }
+        if (!("cloudProvider" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["cloudProvider"] = "";
+        }
+        if (!("guestOS" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["guestOS"] = "";
+        }
+        if (!("ip" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["ip"] = "";
+        }
+        if (!("description" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["description"] = "";
+        }
+        if (!("notes" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["notes"] = "";
+        }
+        if (!("protocol" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["protocol"] = "";
+        }
+        if (!("host" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["host"] = "";
+        }
+        if (!("port" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["port"] = 0;
+        }
+        if (!("username" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["username"] = "";
+        }
+        if (!("authMethod" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["authMethod"] = "";
+        }
+        if (!("password" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["password"] = "";
+        }
+        if (!("keyPath" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["keyPath"] = "";
+        }
+        if (!("useTLS" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["useTLS"] = false;
+        }
+        if (!("clearCredential" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["clearCredential"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new VirtualMachineInput instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {VirtualMachineInput}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new VirtualMachineInput(/** @type {Partial<VirtualMachineInput>} */($$parsedSource));
+    }
+}
+
+/**
+ * VirtualMachineOverview is the information shown on the VM overview tab.
+ */
+export class VirtualMachineOverview {
+    /**
+     * Creates a new VirtualMachineOverview instance.
+     * @param {Partial<VirtualMachineOverview>} [$$source = {}] - The source object to create the VirtualMachineOverview.
+     */
+    constructor($$source = {}) {
+        if (!("hostname" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["hostname"] = "";
+        }
+        if (!("os" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["os"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["kernel"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["arch"] = undefined;
+        }
+        if (!("uptimeSeconds" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["uptimeSeconds"] = 0;
+        }
+        if (!("cpuCores" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["cpuCores"] = 0;
+        }
+        if (!("cpuUsagePercent" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["cpuUsagePercent"] = 0;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["loadAverage"] = undefined;
+        }
+        if (!("memoryTotalMB" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["memoryTotalMB"] = 0;
+        }
+        if (!("memoryUsedMB" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["memoryUsedMB"] = 0;
+        }
+        if (!("diskTotalGB" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["diskTotalGB"] = 0;
+        }
+        if (!("diskUsedGB" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["diskUsedGB"] = 0;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["ips"] = undefined;
+        }
+        if (!("dockerAvailable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["dockerAvailable"] = false;
+        }
+        if (!("systemdAvailable" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["systemdAvailable"] = false;
+        }
+        if (!("collectedAt" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["collectedAt"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["error"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new VirtualMachineOverview instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {VirtualMachineOverview}
+     */
+    static createFrom($$source = {}) {
+        const $$createField12_0 = $$createType16;
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("ips" in $$parsedSource) {
+            $$parsedSource["ips"] = $$createField12_0($$parsedSource["ips"]);
+        }
+        return new VirtualMachineOverview(/** @type {Partial<VirtualMachineOverview>} */($$parsedSource));
+    }
+}
+
+/**
+ * VirtualMachineScanCandidate is returned by local hypervisor discovery.
+ */
+export class VirtualMachineScanCandidate {
+    /**
+     * Creates a new VirtualMachineScanCandidate instance.
+     * @param {Partial<VirtualMachineScanCandidate>} [$$source = {}] - The source object to create the VirtualMachineScanCandidate.
+     */
+    constructor($$source = {}) {
+        if (!("provider" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["provider"] = "";
+        }
+        if (!("providerRef" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["providerRef"] = "";
+        }
+        if (!("name" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["name"] = "";
+        }
+        if (!("guestOS" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["guestOS"] = "";
+        }
+        if (!("status" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["status"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["statusDetail"] = undefined;
+        }
+        if (!("added" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["added"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new VirtualMachineScanCandidate instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {VirtualMachineScanCandidate}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new VirtualMachineScanCandidate(/** @type {Partial<VirtualMachineScanCandidate>} */($$parsedSource));
     }
 }
 
@@ -1633,7 +2416,7 @@ export class WindowsServiceCandidate {
      * @returns {WindowsServiceCandidate}
      */
     static createFrom($$source = {}) {
-        const $$createField8_0 = $$createType14;
+        const $$createField8_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
             $$parsedSource["ports"] = $$createField8_0($$parsedSource["ports"]);
@@ -1649,14 +2432,16 @@ const $$createType2 = DockerContainer.createFrom;
 const $$createType3 = $Create.Array($$createType2);
 const $$createType4 = EnvironmentEntry.createFrom;
 const $$createType5 = $Create.Array($$createType4);
-const $$createType6 = ManagedServiceDefaults.createFrom;
+const $$createType6 = VirtualMachine.createFrom;
 const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = BasicSettings.createFrom;
-const $$createType9 = ThemeSettings.createFrom;
-const $$createType10 = ExecutionLog.createFrom;
-const $$createType11 = $Create.Array($$createType10);
-const $$createType12 = WindowPlacement.createFrom;
-const $$createType13 = CompactWindowBounds.createFrom;
-const $$createType14 = $Create.Array($Create.Any);
-const $$createType15 = StatusCheck.createFrom;
-const $$createType16 = $Create.Nullable($$createType15);
+const $$createType8 = ManagedServiceDefaults.createFrom;
+const $$createType9 = $Create.Array($$createType8);
+const $$createType10 = BasicSettings.createFrom;
+const $$createType11 = ThemeSettings.createFrom;
+const $$createType12 = ExecutionLog.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = WindowPlacement.createFrom;
+const $$createType15 = CompactWindowBounds.createFrom;
+const $$createType16 = $Create.Array($Create.Any);
+const $$createType17 = StatusCheck.createFrom;
+const $$createType18 = $Create.Nullable($$createType17);

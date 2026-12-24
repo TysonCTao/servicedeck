@@ -7,6 +7,7 @@ import ThemedAppIcon from "./components/ThemedAppIcon";
 import ThemeIconFilter from "./components/ThemeIconFilter";
 import SettingsView from "./components/SettingsView";
 import EnvironmentView from "./components/EnvironmentView";
+import VirtualMachinesView from "./components/VirtualMachinesView";
 import LogsView from "./components/LogsView";
 import ServiceToolbar from "./components/ServiceToolbar";
 import ServiceOverview from "./components/ServiceOverview";
@@ -26,7 +27,7 @@ import { useInterval } from "./hooks/useInterval";
 import "./theme-glass.css";
 
 import { useWindowMode } from "./hooks/useWindowMode";
-import { LOG_REFRESH_INTERVAL_MS, METRICS_REFRESH_INTERVAL_MS, NAVIGATE_VIEW_EVENT, NAV_ITEMS } from "./utils/constants";
+import { LOG_REFRESH_INTERVAL_MS, METRICS_REFRESH_INTERVAL_MS, NAVIGATE_VIEW_EVENT, NAV_ITEMS, SERVICE_TEMPLATES } from "./utils/constants";
 import { nowLabel, resolveFrontendServerUrl } from "./utils/format";
 import { isRunningService, serviceStatusView, summarizeServiceStatuses } from "./utils/status";
 import {
@@ -68,6 +69,7 @@ import {
   exportLogs,
   getServiceLog,
   getServiceResourceMetrics,
+  importOllamaService,
   listDockerContainers,
   listWindowsServiceCandidates,
   loadSettings,
@@ -90,6 +92,7 @@ import {
 } from "./api/backend";
 
 const SERVICE_VIEW_STORAGE_KEY = "servicedeck.service-view";
+const FIRST_SERVICE_TYPE = SERVICE_TEMPLATES.find((item) => item.enabled)?.key || "mysql";
 
 function getInitialServiceView() {
   if (typeof window === "undefined" || !window.localStorage) return "card";
@@ -107,13 +110,15 @@ function App() {
   const [logs, setLogs] = useState([]);
   const [environmentItems, setEnvironmentItems] = useState([]);
   const [environmentScannedAt, setEnvironmentScannedAt] = useState("");
+  const [serverCount, setServerCount] = useState(0);
+  const [virtualMachines, setVirtualMachines] = useState([]);
   const [search, setSearch] = useState("");
   const [statusFilter, setStatusFilter] = useState("all");
   const [serviceView, setServiceView] = useState(getInitialServiceView);
   const [activeView, setActiveView] = useState("all");
   const [selectedId, setSelectedId] = useState("");
   const [activeSettingsSection, setActiveSettingsSection] = useState("basic");
-  const [selectedSettingType, setSelectedSettingType] = useState("nginx");
+  const [selectedSettingType, setSelectedSettingType] = useState(FIRST_SERVICE_TYPE);
   const [showCreatePanel, setShowCreatePanel] = useState(false);
   const [showEditPanel, setShowEditPanel] = useState(false);
   const [showDeleteConfirm, setShowDeleteConfirm] = useState(false);
@@ -123,7 +128,7 @@ function App() {
   const [showServiceScanPanel, setShowServiceScanPanel] = useState(false);
   const [createForm, setCreateForm] = useState(emptyServiceForm());
   const [editForm, setEditForm] = useState(emptyServiceForm());
-  const [settingsForm, setSettingsForm] = useState(emptyDefaultsForm("nginx"));
+  const [settingsForm, setSettingsForm] = useState(emptyDefaultsForm(FIRST_SERVICE_TYPE));
   const [basicSettingsForm, setBasicSettingsForm] = useState(emptyBasicSettingsForm());
   const [themeSettings, setThemeSettings] = useState(() => getInitialThemeSettings());
   const [themeForm, setThemeForm] = useState(() => getInitialThemeSettings());
@@ -199,6 +204,12 @@ function App() {
   }, []);
 
   useEffect(() => {
+    if (activeView === "logs") {
+      void hydrate();
+    }
+  }, [activeView]);
+
+  useEffect(() => {
     servicesRef.current = services;
   }, [services]);
 
@@ -238,6 +249,9 @@ function App() {
       setLogs(nextLogs);
       setEnvironmentItems(Array.isArray(state.environments) ? state.environments : []);
       setEnvironmentScannedAt(state.environmentLastScannedAt || "");
+      const nextVirtualMachines = Array.isArray(state.virtualMachines) ? state.virtualMachines : [];
+      setVirtualMachines(nextVirtualMachines);
+      setServerCount(nextVirtualMachines.length);
       const nextBasicSettingsSignature = JSON.stringify(nextBasicSettings);
       if (lastHydratedBasicSettingsRef.current !== nextBasicSettingsSignature) {
         lastHydratedBasicSettingsRef.current = nextBasicSettingsSignature;
@@ -255,7 +269,7 @@ function App() {
       setLastUpdated(state.lastUpdated ?? nowLabel());
       setSettingsUpdated(settings.lastUpdated ?? nowLabel());
       setSelectedId((current) => current || nextServices[0]?.id || "");
-      setSelectedSettingType((current) => current || nextDefaults[0]?.type || "nginx");
+      setSelectedSettingType((current) => current || nextDefaults[0]?.type || FIRST_SERVICE_TYPE);
       if (message) setFeedback(message);
     } catch (error) {
       setFeedback(error.message || "加载数据失败");
@@ -589,6 +603,13 @@ function App() {
     }, "从 Docker 容器新增失败");
   }
 
+  async function handleImportOllama() {
+    await runAction(async () => {
+      const item = await importOllamaService();
+      await hydrate(`已导入 ${item?.name || "Ollama"} 服务并更新模型列表`);
+    }, "导入 Ollama 服务失败");
+  }
+
   async function handleTogglePinned(id) {
     await runAction(async () => {
       await togglePinned(id);
@@ -631,7 +652,18 @@ function App() {
   }
 
   function handleThemeChange(patch) {
-    setThemeForm((current) => normalizeThemeSettings({ ...current, ...patch }));
+    setThemeForm((current) => {
+      const currentTheme = normalizeThemeSettings(current);
+      const nextPatch = { ...patch };
+      if (
+        Object.prototype.hasOwnProperty.call(nextPatch, "accentColor") &&
+        !Object.prototype.hasOwnProperty.call(nextPatch, "badgeColor") &&
+        currentTheme.badgeColor === currentTheme.accentColor
+      ) {
+        nextPatch.badgeColor = nextPatch.accentColor;
+      }
+      return normalizeThemeSettings({ ...current, ...nextPatch });
+    });
   }
 
   async function saveThemeDraft(theme) {
@@ -777,6 +809,7 @@ function App() {
             services={services}
             metrics={resourceMetrics}
             environments={environmentItems}
+            servers={virtualMachines}
             accentColor={appliedTheme.accentColor}
             onRestore={handleRestoreMainWindow}
           />
@@ -805,7 +838,7 @@ function App() {
                 <button type="button" className={`nav-item ${activeView === "all" ? "active" : ""}`} onClick={() => setActiveView("all")}>
                   <Icon type="program" className="nav-icon" mono />
                   <span>服务</span>
-                  <span className="nav-count">{services.length > 0 ? services.length : "-"}</span>
+                  {services.length > 0 ? <span className="nav-count">{services.length}</span> : null}
                 </button>
                 <nav className="nav-list">
                   {NAV_ITEMS.map((item) => (
@@ -817,8 +850,11 @@ function App() {
                     >
                       <Icon type={item.icon} className="nav-icon" />
                       <span>{item.label}</span>
-                      {item.key === "environments" ? (
-                        <span className="nav-count">{environmentItems.length > 0 ? environmentItems.length : "-"}</span>
+                      {item.key === "environments" && environmentItems.length > 0 ? (
+                        <span className="nav-count">{environmentItems.length}</span>
+                      ) : null}
+                      {item.key === "virtualmachines" && serverCount > 0 ? (
+                        <span className="nav-count">{serverCount}</span>
                       ) : null}
                     </button>
                   ))}
@@ -828,6 +864,7 @@ function App() {
 
             <div className={`content-area ${activeView === "settings" ? "settings-mode" : ""} ${activeView === "all" ? "services-mode" : ""} ${activeView === "environments" ? "environments-mode" : ""}`}>
               {activeView === "environments" ? <EnvironmentView /> : null}
+              {activeView === "virtualmachines" ? <VirtualMachinesView onCountChange={setServerCount} /> : null}
               {activeView === "all" ? (
                 <div className="services-view">
                   <div className="services-top">
@@ -846,6 +883,7 @@ function App() {
                       onAddService={openCreatePanel}
                       onScanWindows={platform === "windows" ? openServiceScanPanel : undefined}
                       onOpenDocker={() => openDockerPanel(null)}
+                      onAddOllama={platform === "windows" ? handleImportOllama : undefined}
                     />
 
                     {services.length ? (

@@ -51,6 +51,8 @@ func DetectServiceType(target string) string {
 		return "sqlserver"
 	case strings.Contains(target, "oracleservice"), strings.Contains(target, "oracle database"), strings.Contains(target, "oracleinstance"):
 		return "oracle"
+	case strings.Contains(target, "ollama"):
+		return TypeOllama
 	case strings.Contains(target, "clickhouse"):
 		return "clickhouse"
 	case strings.Contains(target, "tidb"):
@@ -153,6 +155,8 @@ func DefaultPortsForType(serviceType string) []string {
 	switch NormalizeType(serviceType) {
 	case "nginx", "openresty", "apache", "caddy":
 		return []string{"80", "443"}
+	case TypeOllama:
+		return []string{"11434"}
 	case "mysql", "mariadb":
 		return []string{"3306"}
 	case "postgresql":
@@ -368,14 +372,14 @@ func NormalizeCompactWindowBounds(bounds CompactWindowBounds) CompactWindowBound
 // CompactWindowHeightForCounts returns the compact window height needed to
 // show every running service and environment card without an internal
 // scrollbar. These measurements mirror CompactOverlay.css: 2px border, 8px top
-// and 12px side/bottom card padding, a 48px header, two 16px gaps between the
-// header and the two sections, 20px section headers with 8px gaps, 60px service
+// and 12px side/bottom card padding, a 48px header, a 32px target selector
+// bar, three 16px gaps, 20px section headers with 8px gaps, 60px service
 // cards with 8px gaps, 44px two-column environment cards with 8px gaps, and a
 // 4px safety allowance. Empty service and environment states use their 48px
 // and 44px placeholder heights.
 func CompactWindowHeightForCounts(serviceCount, environmentGroupCount int) int {
 	const (
-		baseChromeHeight     = 2 + 20 + 48 + 16 + 16 + 4
+		baseChromeHeight     = 2 + 20 + 48 + 32 + 16 + 16 + 16 + 4
 		serviceRowHeight     = 60
 		serviceRowGap        = 8
 		emptyServiceHeight   = 48

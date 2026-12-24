@@ -42,7 +42,7 @@ func (a *App) loadFromDisk() error {
 	if err := json.Unmarshal(payload, &stored); err != nil {
 		return err
 	}
-	if len(stored.Items) == 0 && len(stored.Defaults) == 0 {
+	if len(stored.Items) == 0 && len(stored.Defaults) == 0 && len(stored.VirtualMachines) == 0 {
 		return fmt.Errorf("no persisted state found")
 	}
 
@@ -87,10 +87,36 @@ func (a *App) loadFromDisk() error {
 		}
 	}
 
+	a.virtualMachines = make(map[string]domain.VirtualMachine, len(stored.VirtualMachines))
+	for _, machine := range stored.VirtualMachines {
+		machine.ID = strings.TrimSpace(machine.ID)
+		if machine.ID == "" {
+			continue
+		}
+		if strings.TrimSpace(machine.Provider) == "" {
+			machine.Provider = domain.VMProviderCustom
+		}
+		machine.Provider = domain.NormalizeVMProvider(machine.Provider)
+		machine.GuestOS = domain.NormalizeVMGuestOS(machine.GuestOS)
+		machine.Protocol = domain.NormalizeVMProtocol(machine.Protocol)
+		machine.AuthMethod = strings.ToLower(strings.TrimSpace(machine.AuthMethod))
+		if strings.TrimSpace(machine.Status) == "" {
+			machine.Status = domain.VMStatusUnknown
+		}
+		a.virtualMachines[machine.ID] = machine
+	}
+
 	a.basicSettings = domain.NormalizeBasicSettings(stored.BasicSettings)
 	a.themeSettings = domain.NormalizeThemeSettings(stored.Theme)
 	a.logs = append([]domain.ExecutionLog(nil), stored.Logs...)
 	a.environments = append([]domain.EnvironmentEntry(nil), stored.Environments...)
+	a.suppressedAutoServices = make(map[string]struct{}, len(stored.SuppressedAutoServices))
+	for _, key := range stored.SuppressedAutoServices {
+		key = domain.NormalizeType(key)
+		if key != "" {
+			a.suppressedAutoServices[key] = struct{}{}
+		}
+	}
 	a.environmentLastScannedAt = strings.TrimSpace(stored.EnvironmentLastScannedAt)
 	a.mainWindowPlacement = stored.MainWindowPlacement
 	if !a.compactBounds.Valid && stored.CompactWindowBounds.Valid {

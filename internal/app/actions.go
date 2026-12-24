@@ -260,7 +260,7 @@ func shouldDetachStartCommand(item domain.ManagedService, commandText string) bo
 
 func shouldWrapWindowsStartCommand(item domain.ManagedService) bool {
 	switch domain.NormalizeType(item.Type) {
-	case "nginx", "mysql":
+	case "nginx", "mysql", domain.TypeOllama:
 		return true
 	default:
 		return false

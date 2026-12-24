@@ -8,15 +8,15 @@ func TestCompactWindowHeightForCounts(t *testing.T) {
 		groups   int
 		want     int
 	}{
-		{services: 0, groups: 0, want: CompactHeight},
-		{services: 3, groups: 0, want: 402},
-		{services: 4, groups: 0, want: 470},
-		{services: 6, groups: 0, want: 606},
-		{services: 10, groups: 0, want: 878},
-		{services: 2, groups: 8, want: 490},
-		{services: 0, groups: 8, want: 410},
-		{services: 3, groups: 4, want: 454},
-		{services: 4, groups: 4, want: 522},
+		{services: 0, groups: 0, want: 302},
+		{services: 3, groups: 0, want: 450},
+		{services: 4, groups: 0, want: 518},
+		{services: 6, groups: 0, want: 654},
+		{services: 10, groups: 0, want: 926},
+		{services: 2, groups: 8, want: 538},
+		{services: 0, groups: 8, want: 458},
+		{services: 3, groups: 4, want: 502},
+		{services: 4, groups: 4, want: 570},
 	}
 
 	for _, test := range tests {

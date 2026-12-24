@@ -24,24 +24,29 @@ type App struct {
 	trayShowCompact *application.MenuItem
 	notifier        *wailsnotifications.NotificationService
 
-	compactBounds            domain.CompactWindowBounds
-	compactMinimizedToTray   bool
-	appIconSource            []byte
-	themeIconMu              sync.Mutex
-	updateStatus             domain.UpdateStatus
-	updateCheckMu            sync.Mutex
-	updateInstallMu          sync.Mutex
-	updateCheckerOnce        sync.Once
-	notifiedUpdateVersion    string
-	managedServices          map[string]domain.ManagedService
-	defaults                 map[string]domain.ManagedServiceDefaults
-	basicSettings            domain.BasicSettings
-	themeSettings            domain.ThemeSettings
-	logs                     []domain.ExecutionLog
-	environments             []domain.EnvironmentEntry
-	environmentLastScannedAt string
-	environmentScanMu        sync.Mutex
-	order                    []string
+	compactBounds                    domain.CompactWindowBounds
+	compactViewCountsOverride        bool
+	compactViewServiceCount          int
+	compactViewEnvironmentGroupCount int
+	compactMinimizedToTray           bool
+	appIconSource                    []byte
+	themeIconMu                      sync.Mutex
+	updateStatus                     domain.UpdateStatus
+	updateCheckMu                    sync.Mutex
+	updateInstallMu                  sync.Mutex
+	updateCheckerOnce                sync.Once
+	notifiedUpdateVersion            string
+	managedServices                  map[string]domain.ManagedService
+	suppressedAutoServices           map[string]struct{}
+	virtualMachines                  map[string]domain.VirtualMachine
+	defaults                         map[string]domain.ManagedServiceDefaults
+	basicSettings                    domain.BasicSettings
+	themeSettings                    domain.ThemeSettings
+	logs                             []domain.ExecutionLog
+	environments                     []domain.EnvironmentEntry
+	environmentLastScannedAt         string
+	environmentScanMu                sync.Mutex
+	order                            []string
 	// Last discovery results are reused by one-click add so it does not rescan.
 	dockerScanCache          []domain.DockerContainer
 	windowsServiceScanCache  []domain.WindowsServiceCandidate
@@ -64,19 +69,22 @@ type App struct {
 
 func New(compactBounds domain.CompactWindowBounds) *App {
 	app := &App{
-		compactBounds:   domain.NormalizeCompactWindowBounds(compactBounds),
-		managedServices: make(map[string]domain.ManagedService),
-		defaults:        make(map[string]domain.ManagedServiceDefaults),
-		basicSettings:   domain.DefaultBasicSettings(),
-		themeSettings:   domain.DefaultThemeSettings(),
-		updateStatus:    domain.UpdateStatus{CurrentVersion: domain.AppVersion},
-		clock:           time.Now,
-		windowMode:      domain.LaunchModeMain,
+		compactBounds:          domain.NormalizeCompactWindowBounds(compactBounds),
+		managedServices:        make(map[string]domain.ManagedService),
+		suppressedAutoServices: make(map[string]struct{}),
+		virtualMachines:        make(map[string]domain.VirtualMachine),
+		defaults:               make(map[string]domain.ManagedServiceDefaults),
+		basicSettings:          domain.DefaultBasicSettings(),
+		themeSettings:          domain.DefaultThemeSettings(),
+		updateStatus:           domain.UpdateStatus{CurrentVersion: domain.AppVersion},
+		clock:                  time.Now,
+		windowMode:             domain.LaunchModeMain,
 	}
 
 	app.dataFile = app.storagePath()
 	app.runner = command.NewRunner(tempDir, app.appendLog)
 	app.loadSeeds(domain.SeedManagedServices(), domain.SeedDefaults())
+	app.autoImportOllamaService()
 
 	return app
 }
@@ -339,7 +347,7 @@ func (a *App) showMainWindow() {
 	window := a.mainWindow
 	window.UnFullscreen()
 	window.UnMaximise()
-	window.SetMinSize(1180, 780)
+	window.SetMinSize(1200, 800)
 	window.SetMaxSize(0, 0)
 	window.SetSize(1280, 860)
 	window.Center()
@@ -372,6 +380,10 @@ func (a *App) ensureCompactWindowBounds() domain.CompactWindowBounds {
 		}
 	}
 	environmentGroups := compactEnvironmentGroupCount(a.environments)
+	if a.compactViewCountsOverride {
+		serviceCount = a.compactViewServiceCount
+		environmentGroups = a.compactViewEnvironmentGroupCount
+	}
 	a.mu.RUnlock()
 
 	areas, primary := a.compactWorkAreas()
@@ -520,6 +532,24 @@ func (a *App) RefreshCompactWindowLayout() {
 		return
 	}
 	a.applyCompactWindowBounds(a.ensureCompactWindowBounds())
+}
+
+// SetCompactViewCounts tells the compact window which target is currently
+// displayed so its height follows that target's running services and
+// environment groups rather than only the local machine counts.
+func (a *App) SetCompactViewCounts(serviceCount, environmentGroupCount int) {
+	if serviceCount < 0 {
+		serviceCount = 0
+	}
+	if environmentGroupCount < 0 {
+		environmentGroupCount = 0
+	}
+	a.mu.Lock()
+	a.compactViewCountsOverride = true
+	a.compactViewServiceCount = serviceCount
+	a.compactViewEnvironmentGroupCount = environmentGroupCount
+	a.mu.Unlock()
+	a.RefreshCompactWindowLayout()
 }
 
 // PrepareCompactBounds computes and stores the initial compact window bounds.

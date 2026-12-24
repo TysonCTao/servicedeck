@@ -29,6 +29,10 @@ func (a *App) refreshManagedServiceStatus(id string, writeLog bool) (domain.Mana
 	// Status detection runs external commands, so it must happen outside the
 	// state lock. The lock is only held for the final state update.
 	status, detectErr := a.runner.DetectStatus(item, writeLog)
+	ollamaNotes := ""
+	if domain.NormalizeType(item.Type) == domain.TypeOllama {
+		ollamaNotes = a.ollamaModelNotes(item.Path)
+	}
 
 	a.mu.Lock()
 	defer a.mu.Unlock()
@@ -48,6 +52,9 @@ func (a *App) refreshManagedServiceStatus(id string, writeLog bool) (domain.Mana
 		current.Status = status
 	}
 	current.StatusCheck = check
+	if ollamaNotes != "" && domain.IsOllamaModelsNotes(current.Notes) {
+		current.Notes = ollamaNotes
+	}
 	current.LastUpdated = a.nowLabel()
 	a.managedServices[current.ID] = current
 	if saveErr := a.saveLocked(); saveErr != nil {
@@ -79,6 +86,7 @@ func (a *App) RefreshAllManagedServicesStatuses() error {
 	type probeResult struct {
 		id     string
 		status string
+		notes  string
 		err    error
 	}
 
@@ -94,7 +102,11 @@ func (a *App) RefreshAllManagedServicesStatuses() error {
 			defer func() { <-semaphore }()
 
 			status, err := a.runner.DetectStatus(item, false)
-			results <- probeResult{id: item.ID, status: status, err: err}
+			ollamaNotes := ""
+			if domain.NormalizeType(item.Type) == domain.TypeOllama {
+				ollamaNotes = a.ollamaModelNotes(item.Path)
+			}
+			results <- probeResult{id: item.ID, status: status, notes: ollamaNotes, err: err}
 		}(item)
 	}
 	wg.Wait()
@@ -121,6 +133,9 @@ func (a *App) RefreshAllManagedServicesStatuses() error {
 			current.Status = result.status
 		}
 		current.StatusCheck = check
+		if result.notes != "" && domain.IsOllamaModelsNotes(current.Notes) {
+			current.Notes = result.notes
+		}
 		current.LastUpdated = a.nowLabel()
 		a.managedServices[current.ID] = current
 	}

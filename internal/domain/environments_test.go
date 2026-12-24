@@ -9,6 +9,9 @@ func TestEnvironmentTypeNormalizationAndLabels(t *testing.T) {
 		wantLabel string
 	}{
 		{input: "node.js", wantType: "node", wantLabel: "Node.js"},
+		{input: "nvm-windows", wantType: "nvm", wantLabel: "NVM"},
+		{input: "claude code", wantType: "agent", wantLabel: "Agent"},
+		{input: "codex cli", wantType: "agent", wantLabel: "Agent"},
 		{input: "golang", wantType: "go", wantLabel: "Go"},
 		{input: ".NET", wantType: "dotnet", wantLabel: ".NET"},
 		{input: "C++", wantType: "cpp", wantLabel: "C/C++"},

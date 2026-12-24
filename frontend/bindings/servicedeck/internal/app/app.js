@@ -109,6 +109,36 @@ export function DeleteManagedService(id) {
 }
 
 /**
+ * @param {string} id
+ * @returns {$CancellablePromise<void>}
+ */
+export function DeleteVirtualMachine(id) {
+    return $Call.ByID(808822143, id);
+}
+
+/**
+ * @param {string} vmID
+ * @param {string} environmentID
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function DeleteVirtualMachineEnvironment(vmID, environmentID) {
+    return $Call.ByID(2728228392, vmID, environmentID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @param {string} serviceID
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function DeleteVirtualMachineService(vmID, serviceID) {
+    return $Call.ByID(3156948226, vmID, serviceID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
  * DetectEnvironments refreshes automatically detected toolchains while keeping
  * user-managed entries. A manual entry for the same executable takes precedence
  * over a detected duplicate.
@@ -150,7 +180,7 @@ export function GetAppVersion() {
  */
 export function GetCompactWindowBounds() {
     return $Call.ByID(2290500828).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType3($result);
+        return $$createType4($result);
     }));
 }
 
@@ -168,7 +198,7 @@ export function GetEnvironmentState() {
  */
 export function GetMainWindowPlacement() {
     return $Call.ByID(2232088148).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType4($result);
+        return $$createType5($result);
     }));
 }
 
@@ -178,7 +208,7 @@ export function GetMainWindowPlacement() {
  */
 export function GetManagedServiceLog(id) {
     return $Call.ByID(2297355438, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType5($result);
+        return $$createType6($result);
     }));
 }
 
@@ -190,7 +220,7 @@ export function GetManagedServiceLog(id) {
  */
 export function GetServiceResourceMetrics() {
     return $Call.ByID(538415044).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType7($result);
+        return $$createType8($result);
     }));
 }
 
@@ -199,7 +229,7 @@ export function GetServiceResourceMetrics() {
  */
 export function GetSettings() {
     return $Call.ByID(628387865).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType8($result);
+        return $$createType9($result);
     }));
 }
 
@@ -215,11 +245,59 @@ export function GetUpdateStatus() {
 }
 
 /**
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function GetVirtualMachine(id) {
+    return $Call.ByID(1052307028, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * GetVirtualMachineLiveOverview refreshes only volatile values. Static system
+ * details (hostname, OS, kernel, architecture, CPU cores and total capacity)
+ * can then be shown immediately from the client's previous snapshot while this
+ * smaller command is running.
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachineOverview>}
+ */
+export function GetVirtualMachineLiveOverview(id) {
+    return $Call.ByID(607689517, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType10($result);
+    }));
+}
+
+/**
+ * GetVirtualMachineOverview collects basic guest information with one remote
+ * command. Remote log-file viewing is intentionally not part of this feature.
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachineOverview>}
+ */
+export function GetVirtualMachineOverview(id) {
+    return $Call.ByID(853179319, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType10($result);
+    }));
+}
+
+/**
+ * ImportOllamaManagedService is the explicit "Ollama 服务" add-menu action.
+ * It reuses the locally detected executable, refreshes the model notes of an
+ * existing Ollama service, or adds a new managed service.
+ * @returns {$CancellablePromise<domain$0.ManagedService>}
+ */
+export function ImportOllamaManagedService() {
+    return $Call.ByID(1904998451).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType2($result);
+    }));
+}
+
+/**
  * @returns {$CancellablePromise<domain$0.DockerContainer[]>}
  */
 export function ListDockerContainers() {
     return $Call.ByID(1973162856).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType12($result);
     }));
 }
 
@@ -228,7 +306,16 @@ export function ListDockerContainers() {
  */
 export function ListManagedServices() {
     return $Call.ByID(446066913).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType11($result);
+        return $$createType13($result);
+    }));
+}
+
+/**
+ * @returns {$CancellablePromise<domain$0.VirtualMachine[]>}
+ */
+export function ListVirtualMachines() {
+    return $Call.ByID(317749537).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType14($result);
     }));
 }
 
@@ -237,7 +324,7 @@ export function ListManagedServices() {
  */
 export function ListWindowsServiceCandidates() {
     return $Call.ByID(3227329198).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType16($result);
     }));
 }
 
@@ -271,6 +358,14 @@ export function OpenEnvironmentDirectory(id) {
  */
 export function OpenManagedServiceDirectory(id) {
     return $Call.ByID(2686056843, id);
+}
+
+/**
+ * @param {string} id
+ * @returns {$CancellablePromise<void>}
+ */
+export function OpenVirtualMachineConsole(id) {
+    return $Call.ByID(1484045297, id);
 }
 
 /**
@@ -321,12 +416,45 @@ export function RefreshManagedServiceStatusSilent(id) {
 }
 
 /**
+ * RefreshVirtualMachine updates the provider state. Manually added servers use
+ * a lightweight SSH/WinRM hostname probe as their "running" signal.
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function RefreshVirtualMachine(id) {
+    return $Call.ByID(1782818239, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @param {string} serviceID
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function RefreshVirtualMachineServiceStatus(vmID, serviceID) {
+    return $Call.ByID(305615884, vmID, serviceID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
  * @param {string} id
  * @returns {$CancellablePromise<domain$0.ManagedService>}
  */
 export function ReloadManagedService(id) {
     return $Call.ByID(1932468165, id).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
+    }));
+}
+
+/**
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function RestartVirtualMachine(id) {
+    return $Call.ByID(1476992623, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
     }));
 }
 
@@ -343,7 +471,7 @@ export function RestoreMainWindow() {
  */
 export function SaveBasicSettings(input) {
     return $Call.ByID(2821932352, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType17($result);
     }));
 }
 
@@ -353,7 +481,7 @@ export function SaveBasicSettings(input) {
  */
 export function SaveDefaults(input) {
     return $Call.ByID(603440599, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType15($result);
+        return $$createType18($result);
     }));
 }
 
@@ -363,8 +491,92 @@ export function SaveDefaults(input) {
  */
 export function SaveThemeSettings(input) {
     return $Call.ByID(3522008759, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType16($result);
+        return $$createType19($result);
     }));
+}
+
+/**
+ * @param {domain$0.VirtualMachineInput} input
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function SaveVirtualMachine(input) {
+    return $Call.ByID(2858296529, input).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @param {domain$0.EnvironmentInput} input
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function SaveVirtualMachineEnvironment(vmID, input) {
+    return $Call.ByID(1095720342, vmID, input).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @param {domain$0.ManagedServiceInput} input
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function SaveVirtualMachineService(vmID, input) {
+    return $Call.ByID(655765024, vmID, input).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @param {domain$0.VMServiceCandidate} candidate
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function SaveVirtualMachineServiceFromCandidate(vmID, candidate) {
+    return $Call.ByID(334936733, vmID, candidate).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function ScanVirtualMachineEnvironments(vmID) {
+    return $Call.ByID(792697403, vmID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} vmID
+ * @returns {$CancellablePromise<domain$0.VMServiceCandidate[]>}
+ */
+export function ScanVirtualMachineServices(vmID) {
+    return $Call.ByID(4262211845, vmID).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType21($result);
+    }));
+}
+
+/**
+ * @returns {$CancellablePromise<domain$0.VirtualMachineScanCandidate[]>}
+ */
+export function ScanVirtualMachines() {
+    return $Call.ByID(563575986).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType23($result);
+    }));
+}
+
+/**
+ * SetCompactViewCounts tells the compact window which target is currently
+ * displayed so its height follows that target's running services and
+ * environment groups rather than only the local machine counts.
+ * @param {number} serviceCount
+ * @param {number} environmentGroupCount
+ * @returns {$CancellablePromise<void>}
+ */
+export function SetCompactViewCounts(serviceCount, environmentGroupCount) {
+    return $Call.ByID(2989429332, serviceCount, environmentGroupCount);
 }
 
 /**
@@ -374,6 +586,16 @@ export function SaveThemeSettings(input) {
 export function StartManagedService(id) {
     return $Call.ByID(3024741260, id).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
+    }));
+}
+
+/**
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function StartVirtualMachine(id) {
+    return $Call.ByID(470896916, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
     }));
 }
 
@@ -389,11 +611,39 @@ export function StopManagedService(id) {
 
 /**
  * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function StopVirtualMachine(id) {
+    return $Call.ByID(23613736, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
+/**
+ * @param {string} id
+ * @returns {$CancellablePromise<string>}
+ */
+export function TestVirtualMachineConnection(id) {
+    return $Call.ByID(1385581724, id);
+}
+
+/**
+ * @param {string} id
  * @returns {$CancellablePromise<domain$0.ManagedService>}
  */
 export function TogglePinned(id) {
     return $Call.ByID(1847601686, id).then(/** @type {($result: any) => any} */(($result) => {
         return $$createType2($result);
+    }));
+}
+
+/**
+ * @param {string} id
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function ToggleVirtualMachinePinned(id) {
+    return $Call.ByID(4215945014, id).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
     }));
 }
 
@@ -417,21 +667,40 @@ export function UpdateManagedService(input) {
     }));
 }
 
+/**
+ * @param {string} vmID
+ * @param {string} serviceID
+ * @param {string} action
+ * @returns {$CancellablePromise<domain$0.VirtualMachine>}
+ */
+export function VirtualMachineServiceAction(vmID, serviceID, action) {
+    return $Call.ByID(2353897441, vmID, serviceID, action).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType3($result);
+    }));
+}
+
 // Private type creation functions
 const $$createType0 = domain$0.UpdateStatus.createFrom;
 const $$createType1 = domain$0.EnvironmentState.createFrom;
 const $$createType2 = domain$0.ManagedService.createFrom;
-const $$createType3 = domain$0.CompactWindowBounds.createFrom;
-const $$createType4 = domain$0.WindowPlacement.createFrom;
-const $$createType5 = domain$0.ManagedServiceLogSnapshot.createFrom;
-const $$createType6 = domain$0.ServiceResourceMetrics.createFrom;
-const $$createType7 = $Create.Array($$createType6);
-const $$createType8 = domain$0.SettingsState.createFrom;
-const $$createType9 = domain$0.DockerContainer.createFrom;
-const $$createType10 = $Create.Array($$createType9);
-const $$createType11 = domain$0.AppState.createFrom;
-const $$createType12 = domain$0.WindowsServiceCandidate.createFrom;
-const $$createType13 = $Create.Array($$createType12);
-const $$createType14 = domain$0.BasicSettings.createFrom;
-const $$createType15 = domain$0.ManagedServiceDefaults.createFrom;
-const $$createType16 = domain$0.ThemeSettings.createFrom;
+const $$createType3 = domain$0.VirtualMachine.createFrom;
+const $$createType4 = domain$0.CompactWindowBounds.createFrom;
+const $$createType5 = domain$0.WindowPlacement.createFrom;
+const $$createType6 = domain$0.ManagedServiceLogSnapshot.createFrom;
+const $$createType7 = domain$0.ServiceResourceMetrics.createFrom;
+const $$createType8 = $Create.Array($$createType7);
+const $$createType9 = domain$0.SettingsState.createFrom;
+const $$createType10 = domain$0.VirtualMachineOverview.createFrom;
+const $$createType11 = domain$0.DockerContainer.createFrom;
+const $$createType12 = $Create.Array($$createType11);
+const $$createType13 = domain$0.AppState.createFrom;
+const $$createType14 = $Create.Array($$createType3);
+const $$createType15 = domain$0.WindowsServiceCandidate.createFrom;
+const $$createType16 = $Create.Array($$createType15);
+const $$createType17 = domain$0.BasicSettings.createFrom;
+const $$createType18 = domain$0.ManagedServiceDefaults.createFrom;
+const $$createType19 = domain$0.ThemeSettings.createFrom;
+const $$createType20 = domain$0.VMServiceCandidate.createFrom;
+const $$createType21 = $Create.Array($$createType20);
+const $$createType22 = domain$0.VirtualMachineScanCandidate.createFrom;
+const $$createType23 = $Create.Array($$createType22);

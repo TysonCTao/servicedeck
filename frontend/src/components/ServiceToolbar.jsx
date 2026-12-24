@@ -14,6 +14,7 @@ export default function ServiceToolbar({
   onAddService,
   onScanWindows,
   onOpenDocker,
+  onAddOllama,
 }) {
   const [addMenuOpen, setAddMenuOpen] = useState(false);
 
@@ -62,9 +63,9 @@ export default function ServiceToolbar({
             className={`toolbar-icon-button${refreshing ? " refreshing" : ""}`}
             onClick={onRefresh}
             disabled={refreshing}
-            aria-label={refreshing ? "正在刷新状态" : "刷新状态"}
+            aria-label="刷新"
             aria-busy={refreshing}
-            data-tooltip={refreshing ? "正在刷新状态" : "刷新状态"}
+            data-tooltip="刷新"
           >
             <Icon type="refresh" className="button-icon" />
           </button>
@@ -72,10 +73,10 @@ export default function ServiceToolbar({
             <button
               type="button"
               className="toolbar-icon-button add-menu-toggle"
-              aria-label="添加服务"
+              aria-label="新增"
               aria-haspopup="menu"
               aria-expanded={addMenuOpen}
-              data-tooltip="添加服务"
+              data-tooltip="新增"
               onClick={() => setAddMenuOpen((current) => !current)}
             >
               <Icon type="plus" className="button-icon" />
@@ -96,6 +97,12 @@ export default function ServiceToolbar({
                   <button type="button" role="menuitem" className="add-menu-item" onClick={runAddAction(onOpenDocker)}>
                     <Icon type="docker" className="add-menu-icon" mono />
                     <span>Docker 容器</span>
+                  </button>
+                ) : null}
+                {onAddOllama ? (
+                  <button type="button" role="menuitem" className="add-menu-item" onClick={runAddAction(onAddOllama)}>
+                    <Icon type="ollama" className="add-menu-icon" mono />
+                    <span>Ollama 服务</span>
                   </button>
                 ) : null}
               </div>

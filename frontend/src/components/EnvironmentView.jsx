@@ -143,9 +143,9 @@ export default function EnvironmentView() {
             className={`toolbar-icon-button${detecting ? " refreshing" : ""}`}
             onClick={handleDetect}
             disabled={loading || detecting}
-            aria-label={detecting ? "正在检测环境" : "重新检测环境"}
+            aria-label="刷新"
             aria-busy={detecting}
-            data-tooltip={detecting ? "正在检测环境" : "重新检测环境"}
+            data-tooltip="刷新"
           >
             <Icon type="refresh" className="button-icon" />
           </button>
@@ -154,8 +154,8 @@ export default function EnvironmentView() {
             className="toolbar-icon-button"
             onClick={openCreateForm}
             disabled={loading}
-            aria-label="手动添加环境"
-            data-tooltip="手动添加环境"
+            aria-label="新增"
+            data-tooltip="新增"
           >
             <Icon type="plus" className="button-icon" />
           </button>

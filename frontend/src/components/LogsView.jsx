@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clipboard } from "@wailsio/runtime";
+import Select from "./common/Select";
 
 export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset = null }) {
   const [serviceFilter, setServiceFilter] = useState("all");
@@ -66,6 +67,7 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
       const haystack = [
         log.serviceName,
         log.serviceId,
+        log.serviceType,
         log.action,
         log.command,
         log.workdir,
@@ -114,7 +116,7 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
       <div className="panel-header">
         <div>
           <h1>执行日志</h1>
-          <p className="toolbar-subtitle">查看所有启动、停止、状态检测命令及其输出结果</p>
+          <p className="toolbar-subtitle">查看本机与服务器的操作、连接和脚本执行日志</p>
         </div>
         <div className="log-toolbar">
           <button type="button" className="ghost-button small-button" onClick={onExportLogs}>导出日志</button>
@@ -123,7 +125,7 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
       </div>
 
       <div className="log-filter-bar">
-        <select
+        <Select
           className="log-filter-select"
           value={serviceFilter}
           onChange={(event) => setServiceFilter(event.target.value)}
@@ -133,8 +135,8 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
           {serviceOptions.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
-        </select>
-        <select
+        </Select>
+        <Select
           className="log-filter-select"
           value={resultFilter}
           onChange={(event) => setResultFilter(event.target.value)}
@@ -143,7 +145,7 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
           <option value="all">全部结果</option>
           <option value="success">仅成功</option>
           <option value="error">仅失败</option>
-        </select>
+        </Select>
         <input
           className="log-filter-input"
           type="text"
@@ -197,7 +199,7 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
           <div className="empty-state">
             {hasLogs
               ? "没有符合筛选条件的日志，试试调整筛选或搜索条件。"
-              : "暂无执行日志。执行启动、停止或刷新状态后，会在这里看到完整记录。"}
+              : "暂无执行日志。执行启动、停止、刷新状态或连接服务器后，会在这里看到完整记录。"}
           </div>
         )}
       </div>

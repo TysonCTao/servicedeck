@@ -5,6 +5,7 @@ package integration
 import (
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 
 	"servicedeck/internal/domain"
@@ -18,6 +19,8 @@ func TestExtractEnvironmentVersion(t *testing.T) {
 	}{
 		{kind: "git", output: "git version 2.47.0.windows.1", want: "2.47.0.windows.1"},
 		{kind: "node", output: "v22.12.0", want: "22.12.0"},
+		{kind: domain.EnvironmentTypeAgent, output: "2.1.161 (Claude Code)", want: "2.1.161"},
+		{kind: domain.EnvironmentTypeAgent, output: "codex-cli 0.139.0", want: "0.139.0"},
 		{kind: "python", output: "Python 3.10.3", want: "3.10.3"},
 		{kind: "java", output: "java version \"23.0.1\" 2024-10-15 LTS", want: "23.0.1"},
 		{kind: "java", output: "openjdk version \"1.8.0_431\"", want: "1.8.0_431"},
@@ -48,6 +51,8 @@ func TestExpectedEnvironmentExecutable(t *testing.T) {
 	}{
 		{kind: domain.EnvironmentTypeGit, name: "git.exe", want: true},
 		{kind: domain.EnvironmentTypeNode, name: "node.exe", want: true},
+		{kind: domain.EnvironmentTypeAgent, name: "claude.cmd", want: true},
+		{kind: domain.EnvironmentTypeAgent, name: "codex.cmd", want: true},
 		{kind: domain.EnvironmentTypePython, name: "python.exe", want: true},
 		{kind: domain.EnvironmentTypePython, name: "python3.exe", want: true},
 		{kind: domain.EnvironmentTypeJava, name: "java.exe", want: true},
@@ -72,6 +77,8 @@ func TestEnvironmentVersionArgs(t *testing.T) {
 		want string
 	}{
 		{kind: "go", exe: "go.exe", want: "version"},
+		{kind: domain.EnvironmentTypeNVM, exe: "nvm.exe", want: "version"},
+		{kind: domain.EnvironmentTypeAgent, exe: "claude.cmd", want: "--version"},
 		{kind: "maven", exe: "mvn.cmd", want: "-v"},
 		{kind: "r", exe: "Rscript.exe", want: "--version"},
 		{kind: "java", exe: "java.exe", want: "-version"},
@@ -168,13 +175,23 @@ func TestCollectNVMEnvironmentCandidatesFindsAllNodeVersions(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(other, "node.exe"), []byte("stub"), 0o644); err != nil {
 		t.Fatal(err)
 	}
+	if err := os.WriteFile(filepath.Join(root, "nvm.exe"), []byte("stub"), 0o644); err != nil {
+		t.Fatal(err)
+	}
 
 	collector := &environmentCollector{seen: make(map[string]struct{})}
 	collectNVMEnvironmentCandidates(collector)
 	found := make(map[string]bool)
+	foundNVM := false
 	for _, item := range collector.items {
 		if item.Kind == domain.EnvironmentTypeNode && item.SourceDetail == "nvm-windows" {
 			found[filepath.Base(filepath.Dir(item.Executable))] = true
+		}
+		if item.Kind == domain.EnvironmentTypeNVM && strings.EqualFold(item.InstallPath, root) {
+			if item.SourceDetail != "nvm-windows" {
+				t.Fatalf("NVM entry = %+v, want install path %q from nvm-windows", item, root)
+			}
+			foundNVM = true
 		}
 	}
 	for _, version := range versions {
@@ -184,5 +201,76 @@ func TestCollectNVMEnvironmentCandidatesFindsAllNodeVersions(t *testing.T) {
 	}
 	if found["not-a-version"] {
 		t.Fatal("non-version directory should not be collected")
+	}
+	if !foundNVM {
+		t.Fatal("NVM itself was not collected as an environment entry")
+	}
+}
+
+func TestAgentEnvironmentIdentity(t *testing.T) {
+	tests := []struct {
+		path        string
+		wantName    string
+		wantVariant string
+	}{
+		{path: `C:\tools\claude.cmd`, wantName: "Claude Code", wantVariant: "Claude Code"},
+		{path: `C:\tools\claude.exe`, wantName: "Claude Code", wantVariant: "Claude Code"},
+		{path: `C:\tools\codex.cmd`, wantName: "Codex", wantVariant: "Codex"},
+		{path: `C:\tools\codex.exe`, wantName: "Codex", wantVariant: "Codex"},
+		{path: `C:\tools\hermes.exe`, wantName: "Hermes Agent", wantVariant: "Hermes Agent"},
+		{path: `C:\tools\qoderclicn.exe`, wantName: "Qoder CN", wantVariant: "Qoder CN"},
+		{path: `C:\tools\qodercli.cmd`, wantName: "Qoder", wantVariant: "Qoder"},
+		{path: `C:\tools\cursor.cmd`, wantName: "Cursor", wantVariant: "Cursor"},
+		{path: `C:\tools\cursor-agent.exe`, wantName: "Cursor Agent", wantVariant: "Cursor Agent"},
+		{path: `C:\Tools\Antigravity.exe`, wantName: "Antigravity", wantVariant: "Antigravity"},
+	}
+	for _, test := range tests {
+		name, variant, ok := agentEnvironmentIdentity(test.path)
+		if !ok || name != test.wantName || variant != test.wantVariant {
+			t.Fatalf("agentEnvironmentIdentity(%q) = (%q, %q, %v), want (%q, %q, true)", test.path, name, variant, ok, test.wantName, test.wantVariant)
+		}
+	}
+	if _, _, ok := agentEnvironmentIdentity(`C:\tools\other.cmd`); ok {
+		t.Fatal("unknown executable should not be identified as an agent")
+	}
+}
+
+func TestRunEnvironmentVersionReadsAntigravityVersionFile(t *testing.T) {
+	dir := t.TempDir()
+	executable := filepath.Join(dir, "Antigravity.exe")
+	if err := os.WriteFile(executable, []byte("stub"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	if err := os.WriteFile(filepath.Join(dir, "version"), []byte("44.9.1\r\n"), 0o644); err != nil {
+		t.Fatal(err)
+	}
+	got, err := runEnvironmentVersion(domain.EnvironmentTypeAgent, executable)
+	if err != nil || got != "44.9.1" {
+		t.Fatalf("runEnvironmentVersion(Antigravity) = (%q, %v), want (44.9.1, nil)", got, err)
+	}
+}
+
+func TestCollectAgentEnvironmentCandidatesFindsNVMInstalls(t *testing.T) {
+	root := t.TempDir()
+	t.Setenv("NVM_HOME", root)
+	versionDirectory := filepath.Join(root, "v99.4.0")
+	if err := os.MkdirAll(versionDirectory, 0o755); err != nil {
+		t.Fatal(err)
+	}
+	for _, name := range []string{"claude.cmd", "codex.cmd"} {
+		if err := os.WriteFile(filepath.Join(versionDirectory, name), []byte("stub"), 0o644); err != nil {
+			t.Fatal(err)
+		}
+	}
+	collector := &environmentCollector{seen: make(map[string]struct{})}
+	collectAgentEnvironmentCandidates(collector)
+	found := make(map[string]string)
+	for _, item := range collector.items {
+		if item.Kind == domain.EnvironmentTypeAgent && filepath.Base(filepath.Dir(item.Executable)) == "v99.4.0" {
+			found[item.Name] = item.Variant
+		}
+	}
+	if found["Claude Code"] != "Claude Code" || found["Codex"] != "Codex" {
+		t.Fatalf("Agent candidates under nvm version = %#v, want Claude Code and Codex", found)
 	}
 }

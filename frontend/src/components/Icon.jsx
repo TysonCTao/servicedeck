@@ -7,6 +7,8 @@ import stopIcon from "../assets/icons/ui/stop.svg";
 import refreshIcon from "../assets/icons/ui/refresh.svg";
 import reloadIcon from "../assets/icons/ui/reload.svg";
 import editIcon from "../assets/icons/ui/edit.svg";
+import plugIcon from "../assets/icons/ui/plug.svg";
+import trashIcon from "../assets/icons/ui/trash.svg";
 import logIcon from "../assets/icons/ui/log.svg";
 import fileOpenIcon from "../assets/icons/ui/file-open.svg";
 import pinIcon from "../assets/icons/ui/pin.svg";
@@ -14,8 +16,39 @@ import paletteIcon from "../assets/icons/ui/palette.svg";
 import windowsIcon from "../assets/icons/ui/windows.svg";
 import closeIcon from "../assets/icons/ui/close.svg";
 import environmentIcon from "../assets/icons/ui/environment.svg";
+import serverIcon from "../assets/icons/ui/server.svg";
+import arrowRightIcon from "../assets/icons/ui/arrow-right.svg";
+import arrowLeftIcon from "../assets/icons/ui/arrow-left.svg";
+import scanIcon from "../assets/icons/ui/scan.svg";
+import providerHypervIcon from "../assets/icons/providers/provider-hyperv.svg";
+import providerVirtualboxIcon from "../assets/icons/providers/provider-virtualbox.svg";
+import providerVmwareIcon from "../assets/icons/providers/provider-vmware.svg";
+import providerWslIcon from "../assets/icons/providers/provider-wsl.svg";
+import providerAliyunIcon from "../assets/icons/providers/provider-aliyun.svg";
+import providerTencentcloudIcon from "../assets/icons/providers/provider-tencentcloud.svg";
+import providerHuaweicloudIcon from "../assets/icons/providers/provider-huaweicloud.svg";
+import providerBaiducloudIcon from "../assets/icons/providers/provider-baiducloud.svg";
+import providerVolcengineIcon from "../assets/icons/providers/provider-volcengine.svg";
+import providerAwsIcon from "../assets/icons/providers/provider-aws.svg";
+import providerAzureIcon from "../assets/icons/providers/provider-azure.svg";
+import providerGooglecloudIcon from "../assets/icons/providers/provider-googlecloud.svg";
+import providerOraclecloudIcon from "../assets/icons/providers/provider-oraclecloud.svg";
+import providerIbmcloudIcon from "../assets/icons/providers/provider-ibmcloud.svg";
+import providerDigitaloceanIcon from "../assets/icons/providers/provider-digitalocean.svg";
+import providerLinodeIcon from "../assets/icons/providers/provider-linode.svg";
+import providerVultrIcon from "../assets/icons/providers/provider-vultr.svg";
+import providerHetznerIcon from "../assets/icons/providers/provider-hetzner.svg";
+import providerOvhcloudIcon from "../assets/icons/providers/provider-ovhcloud.svg";
+import providerScalewayIcon from "../assets/icons/providers/provider-scaleway.svg";
 import gitIcon from "../assets/icons/services/git.svg";
 import nodeIcon from "../assets/icons/services/node.svg";
+import ollamaIcon from "../assets/icons/services/ollama.svg";
+import claudeAgentIcon from "../assets/icons/agents/claude.svg";
+import codexAgentIcon from "../assets/icons/agents/codex.svg";
+import cursorAgentIcon from "../assets/icons/agents/cursor.svg";
+import qoderAgentIcon from "../assets/icons/agents/qoder.svg";
+import hermesAgentIcon from "../assets/icons/agents/hermes.svg";
+import antigravityAgentIcon from "../assets/icons/agents/antigravity.svg";
 import pythonIcon from "../assets/icons/services/python.svg";
 import javaIcon from "../assets/icons/services/java.svg";
 import goIcon from "../assets/icons/services/go.svg";
@@ -98,17 +131,45 @@ const IMAGE_ICONS = {
   refresh: refreshIcon,
   reload: reloadIcon,
   edit: editIcon,
+  plug: plugIcon,
+  trash: trashIcon,
   fileOpen: fileOpenIcon,
   pin: pinIcon,
   palette: paletteIcon,
   windows: windowsIcon,
   close: closeIcon,
   environment: environmentIcon,
+  server: serverIcon,
+  arrowRight: arrowRightIcon,
+  arrowLeft: arrowLeftIcon,
+  scan: scanIcon,
+  hyperv: providerHypervIcon,
+  virtualbox: providerVirtualboxIcon,
+  vmware: providerVmwareIcon,
+  wsl: providerWslIcon,
+  aliyun: providerAliyunIcon,
+  tencentcloud: providerTencentcloudIcon,
+  huaweicloud: providerHuaweicloudIcon,
+  baiducloud: providerBaiducloudIcon,
+  volcengine: providerVolcengineIcon,
+  aws: providerAwsIcon,
+  azure: providerAzureIcon,
+  googlecloud: providerGooglecloudIcon,
+  oraclecloud: providerOraclecloudIcon,
+  ibmcloud: providerIbmcloudIcon,
+  digitalocean: providerDigitaloceanIcon,
+  linode: providerLinodeIcon,
+  vultr: providerVultrIcon,
+  hetzner: providerHetznerIcon,
+  ovhcloud: providerOvhcloudIcon,
+  scaleway: providerScalewayIcon,
   program: programIcon,
   log: logIcon,
   git: gitIcon,
   node: nodeIcon,
   nodejs: nodeIcon,
+  nvm: nodeIcon,
+  ollama: ollamaIcon,
   python: pythonIcon,
   python3: pythonIcon,
   java: javaIcon,
@@ -186,11 +247,18 @@ const IMAGE_ICONS = {
   gateway: gatewayIcon,
   appserver: appserverIcon,
   storage: storageIcon,
+  agent: programIcon,
+  claude: claudeAgentIcon,
+  codex: codexAgentIcon,
+  hermes: hermesAgentIcon,
+  qoder: qoderAgentIcon,
+  cursor: cursorAgentIcon,
+  antigravity: antigravityAgentIcon,
 };
 
 const BRAND_ICON_TYPES = new Set([
   "windows",
-  "git", "node", "nodejs", "python", "python3", "java", "jdk", "jre",
+  "git", "node", "nodejs", "nvm", "python", "python3", "java", "jdk", "jre",
   "go", "rust", "dotnet", "ruby", "php", "deno", "bun", "kotlin", "scala", "cpp",
   "r", "dart", "lua", "perl", "elixir", "maven", "gradle",
   "nginx", "docker", "mysql", "redis", "mongodb", "rabbitmq", "elastic", "elasticsearch", "kafka",
@@ -199,6 +267,9 @@ const BRAND_ICON_TYPES = new Set([
   "rocketmq", "rocketmq-broker", "activemq", "pulsar", "nats", "zookeeper", "etcd", "consul", "nacos",
   "openresty", "apache", "caddy", "traefik", "haproxy", "kong", "apisix",
   "tomcat", "jetty", "wildfly", "weblogic", "websphere", "minio",
+  "hyperv", "virtualbox", "vmware", "wsl", "aliyun", "tencentcloud", "huaweicloud", "baiducloud", "volcengine",
+  "aws", "azure", "googlecloud", "oraclecloud", "ibmcloud", "digitalocean", "linode", "vultr", "hetzner",
+  "ovhcloud", "scaleway",
 ]);
 
 export default function Icon({ type, className = "", mono = false }) {

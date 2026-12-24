@@ -20,6 +20,7 @@ export default function CreateServiceModal({
 }) {
   const [step, setStep] = useState("type");
   const [typeGroup, setTypeGroup] = useState(() => getServiceTemplateGroupKey(form.type));
+  const [validationError, setValidationError] = useState("");
   const dockerLocked = isDockerCommandLocked(platform, form.type);
   const serviceLocked = Boolean(form.isService) && !dockerLocked;
   const templateGroups = groupServiceTemplates(SERVICE_TEMPLATES);
@@ -29,7 +30,30 @@ export default function CreateServiceModal({
 
   function goToTypeStep() {
     setTypeGroup(getServiceTemplateGroupKey(form.type));
+    setValidationError("");
     setStep("type");
+  }
+
+  function validateForm() {
+    const missing = [];
+    if (!form.name.trim()) missing.push("名称");
+    if (form.type !== "docker" && !form.portsText.trim()) missing.push("端口");
+    if (!form.path.trim()) missing.push("安装目录");
+    if (!form.startCommand.trim() && !dockerLocked && !serviceLocked) missing.push("启动命令");
+    if (form.isService && !form.serviceName.trim()) missing.push("服务名称");
+    return missing.length ? `请填写：${missing.join("、")}` : "";
+  }
+
+  function handleSubmit(event) {
+    event.preventDefault();
+    if (step !== "details") return;
+    const message = validateForm();
+    if (message) {
+      setValidationError(message);
+      return;
+    }
+    setValidationError("");
+    onSubmit(event);
   }
 
   return (
@@ -37,7 +61,8 @@ export default function CreateServiceModal({
       <form
         id="create-service-form"
         className="modal-form-shell"
-        onSubmit={step === "details" ? onSubmit : (event) => event.preventDefault()}
+        onSubmit={handleSubmit}
+        noValidate
       >
         {step === "type" ? (
           <>
@@ -61,7 +86,7 @@ export default function CreateServiceModal({
                   ))}
                 </div>
                 <TemplatePicker value={form.type} onChange={onTypeChange} groupKey={typeGroup} />
-                <p className="template-hint create-type-hint">已内置 {SERVICE_TEMPLATES.length} 个常用数据库与中间件模板；默认命令和路径为示例，请按本机实际安装调整。</p>
+                <p className="template-hint create-type-hint">已内置 {SERVICE_TEMPLATES.length} 个常用数据库、中间件与 AI 服务模板；默认命令和路径为示例，请按本机实际安装调整。</p>
               </section>
             </div>
             <div className="form-actions modal-form-actions">
@@ -83,14 +108,14 @@ export default function CreateServiceModal({
               </div>
               <section className="form-section">
                 <h3>基本信息</h3>
-                <FormField label="名称 *"><input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder="请输入服务名称" required /></FormField>
+                <FormField label={<>名称<span className="required-mark" aria-hidden="true">*</span></>}><input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder="请输入服务名称" aria-required="true" /></FormField>
                 <FormField label="图标"><SelectedIcon type={form.icon} /></FormField>
-                <FormField label={form.type === "docker" ? "端口" : "端口 *"}><input type="text" value={form.portsText} onChange={(event) => setForm((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? "默认无，可按需填写" : "例如：80, 443"} required={form.type !== "docker"} /></FormField>
+                <FormField label={form.type === "docker" ? "端口" : <>端口<span className="required-mark" aria-hidden="true">*</span></>}><input type="text" value={form.portsText} onChange={(event) => setForm((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? "默认无，可按需填写" : "例如：80, 443"} aria-required={form.type !== "docker" ? "true" : undefined} /></FormField>
               </section>
               <section className="form-section">
                 <h3>启动设置</h3>
-                <FormField label="安装目录 *"><InputWithAction><input type="text" value={form.path} onChange={(event) => setForm((state) => ({ ...state, ...syncInstallDir(event.target.value) }))} placeholder="请选择安装目录" required /><button type="button" className="ghost-button input-action-button" onClick={() => onPickInstallDir(form, setForm)}>选择</button></InputWithAction></FormField>
-                <FormField label="启动命令 *"><input type="text" value={form.startCommand} onChange={(event) => setForm((state) => ({ ...state, startCommand: event.target.value }))} placeholder="例如：nginx.exe" required disabled={dockerLocked || serviceLocked} /></FormField>
+                <FormField label={<>安装目录<span className="required-mark" aria-hidden="true">*</span></>}><InputWithAction><input type="text" value={form.path} onChange={(event) => setForm((state) => ({ ...state, ...syncInstallDir(event.target.value) }))} placeholder="请选择安装目录" aria-required="true" /><button type="button" className="ghost-button input-action-button" onClick={() => onPickInstallDir(form, setForm)}>选择</button></InputWithAction></FormField>
+                <FormField label={<>启动命令<span className="required-mark" aria-hidden="true">*</span></>}><input type="text" value={form.startCommand} onChange={(event) => setForm((state) => ({ ...state, startCommand: event.target.value }))} placeholder="例如：nginx.exe" aria-required="true" disabled={dockerLocked || serviceLocked} /></FormField>
                 <FormField label="状态命令"><input type="text" value={form.statusCommand} onChange={(event) => setForm((state) => ({ ...state, statusCommand: event.target.value }))} placeholder="例如：nginx -t" disabled={dockerLocked || serviceLocked} /></FormField>
                 <FormField label="停止命令"><textarea rows="5" value={form.stopCommand} onChange={(event) => setForm((state) => ({ ...state, stopCommand: event.target.value }))} placeholder="例如：nginx -s stop" disabled={dockerLocked || serviceLocked} /></FormField>
                 {dockerLocked ? <p className="template-hint">Windows 下 Docker 的启动、状态和关闭命令使用系统默认指令，不能修改</p> : null}
@@ -106,7 +131,7 @@ export default function CreateServiceModal({
                   </label>
                 </FormField>
                 {form.isService ? (
-                  <FormField label="服务名称 *"><input type="text" value={form.serviceName} onChange={(event) => setForm((state) => ({ ...state, serviceName: event.target.value }))} placeholder="例如：nginx" required /></FormField>
+                  <FormField label={<>服务名称<span className="required-mark" aria-hidden="true">*</span></>}><input type="text" value={form.serviceName} onChange={(event) => setForm((state) => ({ ...state, serviceName: event.target.value }))} placeholder="例如：nginx" aria-required="true" /></FormField>
                 ) : null}
                 {form.isService ? <p className="template-hint">勾选后将优先根据服务名称判断状态，并使用系统服务方式执行启停</p> : null}
               </section>
@@ -117,6 +142,7 @@ export default function CreateServiceModal({
                 <FormField label="备注"><textarea rows="3" value={form.notes} onChange={(event) => setForm((state) => ({ ...state, notes: event.target.value }))} placeholder="可选：补充说明" /></FormField>
               </section>
             </div>
+            {validationError ? <div className="form-validation-error" role="alert">{validationError}</div> : null}
             <div className="form-actions modal-form-actions">
               <button type="button" className="ghost-button" onClick={goToTypeStep}>上一步</button>
               <div className="modal-form-actions-end">

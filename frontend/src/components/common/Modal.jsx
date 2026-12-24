@@ -94,10 +94,10 @@ export default function Modal({ title, onClose, children, wide = false, centered
         className={`panel form-panel accent-panel floating-form-panel ${wide ? "wide-panel" : ""} ${panelClassName}`.trim()}
         tabIndex={-1}
       >
-        <div className="panel-header compact-header">
+        <div className="panel-header compact-header drag-region">
           <strong>{title}</strong>
           {headerActions || showClose ? (
-            <div className="modal-header-actions">
+            <div className="modal-header-actions no-drag">
               {headerActions}
               {showClose ? (
                 <button type="button" className="ghost-button small-button modal-close-button" onClick={onClose} aria-label="关闭" title="关闭">

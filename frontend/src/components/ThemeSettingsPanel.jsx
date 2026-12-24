@@ -10,6 +10,7 @@ const THEME_FIELDS = [
   { key: "accentColor", label: "主题主色" },
   { key: "backgroundColor", label: "页面底色" },
   { key: "iconColor", label: "图标颜色" },
+  { key: "badgeColor", label: "徽标颜色" },
 ];
 
 export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }) {
@@ -90,9 +91,10 @@ export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }
               <span className="theme-preview-button">主按钮</span>
             </div>
             <div className="theme-preview-swatches" aria-label="当前选择颜色">
-              <span className="theme-preview-swatch" style={{ background: theme.accentColor }} />
-              <span className="theme-preview-swatch" style={{ background: theme.backgroundColor }} />
-              <span className="theme-preview-swatch" style={{ background: theme.iconColor }} />
+              <span className="theme-preview-swatch" style={{ background: theme.accentColor }} title="主题主色" />
+              <span className="theme-preview-swatch" style={{ background: theme.backgroundColor }} title="页面底色" />
+              <span className="theme-preview-swatch" style={{ background: theme.iconColor }} title="图标颜色" />
+              <span className="theme-preview-swatch" style={{ background: theme.badgeColor }} title="徽标颜色" />
             </div>
           </div>
         </section>

@@ -24,30 +24,36 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
     <td colspan="2" align="center"><a href="screenshots/services.png"><img src="screenshots/services.png" alt="服务总览界面" width="100%"></a><br><sub>服务总览 · 服务状态、资源占用与快捷操作</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="screenshots/environments.png"><img src="screenshots/environments.png" alt="开发环境界面" width="100%"></a><br><sub>开发环境 · 自动检测与多版本路径</sub></td>
-    <td width="50%" align="center"><a href="screenshots/logs.png"><img src="screenshots/logs.png" alt="执行日志界面" width="100%"></a><br><sub>执行日志 · 启动、停止与状态检查记录</sub></td>
+    <td width="50%" align="center"><a href="screenshots/ollama-service.png"><img src="screenshots/ollama-service.png" alt="Ollama 服务详情" width="100%"></a><br><sub>Ollama 服务 · 本机纳管与已安装模型备注</sub></td>
+    <td width="50%" align="center"><a href="screenshots/servers.png"><img src="screenshots/servers.png" alt="服务器管理界面" width="100%"></a><br><sub>服务器 · 本地虚拟服务器与云服务器统一管理</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/theme-settings.png"><img src="screenshots/theme-settings.png" alt="主题设置界面" width="100%"></a><br><sub>主题设置 · 配色预设、玻璃质感与实时预览</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/agents.png"><img src="screenshots/agents.png" alt="Agent 环境界面" width="100%"></a><br><sub>Agent 环境 · Claude Code、Codex、Hermes Agent、Qoder CN、Cursor、Antigravity 的版本与专属图标</sub></td>
+  </tr>
+  <tr>
+    <td width="50%" align="center"><a href="screenshots/logs.png"><img src="screenshots/logs.png" alt="执行日志界面" width="100%"></a><br><sub>执行日志 · 本机服务与服务器操作记录</sub></td>
+    <td width="50%" align="center"><a href="screenshots/theme-settings.png"><img src="screenshots/theme-settings.png" alt="主题设置界面" width="100%"></a><br><sub>主题设置 · 配色预设、玻璃质感与实时预览</sub></td>
   </tr>
 </table>
 
 <p align="center">
   <a href="screenshots/compact-overlay.png"><img src="screenshots/compact-overlay.png" alt="悬浮窗界面" width="300"></a><br>
-  <sub>悬浮窗 · 常驻桌面的轻量服务面板</sub>
+  <sub>悬浮窗 · 常驻桌面的轻量服务面板，可切换本机与服务器展示目标</sub>
 </p>
 
 ## 功能特性
 
-- **统一管理**：支持本地程序、Windows 服务、Docker 容器，以及 44 个常见的数据库与中间件模板。
+- **统一管理**：支持本地程序、Windows 服务、Docker 容器与 Ollama，以及 45 个常见模板。
 - **状态与启停**：启动、停止、刷新服务状态；状态检查失败时显示“待确认”，不误报为已停止。
 - **资源监控**：展示运行时长、CPU 占比和内存占用。
 - **日志**：查看服务执行日志，支持自动刷新与导出。
-- **开发环境**：自动检测 Git、Node.js（含 nvm-windows 管理的多个版本）、Python、Java、Go、Rust、.NET 等常见开发环境，展示多版本信息，也支持手动维护。
+- **开发环境**：自动检测 Git、NVM、Node.js（含 nvm-windows 管理的多个版本）、Agent（Claude Code、Codex、Hermes Agent、Qoder、Cursor、Antigravity 等，各带专属图标）、Python、Java、Go、Rust、.NET 等常见开发环境，展示多版本信息，也支持手动维护。
 - **服务发现**：可扫描并导入 Docker 容器和 Windows 服务，也支持从零新增服务。
+- **Ollama 服务**：启动时自动发现并纳管本机 Ollama，也可以通过添加菜单一键导入；支持启动、停止、刷新状态，备注会自动列出已安装模型并在刷新状态时更新。
 - **双窗口**：主窗口负责完整管理；悬浮窗常驻桌面，可拖拽、边缘吸附、锁定位置、置顶显示，并记住上次的位置与宽度。
 - **主题外观**：内置 13 套配色预设，支持自定义主题主色、页面底色与界面图标颜色；玻璃质感为独立开关，任意配色都可搭配使用。托盘和任务栏图标会跟随主题主色变化。
 - **版本更新**：关于页显示当前版本，可从 GitHub Releases 检查更新；发现新版本后可一键下载、自动替换程序并重启。也可开启自动检查更新，在启动时及每天检查新版本并提醒。
+- **服务器**：独立的「服务器」标签，分为本地虚拟服务器与云服务器。可扫描 Hyper-V、VirtualBox、VMware Workstation、WSL 中的本地虚拟服务器并开机、关机、重启或打开控制台；可手动添加带 SSH / WinRM 账号的云服务器，查看系统概览，并通过远程连接扫描和管理服务器内的 systemd / Windows 服务、Docker 容器与开发环境。远程日志与远程文件暂不读取。
 
 ## 下载
 
@@ -68,7 +74,7 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
 
 1. 下载并解压（或直接打开单文件版）。
 2. 首次启动时允许管理员权限请求。
-3. 在「服务」页点击右上角的添加按钮，选择“新增服务”“扫描 Windows 服务”或“Docker 容器”。
+3. 在「服务」页点击右上角的添加按钮，选择“新增服务”“扫描 Windows 服务”“Docker 容器”或“Ollama 服务”。
 4. 在服务卡片上启动、停止服务，或打开详情查看日志、安装目录和更多信息。
 5. 在「环境」页自动检测本机的开发环境，在「设置」中调整主题配色和基础偏好。
 
@@ -79,6 +85,14 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
 - 无边框窗口，提供最小化、最大化/还原、切换到悬浮窗和关闭到托盘。
 - 服务支持卡片与列表两种视图，可按状态筛选、搜索、置顶排序。
 - 点击服务卡片可打开详情抽屉，查看状态、资源占用、端口、安装目录、日志和最近事件。
+
+### 服务器
+
+- 侧边栏「服务器」与「服务」「环境」相互独立；本机服务与服务器分别管理。
+- 本地虚拟服务器支持扫描 Hyper-V、VirtualBox、VMware Workstation 和 WSL，并执行开机、关机、重启、刷新状态与打开控制台。
+- 云服务器通过手动添加 SSH / WinRM 账号接入；任何能通过 SSH / WinRM 访问的服务器或未列出的虚拟化平台都可以使用「云服务器 / 远程服务器」方式添加。
+- 服务器详情包含「概览 / 服务 / 环境」三个标签：概览展示系统、资源、IP 与运行时长；服务和环境通过 SSH / WinRM 远程扫描和维护。
+- SSH / WinRM 账号按服务器保存，密码或私钥口令使用 Windows DPAPI 加密后写入本地状态文件。第一版不读取远程日志文件，也不提供远程目录浏览。
 
 ### 悬浮窗
 
@@ -99,6 +113,7 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
 
 - 配置与服务数据保存在程序所在目录的 `servicedeck/service-state.json`。
 - 所有服务数据都留在本机，不会上传到网络。版本更新检查会访问 GitHub 公网 API，下载更新时会从 GitHub Releases 下载新版本程序；这些网络访问仅在手动检查/更新或开启“自动检查更新”后才会发起。
+- 使用「服务器」标签的远程功能时，程序只会连接你配置的 SSH / WinRM 主机。密码或私钥口令通过 Windows DPAPI 加密保存在本机数据文件中；SSH 私钥本身仍保存在你指定的路径，不会被复制。
 - 如需彻底移除程序，请先从托盘菜单退出，再删除程序文件及同目录下的 `servicedeck` 数据目录。
 
 ## 反馈

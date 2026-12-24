@@ -31,6 +31,7 @@ var environmentVersionPattern = regexp.MustCompile(`(?i)(\d+(?:\.\d+)+(?:[._-][0
 var environmentDetectionKinds = []string{
 	domain.EnvironmentTypeGit,
 	domain.EnvironmentTypeNode,
+	domain.EnvironmentTypeNVM,
 	domain.EnvironmentTypePython,
 	domain.EnvironmentTypeJava,
 	"go", "rust", "dotnet", "ruby", "php", "deno", "bun",
@@ -41,6 +42,8 @@ var environmentDetectionKinds = []string{
 var environmentPathExecutables = map[string][]string{
 	domain.EnvironmentTypeGit:    {"git.exe"},
 	domain.EnvironmentTypeNode:   {"node.exe"},
+	domain.EnvironmentTypeNVM:    {"nvm.exe"},
+	domain.EnvironmentTypeAgent:  allAgentExecutableNames(),
 	domain.EnvironmentTypePython: {"python.exe", "python3.exe"},
 	domain.EnvironmentTypeJava:   {"java.exe"},
 	"go":                         {"go.exe"},
@@ -155,6 +158,7 @@ func addDefaultEnvironmentCandidate(collector *environmentCollector, kind, execu
 func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 	collector := &environmentCollector{seen: make(map[string]struct{})}
 	collectNVMEnvironmentCandidates(collector)
+	collectAgentEnvironmentCandidates(collector)
 	collectRegistryEnvironmentCandidates(collector)
 	collectJAVAHomeCandidate(collector)
 	collectUninstallEnvironmentCandidates(collector)
@@ -200,6 +204,7 @@ func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 	}
 
 	entries = markPathEnvironments(entries, seenEntries, getVersion)
+	entries = markAgentPathEnvironments(entries)
 	sort.SliceStable(entries, func(i, j int) bool {
 		leftOrder := environmentKindOrder(entries[i].Type)
 		rightOrder := environmentKindOrder(entries[j].Type)
@@ -415,6 +420,10 @@ func collectNVMEnvironmentCandidates(collector *environmentCollector) {
 			}
 			collector.add(domain.EnvironmentTypeNode, "Node.js", "NVM", executable, "", "nvm-windows")
 		}
+		nvmExecutable := filepath.Join(root, "nvm.exe")
+		if environmentFileExists(nvmExecutable) {
+			collector.add(domain.EnvironmentTypeNVM, "NVM", "", nvmExecutable, root, "nvm-windows")
+		}
 	}
 }
 
@@ -430,9 +439,33 @@ func isNVMVersionDirectoryName(name string) bool {
 	if start >= len(name) || name[start] < '0' || name[start] > '9' {
 		return false
 	}
-	for _, char := range name[start:] {
-		if (char < '0' || char > '9') && char != '.' && char != '-' && char != '_' {
+	value := name[start:]
+	core := value
+	prerelease := ""
+	if dash := strings.IndexByte(value, '-'); dash >= 0 {
+		core = value[:dash]
+		prerelease = value[dash+1:]
+		if prerelease == "" {
 			return false
+		}
+		for _, char := range prerelease {
+			isLetter := char >= 'a' && char <= 'z' || char >= 'A' && char <= 'Z'
+			if !isLetter && (char < '0' || char > '9') && char != '.' && char != '-' && char != '_' {
+				return false
+			}
+		}
+	}
+	if !strings.Contains(core, ".") {
+		return false
+	}
+	for _, part := range strings.Split(core, ".") {
+		if part == "" {
+			return false
+		}
+		for _, char := range part {
+			if char < '0' || char > '9' {
+				return false
+			}
 		}
 	}
 	return true
@@ -501,6 +534,142 @@ func readNVMSettingsRoot(path string) string {
 		return root
 	}
 	return ""
+}
+
+type agentDefinition struct {
+	Name            string
+	Variant         string
+	ExecutableNames []string
+}
+
+var agentDefinitions = []agentDefinition{
+	{Name: "Claude Code", Variant: "Claude Code", ExecutableNames: []string{"claude.exe", "claude.cmd"}},
+	{Name: "Codex", Variant: "Codex", ExecutableNames: []string{"codex.exe", "codex.cmd"}},
+	{Name: "Hermes Agent", Variant: "Hermes Agent", ExecutableNames: []string{"hermes.exe", "hermes.cmd"}},
+	{Name: "Qoder CN", Variant: "Qoder CN", ExecutableNames: []string{"qoderclicn.exe", "qoderclicn.cmd"}},
+	{Name: "Qoder", Variant: "Qoder", ExecutableNames: []string{"qodercli.exe", "qodercli.cmd"}},
+	{Name: "Cursor", Variant: "Cursor", ExecutableNames: []string{"cursor.exe", "cursor.cmd"}},
+	{Name: "Cursor Agent", Variant: "Cursor Agent", ExecutableNames: []string{"cursor-agent.exe", "cursor-agent.cmd"}},
+	{Name: "Antigravity", Variant: "Antigravity", ExecutableNames: []string{"antigravity.exe", "antigravity.cmd"}},
+}
+
+var agentExecutableNames = allAgentExecutableNames()
+
+func allAgentExecutableNames() []string {
+	names := make([]string, 0)
+	for _, agent := range agentDefinitions {
+		names = append(names, agent.ExecutableNames...)
+	}
+	return names
+}
+
+// collectAgentEnvironmentCandidates discovers coding-agent CLIs from PATH,
+// nvm-managed Node.js versions and common local/global install directories.
+// All of them share the "agent" environment type, so they are grouped under
+// the Agent category while keeping their own names, versions and icons.
+func collectAgentEnvironmentCandidates(collector *environmentCollector) {
+	for _, root := range nvmRootCandidates() {
+		entries, err := os.ReadDir(root)
+		if err != nil {
+			continue
+		}
+		for _, entry := range entries {
+			if !isNVMVersionDirectoryName(entry.Name()) {
+				continue
+			}
+			nodeDirectory := filepath.Join(root, entry.Name())
+			for _, name := range agentExecutableNames {
+				executable := filepath.Join(nodeDirectory, name)
+				if environmentFileExists(executable) {
+					addAgentEnvironmentCandidate(collector, executable, "nvm-windows "+entry.Name())
+				}
+			}
+		}
+	}
+
+	for _, name := range agentExecutableNames {
+		if path, err := exec.LookPath(name); err == nil && path != "" {
+			addAgentEnvironmentCandidate(collector, path, "环境变量 PATH")
+		}
+	}
+
+	directories := make([]string, 0, 4)
+	appendDirectory := func(directory string) {
+		directory = cleanEnvironmentPath(directory)
+		if directory == "" || !filepath.IsAbs(directory) {
+			return
+		}
+		directories = append(directories, directory)
+	}
+	if appData := cleanEnvironmentPath(os.Getenv("APPDATA")); appData != "" {
+		appendDirectory(filepath.Join(appData, "npm"))
+	}
+	if localAppData := cleanEnvironmentPath(os.Getenv("LOCALAPPDATA")); localAppData != "" {
+		appendDirectory(filepath.Join(localAppData, "pnpm"))
+		appendDirectory(filepath.Join(localAppData, "Programs", "antigravity"))
+		appendDirectory(filepath.Join(localAppData, "Programs", "cursor", "resources", "app", "bin"))
+		appendDirectory(filepath.Join(localAppData, "hermes", "hermes-agent", "venv", "Scripts"))
+	}
+	appendDirectory(os.Getenv("PNPM_HOME"))
+	appendDirectory(os.Getenv("NPM_CONFIG_PREFIX"))
+	if userProfile := cleanEnvironmentPath(os.Getenv("USERPROFILE")); userProfile != "" {
+		appendDirectory(filepath.Join(userProfile, ".qoder-cn", "bin", "qoderclicn"))
+	}
+	for _, directory := range directories {
+		for _, name := range agentExecutableNames {
+			executable := filepath.Join(directory, name)
+			if environmentFileExists(executable) {
+				addAgentEnvironmentCandidate(collector, executable, "全局 CLI 目录")
+			}
+		}
+	}
+}
+
+func addAgentEnvironmentCandidate(collector *environmentCollector, executable, sourceDetail string) {
+	name, variant, ok := agentEnvironmentIdentity(executable)
+	if !ok {
+		return
+	}
+	collector.add(domain.EnvironmentTypeAgent, name, variant, executable, "", sourceDetail)
+}
+
+func agentEnvironmentIdentity(executable string) (name, variant string, ok bool) {
+	base := strings.ToLower(filepath.Base(executable))
+	for _, agent := range agentDefinitions {
+		for _, executableName := range agent.ExecutableNames {
+			if base == strings.ToLower(executableName) {
+				return agent.Name, agent.Variant, true
+			}
+		}
+	}
+	return "", "", false
+}
+
+// markAgentPathEnvironments marks each Agent entry whose executable is the
+// currently resolved CLI from PATH. Agent has two independent CLIs under one
+// environment type, so they are matched separately instead of using the
+// single-executable environmentDetectionKinds pass.
+func markAgentPathEnvironments(entries []domain.EnvironmentEntry) []domain.EnvironmentEntry {
+	active := make(map[string]struct{})
+	for _, name := range agentExecutableNames {
+		path, err := exec.LookPath(name)
+		if err != nil || path == "" {
+			continue
+		}
+		active[strings.ToLower(canonicalEnvironmentExecutable(path))] = struct{}{}
+	}
+	if len(active) == 0 {
+		return entries
+	}
+	for index := range entries {
+		if entries[index].Type != domain.EnvironmentTypeAgent {
+			continue
+		}
+		if _, exists := active[strings.ToLower(entries[index].Executable)]; exists {
+			entries[index].Active = true
+		}
+	}
+	return entries
 }
 
 func collectRegistryEnvironmentCandidates(collector *environmentCollector) {
@@ -901,6 +1070,17 @@ func detectEnvironmentOnPath(kind string) string {
 
 func runEnvironmentVersion(kind, executable string) (string, error) {
 	kind = domain.NormalizeEnvironmentType(kind)
+	if kind == domain.EnvironmentTypeAgent && strings.EqualFold(filepath.Base(executable), "antigravity.exe") {
+		// Antigravity ships its version as a sibling `version` text file; avoid
+		// launching the Electron application just to ask for a version.
+		versionFile := filepath.Join(filepath.Dir(executable), "version")
+		if data, err := os.ReadFile(versionFile); err == nil {
+			if version := strings.TrimSpace(string(data)); version != "" {
+				return version, nil
+			}
+		}
+		return "", fmt.Errorf("无法读取 Antigravity 版本文件")
+	}
 	args, ok := environmentVersionArgs(kind, executable)
 	if !ok {
 		return "", fmt.Errorf("unsupported environment type")
@@ -927,6 +1107,10 @@ func environmentVersionArgs(kind, executable string) ([]string, bool) {
 	switch kind {
 	case domain.EnvironmentTypeGit, domain.EnvironmentTypeNode, domain.EnvironmentTypePython,
 		"rust", "dotnet", "ruby", "php", "deno", "bun", "dart", "elixir", "r":
+		return []string{"--version"}, true
+	case domain.EnvironmentTypeNVM:
+		return []string{"version"}, true
+	case domain.EnvironmentTypeAgent:
 		return []string{"--version"}, true
 	case domain.EnvironmentTypeJava, "kotlin", "scala":
 		return []string{"-version"}, true

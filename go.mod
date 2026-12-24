@@ -6,6 +6,7 @@ toolchain go1.26.12
 
 require (
 	github.com/wailsapp/wails/v3 v3.1.0
+	golang.org/x/crypto v0.57.0
 	golang.org/x/sys v0.48.0
 	golang.org/x/text v0.42.0
 )

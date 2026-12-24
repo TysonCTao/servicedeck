@@ -1,12 +1,14 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { Events, Window as WailsWindow } from "@wailsio/runtime";
 import Icon from "./Icon";
+import Select from "./common/Select";
 import ThemedAppIcon from "./ThemedAppIcon";
 import ServiceResourceLine from "./ServiceResourceLine";
-import { minimizeCompactToTray, persistCompactWindowBounds } from "../api/backend";
+import { minimizeCompactToTray, persistCompactWindowBounds, setCompactViewCounts } from "../api/backend";
 import { isRunningService, serviceStatusView } from "../utils/status";
 import { splitDisplayName } from "../utils/format";
 import { ENVIRONMENT_TYPES, NAVIGATE_VIEW_EVENT } from "../utils/constants";
+import { serverProviderIcon } from "../utils/serverProviders";
 import "./CompactOverlay.css";
 
 const LOCK_UNLOCK_HOLD_MS = 800;
@@ -15,6 +17,8 @@ const COLLAPSED_ENVIRONMENT_THRESHOLD = 4;
 const VERSION_POPOVER_MAX_HEIGHT = 160;
 const VERSION_POPOVER_GAP = 6;
 const VERSION_POPOVER_EDGE_MARGIN = 20;
+const COMPACT_TARGET_STORAGE_KEY = "servicedeck.compact-target";
+const EMPTY_LIST = [];
 // Keep in sync with domain.CompactMinWidth and domain.CompactMaxWidth in
 // internal/domain/types.go.
 const COMPACT_MIN_WIDTH = 360;
@@ -79,7 +83,17 @@ function ChevronDownIcon() {
   );
 }
 
-export default function CompactOverlay({ services, metrics, environments = [], accentColor = "", onRestore }) {
+function readCompactTarget() {
+  if (typeof window === "undefined") return "local";
+  try {
+    return window.localStorage.getItem(COMPACT_TARGET_STORAGE_KEY) || "local";
+  } catch (error) {
+    return "local";
+  }
+}
+
+export default function CompactOverlay({ services, metrics, environments = [], servers = [], accentColor = "", onRestore }) {
+  const [targetId, setTargetId] = useState(readCompactTarget);
   const [selectionMode, setSelectionMode] = useState(false);
   const [locked, setLocked] = useState(false);
   const [alwaysOnTop, setAlwaysOnTop] = useState(false);
@@ -95,6 +109,12 @@ export default function CompactOverlay({ services, metrics, environments = [], a
   const unlockTimerRef = useRef(null);
   const unlockHintTimerRef = useRef(null);
   const unlockPulseTimerRef = useRef(null);
+  const lastCompactViewCountsRef = useRef("");
+
+  const targetServer = targetId !== "local" ? servers.find((item) => item.id === targetId) : null;
+  const viewingLocal = targetId === "local" || !targetServer;
+  const activeServices = viewingLocal ? services : (targetServer?.services || EMPTY_LIST);
+  const activeEnvironments = viewingLocal ? environments : (targetServer?.environments || EMPTY_LIST);
 
   useEffect(() => {
     return () => {
@@ -161,17 +181,50 @@ export default function CompactOverlay({ services, metrics, environments = [], a
 
   useEffect(() => {
     if (!openEnvironmentGroup) return;
-    const group = environments.reduce((count, item) => count + (item.type === openEnvironmentGroup ? 1 : 0), 0);
+    const group = activeEnvironments.reduce((count, item) => count + (item.type === openEnvironmentGroup ? 1 : 0), 0);
     if (group < COLLAPSED_ENVIRONMENT_THRESHOLD) {
       setOpenEnvironmentGroup("");
     }
-  }, [environments, openEnvironmentGroup]);
+  }, [activeEnvironments, openEnvironmentGroup]);
 
-  const sortedItems = services
+  useEffect(() => {
+    if (targetId === "local" || !servers.length) return;
+    if (!servers.some((item) => item.id === targetId)) {
+      setTargetId("local");
+      try {
+        window.localStorage.removeItem(COMPACT_TARGET_STORAGE_KEY);
+      } catch (error) {
+        // Ignore local persistence failures.
+      }
+    }
+  }, [servers, targetId]);
+
+  const activeRunningServiceCount = activeServices.filter(isRunningService).length;
+  const activeEnvironmentGroupCount = new Set(activeEnvironments.map((item) => item.type)).size;
+  useEffect(() => {
+    const signature = `${activeRunningServiceCount}:${activeEnvironmentGroupCount}`;
+    if (lastCompactViewCountsRef.current === signature) return;
+    lastCompactViewCountsRef.current = signature;
+    void setCompactViewCounts(activeRunningServiceCount, activeEnvironmentGroupCount).catch(() => {
+      lastCompactViewCountsRef.current = "";
+    });
+  }, [activeRunningServiceCount, activeEnvironmentGroupCount]);
+
+  function handleTargetChange(nextId) {
+    setTargetId(nextId);
+    setOpenEnvironmentGroup("");
+    try {
+      window.localStorage.setItem(COMPACT_TARGET_STORAGE_KEY, nextId);
+    } catch (error) {
+      // Ignore local persistence failures.
+    }
+  }
+
+  const sortedItems = activeServices
     .filter(isRunningService)
     .sort((left, right) => left.name.localeCompare(right.name, "zh-CN"));
 
-  const sortedEnvironments = [...environments].sort((left, right) => {
+  const sortedEnvironments = [...activeEnvironments].sort((left, right) => {
     const leftOrder = ENVIRONMENT_TYPE_ORDER.get(left.type) ?? ENVIRONMENT_TYPES.length;
     const rightOrder = ENVIRONMENT_TYPE_ORDER.get(right.type) ?? ENVIRONMENT_TYPES.length;
     if (leftOrder !== rightOrder) return leftOrder - rightOrder;
@@ -461,7 +514,7 @@ export default function CompactOverlay({ services, metrics, environments = [], a
             <ThemedAppIcon accentColor={accentColor} className="compact-app-icon" />
             <div className="compact-identity-text">
               <strong>ServiceDeck</strong>
-              <span>{services.length} 个服务 · {environmentCount} 个环境</span>
+              <span>{activeServices.length} 个服务 · {environmentCount} 个环境</span>
             </div>
           </div>
           <div className="compact-header-actions">
@@ -531,6 +584,23 @@ export default function CompactOverlay({ services, metrics, environments = [], a
           </div>
         </header>
 
+        <div className="compact-target-bar">
+          <Select
+            className="compact-target-select"
+            value={viewingLocal ? "local" : targetId}
+            onChange={(event) => handleTargetChange(event.target.value)}
+            aria-label="选择悬浮窗展示的服务器"
+            disabled={locked}
+          >
+            <option value="local" data-icon="server">本机</option>
+            {servers.map((server) => (
+              <option key={server.id} value={server.id} data-icon={serverProviderIcon(server)}>
+                {server.name}
+              </option>
+            ))}
+          </Select>
+        </div>
+
         <div
           className={`compact-resize-handle compact-resize-handle-left${resizingSide === "left" ? " active" : ""}`}
           role="separator"
@@ -578,7 +648,9 @@ export default function CompactOverlay({ services, metrics, environments = [], a
                       {view.label}
                     </span>
                   </div>
-                  <ServiceResourceLine metrics={metrics?.[item.id] || null} className="compact-metrics" />
+                  {viewingLocal ? (
+                    <ServiceResourceLine metrics={metrics?.[item.id] || null} className="compact-metrics" />
+                  ) : null}
                 </div>
               );
             }) : <div className="compact-empty">暂无运行中的服务</div>}

@@ -10,8 +10,8 @@ func TestSeedManagedServicesStartsEmpty(t *testing.T) {
 
 func TestSeedDefaultsCoverage(t *testing.T) {
 	defaults := SeedDefaults()
-	if len(defaults) != 44 {
-		t.Fatalf("seed defaults count = %d, want 44", len(defaults))
+	if len(defaults) != 45 {
+		t.Fatalf("seed defaults count = %d, want 45", len(defaults))
 	}
 
 	seen := make(map[string]struct{}, len(defaults))
@@ -23,7 +23,7 @@ func TestSeedDefaultsCoverage(t *testing.T) {
 		"zookeeper", "etcd", "consul", "nacos",
 		"nginx", "openresty", "apache", "caddy", "traefik", "haproxy", "kong", "apisix",
 		"tomcat", "jetty", "wildfly", "weblogic", "websphere",
-		"minio", "docker", "generic",
+		"minio", "docker", "ollama", "generic",
 	}
 	for _, item := range defaults {
 		if _, exists := seen[item.Type]; exists {
@@ -59,6 +59,9 @@ func TestNewServiceTypeDefaults(t *testing.T) {
 	}
 	if got := DefaultPortsForType("postgresql"); len(got) != 1 || got[0] != "5432" {
 		t.Fatalf("DefaultPortsForType(postgresql) = %#v", got)
+	}
+	if got := DefaultPortsForType("ollama"); len(got) != 1 || got[0] != "11434" {
+		t.Fatalf("DefaultPortsForType(ollama) = %#v", got)
 	}
 	if got := DetectServiceType("PostgreSQL 16 Server"); got != "postgresql" {
 		t.Fatalf("DetectServiceType(PostgreSQL) = %q", got)

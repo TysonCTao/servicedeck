@@ -22,6 +22,7 @@ func (a *App) ListManagedServices() domain.AppState {
 	if err == nil {
 		state.DockerContainers = containers
 	}
+	state.VirtualMachines = sanitizeVirtualMachines(state.VirtualMachines)
 	return state
 }
 
@@ -104,7 +105,8 @@ func (a *App) DeleteManagedService(id string) error {
 	if id == "" {
 		return fmt.Errorf("service id is required")
 	}
-	if _, ok := a.managedServices[id]; !ok {
+	current, ok := a.managedServices[id]
+	if !ok {
 		return fmt.Errorf("service %q not found", id)
 	}
 
@@ -116,6 +118,12 @@ func (a *App) DeleteManagedService(id string) error {
 		}
 	}
 	a.order = nextOrder
+	if domain.NormalizeType(current.Type) == domain.TypeOllama || current.Source == domain.SourceOllamaAuto {
+		if a.suppressedAutoServices == nil {
+			a.suppressedAutoServices = make(map[string]struct{})
+		}
+		a.suppressedAutoServices[domain.NormalizeType(current.Type)] = struct{}{}
+	}
 	return a.saveLocked()
 }
 
@@ -259,16 +267,24 @@ func (a *App) snapshotLocked() domain.AppState {
 		lastUpdated = a.nowLabel()
 	}
 
+	suppressedAutoServices := make([]string, 0, len(a.suppressedAutoServices))
+	for key := range a.suppressedAutoServices {
+		suppressedAutoServices = append(suppressedAutoServices, key)
+	}
+	sort.Strings(suppressedAutoServices)
+
 	return domain.AppState{
 		Items:                    items,
 		Environments:             append([]domain.EnvironmentEntry(nil), a.environments...),
 		EnvironmentLastScannedAt: a.environmentLastScannedAt,
+		VirtualMachines:          a.virtualMachinesSliceLocked(),
 		Defaults:                 a.defaultsSliceLocked(),
 		BasicSettings:            a.basicSettings,
 		Theme:                    a.themeSettings,
 		Logs:                     a.logsSliceLocked(),
 		MainWindowPlacement:      a.mainWindowPlacement,
 		CompactWindowBounds:      a.compactBounds,
+		SuppressedAutoServices:   suppressedAutoServices,
 		LastUpdated:              lastUpdated,
 		SettingsTime:             a.nowLabel(),
 	}

@@ -169,6 +169,56 @@ body.compact-resizing * {
   flex: 0 0 auto;
 }
 
+.compact-target-bar {
+  display: flex;
+  align-items: center;
+  gap: 8px;
+  height: 32px;
+  min-height: 32px;
+  flex: 0 0 auto;
+  --wails-draggable: no-drag;
+}
+.compact-target-bar,
+.compact-target-bar * {
+  --wails-draggable: no-drag;
+}
+.compact-target-select {
+  flex: 1 1 auto;
+  width: 100%;
+  min-width: 0;
+}
+.compact-target-select .custom-select-trigger {
+  height: 32px;
+  min-height: 32px;
+  padding: 0 10px;
+  border: 1px solid var(--compact-border);
+  border-radius: 10px;
+  background: var(--compact-control-bg);
+  box-shadow: inset 0 0 0 1px rgba(255, 255, 255, 0.2);
+  color: var(--text-primary);
+  font-size: 12px;
+  font-weight: 600;
+}
+.compact-target-select .custom-select-trigger:hover {
+  background: var(--compact-control-hover);
+  border-color: rgba(var(--accent-rgb), 0.26);
+}
+.compact-card.locked .compact-target-select .custom-select-trigger,
+.compact-card.locked .compact-target-select .custom-select-trigger:hover {
+  opacity: 0.82;
+  cursor: default;
+  background: var(--compact-control-bg);
+  border-color: var(--compact-border);
+}
+.compact-target-select .custom-select-chevron {
+  width: 13px;
+  height: 13px;
+}
+.compact-target-select .custom-select-value-icon {
+  width: 16px;
+  height: 16px;
+}
+
 .compact-header-button {
   position: relative;
   width: 30px;

@@ -31,6 +31,7 @@ func DefaultThemeSettings() ThemeSettings {
 		AccentColor:     defaultThemeAccent,
 		BackgroundColor: defaultThemeBackground,
 		IconColor:       defaultThemeIcon,
+		BadgeColor:      defaultThemeAccent,
 		Style:           ThemeStyleClassic,
 	}
 }
@@ -38,10 +39,12 @@ func DefaultThemeSettings() ThemeSettings {
 // NormalizeThemeSettings canonicalizes theme colors and falls back to the
 // default palette when persisted values are missing or malformed.
 func NormalizeThemeSettings(input ThemeSettings) ThemeSettings {
+	accentColor := canonicalThemeColorOr(input.AccentColor, defaultThemeAccent)
 	normalized := ThemeSettings{
-		AccentColor:     canonicalThemeColorOr(input.AccentColor, defaultThemeAccent),
+		AccentColor:     accentColor,
 		BackgroundColor: canonicalThemeColorOr(input.BackgroundColor, defaultThemeBackground),
 		IconColor:       canonicalThemeColorOr(input.IconColor, defaultThemeIcon),
+		BadgeColor:      canonicalThemeColorOr(input.BadgeColor, accentColor),
 	}
 	normalized.Style = normalizeThemeStyle(input.Style, normalized.AccentColor, normalized.BackgroundColor, normalized.IconColor)
 	if validated, err := ValidateThemeSettings(normalized); err == nil {
@@ -78,11 +81,19 @@ func ValidateThemeSettings(input ThemeSettings) (ThemeSettings, error) {
 	if err != nil {
 		return ThemeSettings{}, fmt.Errorf("界面图标颜色格式无效")
 	}
+	badge := accent
+	if strings.TrimSpace(input.BadgeColor) != "" {
+		badge, err = parseThemeColor(input.BadgeColor)
+		if err != nil {
+			return ThemeSettings{}, fmt.Errorf("徽标颜色格式无效")
+		}
+	}
 
 	validated := ThemeSettings{
 		AccentColor:     formatThemeColor(accent),
 		BackgroundColor: formatThemeColor(background),
 		IconColor:       formatThemeColor(icon),
+		BadgeColor:      formatThemeColor(badge),
 	}
 	validated.Style = normalizeThemeStyle(input.Style, validated.AccentColor, validated.BackgroundColor, validated.IconColor)
 	return validated, nil

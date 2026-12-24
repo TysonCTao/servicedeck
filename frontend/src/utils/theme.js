@@ -2,6 +2,7 @@ export const DEFAULT_THEME_SETTINGS = Object.freeze({
   accentColor: "#526642",
   backgroundColor: "#F4F6F3",
   iconColor: "#3F5232",
+  badgeColor: "#526642",
   style: "classic",
 });
 
@@ -81,7 +82,10 @@ export const THEME_PRESETS = [
     label: "冰蓝",
     colors: ICE_BLUE_THEME_COLORS,
   },
-];
+].map((preset) => ({
+  ...preset,
+  colors: { badgeColor: preset.colors.accentColor, ...preset.colors },
+}));
 
 const WHITE = "#FFFFFF";
 
@@ -110,10 +114,12 @@ function normalizeThemeStyle(style, colors) {
 
 export function normalizeThemeSettings(input) {
   const source = input && typeof input === "object" ? input : {};
+  const accentColor = normalizeHexColor(source.accentColor, DEFAULT_THEME_SETTINGS.accentColor);
   const colors = {
-    accentColor: normalizeHexColor(source.accentColor, DEFAULT_THEME_SETTINGS.accentColor),
+    accentColor,
     backgroundColor: normalizeHexColor(source.backgroundColor, DEFAULT_THEME_SETTINGS.backgroundColor),
     iconColor: normalizeHexColor(source.iconColor, DEFAULT_THEME_SETTINGS.iconColor),
+    badgeColor: normalizeHexColor(source.badgeColor, accentColor),
   };
   return {
     ...colors,
@@ -144,9 +150,17 @@ export function mixHexColors(left, right, rightWeight) {
   return `#${toHexComponent(a.r + (b.r - a.r) * ratio)}${toHexComponent(a.g + (b.g - a.g) * ratio)}${toHexComponent(a.b + (b.b - a.b) * ratio)}`;
 }
 
+function badgeTextColor(value) {
+  const rgb = parseHexColor(value);
+  if (!rgb) return "#FFFFFF";
+  const brightness = (rgb.r * 299 + rgb.g * 587 + rgb.b * 114) / 1000;
+  return brightness >= 165 ? "#1F2923" : "#FFFFFF";
+}
+
 export function deriveThemeCssVariables(input) {
   const theme = normalizeThemeSettings(input);
   const accentRgb = parseHexColor(theme.accentColor);
+  const badgeRgb = parseHexColor(theme.badgeColor);
   const backgroundRgb = parseHexColor(theme.backgroundColor);
   const isDefaultAccent = theme.accentColor === DEFAULT_THEME_SETTINGS.accentColor;
   const isDefaultBackground = theme.backgroundColor === DEFAULT_THEME_SETTINGS.backgroundColor;
@@ -165,6 +179,9 @@ export function deriveThemeCssVariables(input) {
     "--accent-soft": accentSoft,
     "--accent-rgb": accentRgbString,
     "--accent-shadow": `rgba(${strongRgb.r}, ${strongRgb.g}, ${strongRgb.b}, 0.2)`,
+    "--badge-color": theme.badgeColor,
+    "--badge-rgb": `${badgeRgb.r}, ${badgeRgb.g}, ${badgeRgb.b}`,
+    "--badge-text": badgeTextColor(theme.badgeColor),
     "--control-bg": `rgba(${accentRgbString}, 0.08)`,
     "--control-bg-hover": `rgba(${accentRgbString}, 0.13)`,
     "--focus-ring": `0 0 0 3px rgba(${accentRgbString}, 0.36)`,
@@ -211,7 +228,7 @@ export function getInitialThemeSettings() {
   return readPersistedThemeSettings() || normalizeThemeSettings(DEFAULT_THEME_SETTINGS);
 }
 
-const THEME_COLOR_KEYS = ["accentColor", "backgroundColor", "iconColor"];
+const THEME_COLOR_KEYS = ["accentColor", "backgroundColor", "iconColor", "badgeColor"];
 
 // Presets only describe colors, so the active preset stays highlighted no
 // matter which appearance style (classic or glass) is selected.

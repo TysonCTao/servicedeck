@@ -103,6 +103,7 @@ type ThemeSettings struct {
 	AccentColor     string `json:"accentColor"`
 	BackgroundColor string `json:"backgroundColor"`
 	IconColor       string `json:"iconColor"`
+	BadgeColor      string `json:"badgeColor"`
 	Style           string `json:"style"`
 }
 
@@ -135,12 +136,14 @@ type AppState struct {
 	DockerContainers         []DockerContainer        `json:"dockerContainers"`
 	Environments             []EnvironmentEntry       `json:"environments,omitempty"`
 	EnvironmentLastScannedAt string                   `json:"environmentLastScannedAt,omitempty"`
+	VirtualMachines          []VirtualMachine         `json:"virtualMachines,omitempty"`
 	Defaults                 []ManagedServiceDefaults `json:"defaults"`
 	BasicSettings            BasicSettings            `json:"basicSettings"`
 	Theme                    ThemeSettings            `json:"theme"`
 	Logs                     []ExecutionLog           `json:"logs"`
 	MainWindowPlacement      WindowPlacement          `json:"mainWindowPlacement"`
 	CompactWindowBounds      CompactWindowBounds      `json:"compactWindowBounds"`
+	SuppressedAutoServices   []string                 `json:"suppressedAutoServices,omitempty"`
 	LastUpdated              string                   `json:"lastUpdated"`
 	SettingsTime             string                   `json:"settingsTime"`
 }

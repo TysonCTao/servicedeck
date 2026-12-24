@@ -19,6 +19,7 @@ export default function ServiceActions({
       ? (view.checkFailed ? "重试检查" : "检查状态")
       : canStop ? "停止" : "启动";
   const actionClass = variant === "row" ? "row-action" : "card-action";
+  const isStop = primaryIcon === "stop";
 
   function handlePrimary(event) {
     event.stopPropagation();
@@ -36,12 +37,12 @@ export default function ServiceActions({
 
   return (
     <div
-      className={variant === "row" ? "row-actions" : "card-actions"}
+      className={`${variant === "row" ? "row-actions" : "card-actions"}${isStop ? " actions-danger" : ""}`}
       onClick={(event) => event.stopPropagation()}
     >
       <button
         type="button"
-        className={`${actionClass} action-primary${primaryIcon === "stop" ? " action-danger" : ""}`}
+        className={`${actionClass} action-primary${isStop ? " action-danger" : ""}`}
         disabled={busy}
         onClick={handlePrimary}
       >

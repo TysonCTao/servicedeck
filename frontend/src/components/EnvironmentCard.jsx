@@ -1,4 +1,5 @@
 import Icon from "./Icon";
+import { getEnvironmentIconType } from "../utils/environmentIcons";
 
 const SOURCE_LABELS = {
   detected: "自动检测",
@@ -7,10 +8,10 @@ const SOURCE_LABELS = {
 
 export default function EnvironmentCard({ item, onOpen, onEdit, onDelete }) {
   const manual = item.source === "manual";
-  const iconType = item.type === "other" ? "program" : item.type;
+  const iconType = getEnvironmentIconType(item);
   const sourceLabel = manual
     ? "手动添加"
-    : item.sourceDetail === "nvm-windows"
+    : item.sourceDetail?.startsWith("nvm-windows")
       ? "NVM"
       : SOURCE_LABELS[item.source] || "未知来源";
 

@@ -10,6 +10,8 @@ const (
 	EnvironmentTypeNode   = "node"
 	EnvironmentTypePython = "python"
 	EnvironmentTypeJava   = "java"
+	EnvironmentTypeNVM    = "nvm"
+	EnvironmentTypeAgent  = "agent"
 	EnvironmentTypeOther  = "other"
 )
 
@@ -53,6 +55,10 @@ func NormalizeEnvironmentType(value string) string {
 		return EnvironmentTypeGit
 	case EnvironmentTypeNode, "nodejs", "node.js":
 		return EnvironmentTypeNode
+	case EnvironmentTypeNVM, "nvm-windows", "nvm for windows", "node version manager":
+		return EnvironmentTypeNVM
+	case EnvironmentTypeAgent, "claude", "claude code", "codex", "codex cli":
+		return EnvironmentTypeAgent
 	case EnvironmentTypePython, "python3", "python2":
 		return EnvironmentTypePython
 	case EnvironmentTypeJava, "jdk", "jre":
@@ -102,6 +108,10 @@ func EnvironmentTypeLabel(value string) string {
 		return "Git"
 	case EnvironmentTypeNode:
 		return "Node.js"
+	case EnvironmentTypeNVM:
+		return "NVM"
+	case EnvironmentTypeAgent:
+		return "Agent"
 	case EnvironmentTypePython:
 		return "Python"
 	case EnvironmentTypeJava:

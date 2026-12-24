@@ -31,6 +31,9 @@
   --accent-soft: #E8EFE3;
   --accent-rgb: 82, 102, 66;
   --accent-shadow: rgba(63, 82, 50, 0.2);
+  --badge-color: #526642;
+  --badge-rgb: 82, 102, 66;
+  --badge-text: #FFFFFF;
 
   --scrollbar-track: transparent;
   --scrollbar-thumb: rgba(var(--accent-rgb), 0.36);

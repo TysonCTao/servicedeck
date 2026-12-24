@@ -6,7 +6,7 @@ import ThemeSettingsPanel from "./ThemeSettingsPanel";
 import FormField from "./common/FormField";
 import InputWithAction from "./common/InputWithAction";
 import { isDockerCommandLocked, syncInstallDir } from "../utils/forms";
-import { SERVICE_ICON_OPTIONS, groupServiceTemplates } from "../utils/constants";
+import { groupServiceTemplates } from "../utils/constants";
 
 export default function SettingsView({
   activeSection,
@@ -40,9 +40,6 @@ export default function SettingsView({
   const disabledDefaults = defaults.filter((item) => !item.enabled);
   const visibleDefaults = showUnavailableTemplates || !enabledDefaults.length ? defaults : enabledDefaults;
   const groupedDefaults = groupServiceTemplates(visibleDefaults);
-  const iconOptions = SERVICE_ICON_OPTIONS.some((option) => option.key === form.icon)
-    ? SERVICE_ICON_OPTIONS
-    : [{ key: form.icon, label: `${form.icon}（自定义）` }, ...SERVICE_ICON_OPTIONS];
 
   return (
     <div className="settings-layout">
@@ -113,8 +110,8 @@ export default function SettingsView({
               </section>
 
               <section className="form-section">
-                <h3>状态监控</h3>
-                <FormField label="自动轮询间隔" settingsAligned>
+                <h3>服务检测</h3>
+                <FormField label="服务的检测自动轮询间隔" settingsAligned>
                   <div className="settings-inline-field">
                     <input
                       type="number"
@@ -127,6 +124,7 @@ export default function SettingsView({
                     <span className="settings-inline-suffix">秒</span>
                   </div>
                 </FormField>
+                <p className="template-hint">每隔该时间自动检测本机服务状态；填 0 表示关闭。</p>
               </section>
 
               <section className="form-section">
@@ -181,16 +179,7 @@ export default function SettingsView({
                   <FormField label="图标">
                     <div className="icon-picker-row">
                       <SelectedIcon type={form.icon} />
-                      <select
-                        className="icon-select"
-                        value={form.icon}
-                        onChange={(event) => onChange((state) => ({ ...state, icon: event.target.value }))}
-                        aria-label="选择图标"
-                      >
-                        {iconOptions.map((option) => (
-                          <option key={option.key} value={option.key}>{option.label}</option>
-                        ))}
-                      </select>
+                      <span className="template-hint">图标由服务类型决定，无需单独选择</span>
                     </div>
                   </FormField>
                   <FormField label="默认端口"><input type="text" value={form.portsText} onChange={(event) => onChange((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? "默认无，可按需填写" : "例如：80, 443"} /></FormField>

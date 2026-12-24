@@ -1,0 +1,14 @@
+//go:build !windows
+
+package integration
+
+import "fmt"
+
+func DetectOllamaInstallation() (OllamaInstallation, error) {
+	return OllamaInstallation{}, fmt.Errorf("Ollama detection is only supported on Windows")
+}
+
+func ListOllamaModels(executable string) ([]string, error) {
+	_ = executable
+	return nil, fmt.Errorf("Ollama detection is only supported on Windows")
+}

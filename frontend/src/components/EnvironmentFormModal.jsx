@@ -62,6 +62,14 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
 
   async function handleSubmit(event) {
     event.preventDefault();
+    if (!form.name.trim()) {
+      setError("请填写名称");
+      return;
+    }
+    if (!form.executable.trim()) {
+      setError("请填写可执行文件路径");
+      return;
+    }
     setSaving(true);
     setError("");
     try {
@@ -85,17 +93,17 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
 
   return (
     <Modal title={editing ? "编辑环境" : "手动添加环境"} onClose={onClose} panelClassName="environment-form-panel" showClose={false}>
-      <form className="modal-form-shell" onSubmit={handleSubmit}>
+      <form className="modal-form-shell" onSubmit={handleSubmit} noValidate>
         <div className="modal-form-scroll">
           <section className="form-section">
             {error ? <div className="environment-error" role="alert">{error}</div> : null}
-            <FormField label="名称 *">
+            <FormField label={<>名称<span className="required-mark" aria-hidden="true">*</span></>}>
               <input
                 type="text"
                 value={form.name}
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
                 placeholder="例如：本地 Git"
-                required
+                aria-required="true"
               />
             </FormField>
             <FormField label="类型 *">
@@ -123,14 +131,14 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
                 placeholder="例如：3.12.4，留空会尝试自动检测"
               />
             </FormField>
-            <FormField label="可执行文件 *">
+            <FormField label={<>可执行文件<span className="required-mark" aria-hidden="true">*</span></>}>
               <InputWithAction>
                 <input
                   type="text"
                   value={form.executable}
                   onChange={(event) => setForm((current) => ({ ...current, executable: event.target.value }))}
                   placeholder="例如：C:\Program Files\Git\cmd\git.exe"
-                  required
+                  aria-required="true"
                 />
                 <button type="button" className="ghost-button input-action-button" onClick={pickExecutable} disabled={picking}>
                   {picking ? "选择中..." : "选择"}
