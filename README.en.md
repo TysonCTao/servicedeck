@@ -23,26 +23,26 @@ The project participates in and supports the [LINUX DO community](https://linux.
 
 <table>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/en/services.png"><img src="screenshots/en/services.png" alt="Service overview" width="100%"></a><br><sub>Services · status, resource usage and quick actions</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/en/services.webp"><img src="screenshots/en/services.webp" alt="Service overview" width="100%"></a><br><sub>Services · status, resource usage and quick actions</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="screenshots/en/ollama-service.png"><img src="screenshots/en/ollama-service.png" alt="Ollama service detail" width="100%"></a><br><sub>Ollama · local service with installed-model notes</sub></td>
-    <td width="50%" align="center"><a href="screenshots/en/servers.png"><img src="screenshots/en/servers.png" alt="Server management" width="100%"></a><br><sub>Servers · local virtual machines and cloud servers together</sub></td>
+    <td width="50%" align="center"><a href="screenshots/en/ollama-service.webp"><img src="screenshots/en/ollama-service.webp" alt="Ollama service detail" width="100%"></a><br><sub>Ollama · local service with installed-model notes</sub></td>
+    <td width="50%" align="center"><a href="screenshots/en/servers.webp"><img src="screenshots/en/servers.webp" alt="Server management" width="100%"></a><br><sub>Servers · local virtual machines and cloud servers together</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/en/agents.png"><img src="screenshots/en/agents.png" alt="Agent environments" width="100%"></a><br><sub>Agent environments · versions and icons for Claude Code, Codex, Hermes Agent, Qoder CN, Cursor and Antigravity</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/en/agents.webp"><img src="screenshots/en/agents.webp" alt="Agent environments" width="100%"></a><br><sub>Agent environments · versions and icons for Claude Code, Codex, Hermes Agent, Qoder CN, Cursor and Antigravity</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/en/environments.png"><img src="screenshots/en/environments.png" alt="Development environments" width="100%"></a><br><sub>Environments · detected toolchains such as Git, Node.js, Python and AI agents, with manual entries</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/en/environments.webp"><img src="screenshots/en/environments.webp" alt="Development environments" width="100%"></a><br><sub>Environments · detected toolchains such as Git, Node.js, Python and AI agents, with manual entries</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="screenshots/en/logs.png"><img src="screenshots/en/logs.png" alt="Execution log" width="100%"></a><br><sub>Execution log · local and remote operations</sub></td>
-    <td width="50%" align="center"><a href="screenshots/en/theme-settings.png"><img src="screenshots/en/theme-settings.png" alt="Theme settings" width="100%"></a><br><sub>Themes · colour presets, glass effect and live preview</sub></td>
+    <td width="50%" align="center"><a href="screenshots/en/logs.webp"><img src="screenshots/en/logs.webp" alt="Execution log" width="100%"></a><br><sub>Execution log · local and remote operations</sub></td>
+    <td width="50%" align="center"><a href="screenshots/en/theme-settings.webp"><img src="screenshots/en/theme-settings.webp" alt="Theme settings" width="100%"></a><br><sub>Themes · colour presets, glass effect and live preview</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="screenshots/en/compact-overlay.png"><img src="screenshots/en/compact-overlay.png" alt="Compact overlay" width="300"></a><br>
+  <a href="screenshots/en/compact-overlay.webp"><img src="screenshots/en/compact-overlay.webp" alt="Compact overlay" width="300"></a><br>
   <sub>Compact overlay · a small always-available panel for the desktop, switching between this machine and a server</sub>
 </p>
 

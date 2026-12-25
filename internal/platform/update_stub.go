@@ -2,9 +2,13 @@
 
 package platform
 
-import "errors"
+import (
+	"errors"
+
+	"servicedeck/internal/i18n"
+)
 
 // LaunchUpdateReplacement is only supported on Windows.
 func LaunchUpdateReplacement(targetPID int, newFile, targetFile, workingDir string) error {
-	return errors.New("当前平台不支持自动更新")
+	return errors.New(i18n.Tf(i18n.KeyUpdatePlatformUnsupported))
 }

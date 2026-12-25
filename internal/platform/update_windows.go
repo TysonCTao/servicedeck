@@ -8,6 +8,8 @@ import (
 	"os/exec"
 	"strconv"
 	"syscall"
+
+	"servicedeck/internal/i18n"
 )
 
 const updateReplacementScript = `param(
@@ -41,17 +43,17 @@ Remove-Item -LiteralPath $PSCommandPath -Force -ErrorAction SilentlyContinue
 func LaunchUpdateReplacement(targetPID int, newFile, targetFile, workingDir string) error {
 	script, err := os.CreateTemp("", "servicedeck-update-*.ps1")
 	if err != nil {
-		return fmt.Errorf("无法创建更新脚本：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateCreateScriptFailed), err)
 	}
 	scriptPath := script.Name()
 	if _, err := script.WriteString(updateReplacementScript); err != nil {
 		_ = script.Close()
 		_ = os.Remove(scriptPath)
-		return fmt.Errorf("无法写入更新脚本：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateWriteScriptFailed), err)
 	}
 	if err := script.Close(); err != nil {
 		_ = os.Remove(scriptPath)
-		return fmt.Errorf("无法写入更新脚本：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateWriteScriptFailed), err)
 	}
 
 	arguments := []string{
@@ -69,7 +71,7 @@ func LaunchUpdateReplacement(targetPID int, newFile, targetFile, workingDir stri
 	command.SysProcAttr = &syscall.SysProcAttr{HideWindow: true}
 	if err := command.Start(); err != nil {
 		_ = os.Remove(scriptPath)
-		return fmt.Errorf("无法启动更新程序：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateStartHelperFailed), err)
 	}
 	go func() {
 		_ = command.Wait()

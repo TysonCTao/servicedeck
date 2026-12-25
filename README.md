@@ -25,26 +25,26 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
 
 <table>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/services.png"><img src="screenshots/services.png" alt="服务总览界面" width="100%"></a><br><sub>服务总览 · 服务状态、资源占用与快捷操作</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/services.webp"><img src="screenshots/services.webp" alt="服务总览界面" width="100%"></a><br><sub>服务总览 · 服务状态、资源占用与快捷操作</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="screenshots/ollama-service.png"><img src="screenshots/ollama-service.png" alt="Ollama 服务详情" width="100%"></a><br><sub>Ollama 服务 · 本机纳管与已安装模型备注</sub></td>
-    <td width="50%" align="center"><a href="screenshots/servers.png"><img src="screenshots/servers.png" alt="服务器管理界面" width="100%"></a><br><sub>服务器 · 本地虚拟服务器与云服务器统一管理</sub></td>
+    <td width="50%" align="center"><a href="screenshots/ollama-service.webp"><img src="screenshots/ollama-service.webp" alt="Ollama 服务详情" width="100%"></a><br><sub>Ollama 服务 · 本机纳管与已安装模型备注</sub></td>
+    <td width="50%" align="center"><a href="screenshots/servers.webp"><img src="screenshots/servers.webp" alt="服务器管理界面" width="100%"></a><br><sub>服务器 · 本地虚拟服务器与云服务器统一管理</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/agents.png"><img src="screenshots/agents.png" alt="Agent 环境界面" width="100%"></a><br><sub>Agent 环境 · Claude Code、Codex、Hermes Agent、Qoder CN、Cursor、Antigravity 的版本与专属图标</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/agents.webp"><img src="screenshots/agents.webp" alt="Agent 环境界面" width="100%"></a><br><sub>Agent 环境 · Claude Code、Codex、Hermes Agent、Qoder CN、Cursor、Antigravity 的版本与专属图标</sub></td>
   </tr>
   <tr>
-    <td colspan="2" align="center"><a href="screenshots/environments.png"><img src="screenshots/environments.png" alt="开发环境界面" width="100%"></a><br><sub>开发环境 · Git、Node.js、Python、Agent 等工具链的版本检测与手动维护</sub></td>
+    <td colspan="2" align="center"><a href="screenshots/environments.webp"><img src="screenshots/environments.webp" alt="开发环境界面" width="100%"></a><br><sub>开发环境 · Git、Node.js、Python、Agent 等工具链的版本检测与手动维护</sub></td>
   </tr>
   <tr>
-    <td width="50%" align="center"><a href="screenshots/logs.png"><img src="screenshots/logs.png" alt="执行日志界面" width="100%"></a><br><sub>执行日志 · 本机服务与服务器操作记录</sub></td>
-    <td width="50%" align="center"><a href="screenshots/theme-settings.png"><img src="screenshots/theme-settings.png" alt="主题设置界面" width="100%"></a><br><sub>主题设置 · 配色预设、玻璃质感与实时预览</sub></td>
+    <td width="50%" align="center"><a href="screenshots/logs.webp"><img src="screenshots/logs.webp" alt="执行日志界面" width="100%"></a><br><sub>执行日志 · 本机服务与服务器操作记录</sub></td>
+    <td width="50%" align="center"><a href="screenshots/theme-settings.webp"><img src="screenshots/theme-settings.webp" alt="主题设置界面" width="100%"></a><br><sub>主题设置 · 配色预设、玻璃质感与实时预览</sub></td>
   </tr>
 </table>
 
 <p align="center">
-  <a href="screenshots/compact-overlay.png"><img src="screenshots/compact-overlay.png" alt="悬浮窗界面" width="300"></a><br>
+  <a href="screenshots/compact-overlay.webp"><img src="screenshots/compact-overlay.webp" alt="悬浮窗界面" width="300"></a><br>
   <sub>悬浮窗 · 常驻桌面的轻量服务面板，可切换本机与服务器展示目标</sub>
 </p>
 

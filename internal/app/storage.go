@@ -6,6 +6,7 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+	"sync"
 
 	"servicedeck/internal/domain"
 )
@@ -14,6 +15,20 @@ const (
 	dataDirName   = "servicedeck"
 	dataFileName  = "service-state.json"
 	exportDirName = "exports"
+	// appDirName is the per-user folder that holds the fallback data directory,
+	// for example %LOCALAPPDATA%\ServiceDeck\servicedeck.
+	appDirName = "ServiceDeck"
+	// storageProbePattern names the throwaway file used to prove that a data
+	// directory accepts writes.
+	storageProbePattern = ".storage-probe-*"
+)
+
+var (
+	dataRootOnce sync.Once
+	dataRootPath string
+
+	storageWarningMu  sync.Mutex
+	storageWarningErr error
 )
 
 func (a *App) loadSeeds(seedItems []domain.ManagedService, seedDefaults []domain.ManagedServiceDefaults) {
@@ -199,8 +214,151 @@ func (a *App) storagePath() string {
 	return filepath.Join(dataRootDir(), dataFileName)
 }
 
+// dataRootDir returns the root that holds every persisted artifact. It is
+// resolved exactly once per process: an installation whose own directory is
+// writable keeps the existing layout next to the executable, while an install
+// in a read-only location (C:\Program Files, for example) moves its data to
+// the per-user directory.
 func dataRootDir() string {
+	dataRootOnce.Do(func() {
+		dataRootPath = resolveDataRootDir(executableDataDir(), fallbackDataRootDirs())
+	})
+	return dataRootPath
+}
+
+func executableDataDir() string {
 	return filepath.Join(executableDir(), dataDirName)
+}
+
+// resolveDataRootDir picks the first writable location, preferring the
+// existing directory next to the executable. When the fallback wins, the state
+// file of a read-only installation is copied over once; a failed copy keeps the
+// executable-relative path so that readable data is not lost.
+func resolveDataRootDir(primary string, fallbacks []string) string {
+	primaryErr := ensureWritableDir(primary)
+	if primaryErr == nil {
+		return primary
+	}
+
+	var lastErr error
+	for _, candidate := range fallbacks {
+		if candidate == "" {
+			continue
+		}
+		if err := ensureWritableDir(candidate); err != nil {
+			lastErr = err
+			continue
+		}
+		if err := copyLegacyStateFile(primary, candidate); err != nil {
+			recordStorageWarning(fmt.Errorf("copy %s to %s: %w", primary, candidate, err))
+			// Reading the user's services from the installed location still
+			// works, and a later save reports its own permission error.
+			return primary
+		}
+		return candidate
+	}
+
+	recordStorageWarning(fmt.Errorf("no writable data directory (primary %s: %v, fallback: %v)", primary, primaryErr, lastErr))
+	return primary
+}
+
+// fallbackDataRootDirs lists the per-user candidates in priority order. The
+// paths are only probed by the caller; nothing is created here.
+func fallbackDataRootDirs() []string {
+	var dirs []string
+	seen := make(map[string]struct{}, 3)
+	add := func(base string) {
+		base = strings.TrimSpace(base)
+		if base == "" {
+			return
+		}
+		dir := filepath.Join(base, appDirName, dataDirName)
+		key := strings.ToLower(filepath.Clean(dir))
+		if _, ok := seen[key]; ok {
+			return
+		}
+		seen[key] = struct{}{}
+		dirs = append(dirs, dir)
+	}
+
+	add(os.Getenv("LOCALAPPDATA"))
+	if dir, err := os.UserConfigDir(); err == nil {
+		add(dir)
+	}
+	if dir, err := os.UserCacheDir(); err == nil {
+		add(dir)
+	}
+	return dirs
+}
+
+// ensureWritableDir creates dir when needed and proves that it accepts new
+// files. Stat cannot do that on Windows, where a directory may be readable but
+// owned by another account.
+func ensureWritableDir(dir string) error {
+	if err := os.MkdirAll(dir, 0o755); err != nil {
+		return err
+	}
+	probe, err := os.CreateTemp(dir, storageProbePattern)
+	if err != nil {
+		return err
+	}
+	name := probe.Name()
+	if err := probe.Close(); err != nil {
+		_ = os.Remove(name)
+		return err
+	}
+	// The write capability is already proven; a refused cleanup must not send
+	// the process to a different directory.
+	_ = os.Remove(name)
+	return nil
+}
+
+// copyLegacyStateFile copies the state file of a read-only installation into
+// the fallback directory. The target is never overwritten, so the copy happens
+// at most once and never replaces newer data written by the fallback.
+func copyLegacyStateFile(legacyDir, targetDir string) error {
+	source := filepath.Join(legacyDir, dataFileName)
+	info, err := os.Stat(source)
+	if err != nil {
+		if os.IsNotExist(err) {
+			return nil
+		}
+		return err
+	}
+	if info.IsDir() {
+		return nil
+	}
+
+	target := filepath.Join(targetDir, dataFileName)
+	switch targetInfo, err := os.Stat(target); {
+	case err == nil:
+		if targetInfo.IsDir() {
+			return fmt.Errorf("%s is a directory", target)
+		}
+		return nil
+	case !os.IsNotExist(err):
+		return err
+	}
+
+	payload, err := os.ReadFile(source)
+	if err != nil {
+		return err
+	}
+	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+		return err
+	}
+	return os.WriteFile(target, payload, 0o644)
+}
+
+func recordStorageWarning(err error) {
+	if err == nil {
+		return
+	}
+	storageWarningMu.Lock()
+	storageWarningErr = err
+	storageWarningMu.Unlock()
+	// GUI builds have no console attached, so this is a best-effort trace.
+	println("ServiceDeck storage:", err.Error())
 }
 
 func exportsDir() string {

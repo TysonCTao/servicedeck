@@ -33,6 +33,15 @@ func main() {
 		println("Elevation warning:", err.Error())
 	}
 
+	// Acquire after elevation: a non-elevated process that hands over to an
+	// elevated child and exits must not hold the mutex while doing so, or the
+	// child would see "already running" and quit too.
+	if platform.AcquireSingleInstance("Local\\" + platform.InstanceName() + ".SingleInstance") {
+		platform.FocusExistingWindow()
+		return
+	}
+	defer platform.ReleaseSingleInstance()
+
 	appService := appservice.New(compactBounds)
 	notifier := notifications.New()
 
@@ -71,7 +80,7 @@ func main() {
 	compactBounds = appService.PrepareCompactBounds()
 	mainWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
-		Title:            "ServiceDeck",
+		Title:            platform.InstanceName(),
 		Width:            1280,
 		Height:           860,
 		MinWidth:         1200,
@@ -92,7 +101,7 @@ func main() {
 	})
 	compactWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:        "compact",
-		Title:       "ServiceDeck Compact",
+		Title:       platform.InstanceName() + " Compact",
 		Width:       compactBounds.Width,
 		Height:      compactBounds.Height,
 		MinWidth:    domain.CompactMinWidth,

@@ -3,17 +3,15 @@
 // errors and the backend error strings that reach the frontend. The frontend
 // still translates its own static text.
 //
-// The package may only depend on internal/platform. It is imported by
-// internal/app, so importing internal/app or internal/domain here would create
-// an import cycle through the platform helpers.
+// The package must not import any other internal package. internal/platform and
+// internal/app both depend on it, so importing either back would create an
+// import cycle.
 package i18n
 
 import (
 	"fmt"
 	"strings"
 	"sync"
-
-	"servicedeck/internal/platform"
 )
 
 // Lang is an interface language that the backend can actually render. The
@@ -43,7 +41,7 @@ func Resolve(pref string) Lang {
 // as Chinese and everything else as English, matching the languages the
 // interface supports.
 func resolveSystemLanguage() Lang {
-	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(platform.SystemLanguage())), "zh") {
+	if strings.HasPrefix(strings.ToLower(strings.TrimSpace(systemLanguage())), "zh") {
 		return LangZhCN
 	}
 	return LangEnUS

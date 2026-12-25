@@ -8,7 +8,7 @@ import (
 // AppVersion is the application version shown in the UI and compared with the
 // latest GitHub Release. Keep it in sync with build/config.yml and
 // build/windows/info.json when releasing a new version.
-const AppVersion = "0.3.0"
+const AppVersion = "0.3.1"
 
 // UpdateStatus describes the most recent GitHub version check.
 type UpdateStatus struct {

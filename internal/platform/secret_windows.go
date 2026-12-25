@@ -4,11 +4,14 @@ package platform
 
 import (
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"runtime"
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"servicedeck/internal/i18n"
 )
 
 var (
@@ -48,9 +51,9 @@ func ProtectSecret(value string) (string, error) {
 	runtime.KeepAlive(plain)
 	if result == 0 {
 		if callErr != nil {
-			return "", fmt.Errorf("加密凭据失败: %w", callErr)
+			return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeySecretEncryptFailed), callErr)
 		}
-		return "", fmt.Errorf("加密凭据失败")
+		return "", errors.New(i18n.Tf(i18n.KeySecretEncryptFailedNoDetail))
 	}
 	defer procLocalFree.Call(uintptr(unsafe.Pointer(output.pbData)))
 	encrypted := unsafe.Slice(output.pbData, int(output.cbData))
@@ -65,7 +68,7 @@ func UnprotectSecret(value string) (string, error) {
 	}
 	encrypted, err := base64.StdEncoding.DecodeString(value)
 	if err != nil {
-		return "", fmt.Errorf("凭据格式无效: %w", err)
+		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeySecretFormatInvalid), err)
 	}
 	if len(encrypted) == 0 {
 		return "", nil
@@ -84,9 +87,9 @@ func UnprotectSecret(value string) (string, error) {
 	runtime.KeepAlive(encrypted)
 	if result == 0 {
 		if callErr != nil {
-			return "", fmt.Errorf("解密凭据失败: %w", callErr)
+			return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeySecretDecryptFailed), callErr)
 		}
-		return "", fmt.Errorf("解密凭据失败")
+		return "", errors.New(i18n.Tf(i18n.KeySecretDecryptFailedNoDetail))
 	}
 	defer procLocalFree.Call(uintptr(unsafe.Pointer(output.pbData)))
 	plain := unsafe.Slice(output.pbData, int(output.cbData))

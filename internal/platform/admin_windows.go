@@ -10,6 +10,8 @@ import (
 	"unsafe"
 
 	"golang.org/x/sys/windows"
+
+	"servicedeck/internal/i18n"
 )
 
 var (
@@ -34,7 +36,7 @@ func EnsureRunAsAdministrator(args []string) error {
 
 	executable, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("读取程序路径失败: %w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyAdminReadExecutableFailed), err)
 	}
 
 	workingDir := filepath.Dir(executable)
@@ -55,9 +57,9 @@ func EnsureRunAsAdministrator(args []string) error {
 	)
 	if result <= 32 {
 		if callErr != windows.ERROR_SUCCESS && callErr != nil {
-			return fmt.Errorf("申请管理员权限失败: %w", callErr)
+			return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyAdminRequestFailed), callErr)
 		}
-		return fmt.Errorf("申请管理员权限失败，系统返回代码: %d", result)
+		return fmt.Errorf("%s%d", i18n.Tf(i18n.KeyAdminRequestFailedWithCode), result)
 	}
 
 	os.Exit(0)

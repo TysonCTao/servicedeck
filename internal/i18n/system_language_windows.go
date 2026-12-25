@@ -1,6 +1,6 @@
 //go:build windows
 
-package platform
+package i18n
 
 import (
 	"strings"
@@ -17,9 +17,9 @@ var (
 	procGetUserDefaultLocaleName = localeKernel32DLL.NewProc("GetUserDefaultLocaleName")
 )
 
-// SystemLanguage returns the user's default Windows locale name, such as
+// systemLanguage returns the user's default Windows locale name, such as
 // "zh-CN" or "en-GB". It reports "en-US" when Windows does not return one.
-func SystemLanguage() string {
+func systemLanguage() string {
 	buffer := make([]uint16, localeNameMaxLength)
 	written, _, _ := procGetUserDefaultLocaleName.Call(
 		uintptr(unsafe.Pointer(&buffer[0])),

@@ -43,6 +43,7 @@ const (
 	KeyUpdateDownloadRequestFailed Key = "errors.update.downloadRequestFailed"
 	KeyUpdateDownloadFailed        Key = "errors.update.downloadFailed"
 	KeyUpdateDownloadHTTPStatus    Key = "errors.update.downloadHTTPStatus"
+	KeyUpdateDownloadFailedHint    Key = "errors.update.downloadFailedHint"
 	KeyUpdateWriteProgramDirFailed Key = "errors.update.writeProgramDirFailed"
 	KeyUpdateSaveFileFailed        Key = "errors.update.saveFileFailed"
 	KeyUpdateSizeCheckFailed       Key = "errors.update.sizeCheckFailed"
@@ -140,4 +141,30 @@ const (
 
 	// Windows service errors.
 	KeyWindowsServicePortReadFailed Key = "errors.windowsService.portReadFailed"
+
+	// Elevation errors.
+	KeyAdminReadExecutableFailed  Key = "errors.admin.readExecutableFailed"
+	KeyAdminRequestFailed         Key = "errors.admin.requestFailed"
+	KeyAdminRequestFailedWithCode Key = "errors.admin.requestFailedWithCode"
+
+	// Credential encryption errors.
+	KeySecretEncryptFailed              Key = "errors.secret.encryptFailed"
+	KeySecretEncryptFailedNoDetail      Key = "errors.secret.encryptFailedNoDetail"
+	KeySecretFormatInvalid              Key = "errors.secret.formatInvalid"
+	KeySecretDecryptFailed              Key = "errors.secret.decryptFailed"
+	KeySecretDecryptFailedNoDetail      Key = "errors.secret.decryptFailedNoDetail"
+	KeySecretEncryptPlatformUnsupported Key = "errors.secret.encryptPlatformUnsupported"
+	KeySecretDecryptPlatformUnsupported Key = "errors.secret.decryptPlatformUnsupported"
+
+	// Launch-at-startup errors.
+	KeyStartupOpenRegistryFailed   Key = "errors.startup.openRegistryFailed"
+	KeyStartupDisableFailed        Key = "errors.startup.disableFailed"
+	KeyStartupReadExecutableFailed Key = "errors.startup.readExecutableFailed"
+	KeyStartupSaveFailed           Key = "errors.startup.saveFailed"
+
+	// Update replacement errors.
+	KeyUpdateCreateScriptFailed  Key = "errors.update.createScriptFailed"
+	KeyUpdateWriteScriptFailed   Key = "errors.update.writeScriptFailed"
+	KeyUpdateStartHelperFailed   Key = "errors.update.startHelperFailed"
+	KeyUpdatePlatformUnsupported Key = "errors.update.platformUnsupported"
 )

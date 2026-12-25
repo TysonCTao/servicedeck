@@ -109,6 +109,10 @@ var catalog = map[Key]map[Lang]string{
 		LangZhCN: "下载更新失败：GitHub 返回 HTTP %d",
 		LangEnUS: "Update download failed: GitHub returned HTTP %d",
 	},
+	KeyUpdateDownloadFailedHint: {
+		LangZhCN: "下载更新失败：%v\n也可以手动下载：%s",
+		LangEnUS: "Update download failed: %v\nYou can also download it manually: %s",
+	},
 	KeyUpdateWriteProgramDirFailed: {
 		LangZhCN: "无法写入程序目录：",
 		LangEnUS: "Could not write to the program directory: ",
@@ -460,5 +464,89 @@ var catalog = map[Key]map[Lang]string{
 	KeyWindowsServicePortReadFailed: {
 		LangZhCN: "读取 Windows 服务实际监听端口失败",
 		LangEnUS: "Could not read the listening ports of Windows services",
+	},
+
+	// Platform helper errors. Messages that wrap an underlying error end with
+	// their connector, so the caller keeps errors.Is/As support by rendering
+	// them through fmt.Errorf("%s%w", i18n.Tf(...), err).
+	//
+	// Elevation errors.
+	KeyAdminReadExecutableFailed: {
+		LangZhCN: "读取程序路径失败: ",
+		LangEnUS: "Could not read the program path: ",
+	},
+	KeyAdminRequestFailed: {
+		LangZhCN: "申请管理员权限失败: ",
+		LangEnUS: "Could not request administrator privileges: ",
+	},
+	KeyAdminRequestFailedWithCode: {
+		LangZhCN: "申请管理员权限失败，系统返回代码: ",
+		LangEnUS: "Could not request administrator privileges, the system returned code ",
+	},
+
+	// Credential encryption errors.
+	KeySecretEncryptFailed: {
+		LangZhCN: "加密凭据失败: ",
+		LangEnUS: "Could not encrypt the credential: ",
+	},
+	KeySecretEncryptFailedNoDetail: {
+		LangZhCN: "加密凭据失败",
+		LangEnUS: "Could not encrypt the credential",
+	},
+	KeySecretFormatInvalid: {
+		LangZhCN: "凭据格式无效: ",
+		LangEnUS: "The credential format is invalid: ",
+	},
+	KeySecretDecryptFailed: {
+		LangZhCN: "解密凭据失败: ",
+		LangEnUS: "Could not decrypt the credential: ",
+	},
+	KeySecretDecryptFailedNoDetail: {
+		LangZhCN: "解密凭据失败",
+		LangEnUS: "Could not decrypt the credential",
+	},
+	KeySecretEncryptPlatformUnsupported: {
+		LangZhCN: "服务器凭据加密仅在 Windows 上可用",
+		LangEnUS: "Server credential encryption is only available on Windows",
+	},
+	KeySecretDecryptPlatformUnsupported: {
+		LangZhCN: "服务器凭据解密仅在 Windows 上可用",
+		LangEnUS: "Server credential decryption is only available on Windows",
+	},
+
+	// Launch-at-startup errors.
+	KeyStartupOpenRegistryFailed: {
+		LangZhCN: "打开开机自启注册表失败: ",
+		LangEnUS: "Could not open the launch-at-startup registry key: ",
+	},
+	KeyStartupDisableFailed: {
+		LangZhCN: "关闭开机自启失败: ",
+		LangEnUS: "Could not disable launch at startup: ",
+	},
+	KeyStartupReadExecutableFailed: {
+		LangZhCN: "读取程序路径失败: ",
+		LangEnUS: "Could not read the program path: ",
+	},
+	KeyStartupSaveFailed: {
+		LangZhCN: "保存开机自启失败: ",
+		LangEnUS: "Could not save the launch-at-startup setting: ",
+	},
+
+	// Update replacement errors.
+	KeyUpdateCreateScriptFailed: {
+		LangZhCN: "无法创建更新脚本：",
+		LangEnUS: "Could not create the update script: ",
+	},
+	KeyUpdateWriteScriptFailed: {
+		LangZhCN: "无法写入更新脚本：",
+		LangEnUS: "Could not write the update script: ",
+	},
+	KeyUpdateStartHelperFailed: {
+		LangZhCN: "无法启动更新程序：",
+		LangEnUS: "Could not start the updater: ",
+	},
+	KeyUpdatePlatformUnsupported: {
+		LangZhCN: "当前平台不支持自动更新",
+		LangEnUS: "Automatic updates are not supported on this platform",
 	},
 }

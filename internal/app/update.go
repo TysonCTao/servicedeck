@@ -1,6 +1,7 @@
 package app
 
 import (
+	"context"
 	"crypto/sha256"
 	"encoding/hex"
 	"encoding/json"
@@ -24,10 +25,19 @@ import (
 const (
 	updateLatestReleaseURL = "https://api.github.com/repos/TysonCTao/servicedeck/releases/latest"
 	updateCheckTimeout     = 10 * time.Second
-	updateDownloadTimeout  = 5 * time.Minute
+	updateDownloadTimeout  = 15 * time.Minute
 	updateCheckDelay       = 5 * time.Second
 	updateCheckInterval    = 24 * time.Hour
 	updateNotificationID   = "servicedeck-update-available"
+
+	// Retry policy. The release lookup gets a single quick repeat so a flaky
+	// proxy does not make the window wait, while the asset download is larger
+	// and slower and gets three attempts with an exponential backoff of 1s and
+	// then 2s before the failure is reported.
+	updateCheckAttempts      = 2
+	updateCheckRetryDelay    = 500 * time.Millisecond
+	updateDownloadAttempts   = 3
+	updateDownloadRetryDelay = time.Second
 )
 
 type githubRelease struct {
@@ -165,7 +175,13 @@ func (a *App) DownloadAndInstallUpdate() error {
 	}
 	executableDir := filepath.Dir(executablePath)
 
-	downloadedFile, err := downloadUpdateAsset(asset, executableDir)
+	// Offer the release page as a manual fallback when the app cannot reach the
+	// asset itself, which is common behind a proxy that only allows browsers.
+	manualURL := strings.TrimSpace(release.HtmlURL)
+	if manualURL == "" {
+		manualURL = asset.BrowserDownloadURL
+	}
+	downloadedFile, err := downloadUpdateAsset(asset, executableDir, manualURL)
 	if err != nil {
 		return err
 	}
@@ -229,7 +245,7 @@ func selectUpdateAsset(assets []githubReleaseAsset) (githubReleaseAsset, error) 
 	return githubReleaseAsset{}, errors.New(i18n.Tf(i18n.KeyUpdateAssetMissing))
 }
 
-func downloadUpdateAsset(asset githubReleaseAsset, directory string) (string, error) {
+func downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL string) (string, error) {
 	if !strings.HasPrefix(strings.ToLower(asset.BrowserDownloadURL), "https://") {
 		return "", errors.New(i18n.Tf(i18n.KeyUpdateDownloadURLInvalid))
 	}
@@ -238,13 +254,21 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory string) (string, er
 		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadRequestFailed), err)
 	}
 	request.Header.Set("User-Agent", "ServiceDeck/"+domain.AppVersion)
-	client := &http.Client{Timeout: updateDownloadTimeout}
-	response, err := client.Do(request)
+
+	// The deadline covers the welcomed retries as a whole instead of one
+	// attempt, so a proxy that keeps timing out cannot extend the wait three
+	// times over.
+	ctx, cancel := context.WithTimeout(context.Background(), updateDownloadTimeout)
+	defer cancel()
+	response, err := doWithRetry(ctx, outboundHTTPClient(), request, updateDownloadAttempts, updateDownloadRetryDelay)
 	if err != nil {
-		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadFailed), err)
+		return "", updateDownloadError(err, manualURL)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
+		// The hint is only appended to transport errors: KeyUpdateDownloadHTTPStatus
+		// already opens with "update download failed", and stacking the two
+		// would read as a stutter.
 		return "", errors.New(i18n.Tf(i18n.KeyUpdateDownloadHTTPStatus, response.StatusCode))
 	}
 
@@ -261,7 +285,7 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory string) (string, er
 	written, err := io.Copy(io.MultiWriter(file, hasher), response.Body)
 	if err != nil {
 		cleanup()
-		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadFailed), err)
+		return "", updateDownloadError(err, manualURL)
 	}
 	if err := file.Close(); err != nil {
 		cleanup()
@@ -288,6 +312,17 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory string) (string, er
 		return "", err
 	}
 	return path, nil
+}
+
+// updateDownloadError reports a failed download together with the address the
+// user can open in a browser to install the update by hand.
+func updateDownloadError(cause error, manualURL string) error {
+	manualURL = strings.TrimSpace(manualURL)
+	if manualURL == "" {
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadFailed), cause)
+	}
+	// errors.New, not fmt.Errorf: the rendered text is not a format string.
+	return errors.New(i18n.Tf(i18n.KeyUpdateDownloadFailedHint, cause, manualURL))
 }
 
 func normalizeSHA256Digest(value string) string {
@@ -323,8 +358,11 @@ func fetchLatestRelease() (githubRelease, error) {
 	request.Header.Set("Accept", "application/vnd.github+json")
 	request.Header.Set("User-Agent", "ServiceDeck/"+domain.AppVersion)
 
-	client := &http.Client{Timeout: updateCheckTimeout}
-	response, err := client.Do(request)
+	// The timeout bounds the whole check, retry included, so the UI never waits
+	// much longer than it did before retries existed.
+	ctx, cancel := context.WithTimeout(context.Background(), updateCheckTimeout)
+	defer cancel()
+	response, err := doWithRetry(ctx, outboundHTTPClient(), request, updateCheckAttempts, updateCheckRetryDelay)
 	if err != nil {
 		return githubRelease{}, fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateGitHubUnreachable), err)
 	}
