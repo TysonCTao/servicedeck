@@ -1,4 +1,5 @@
 import appIconSource from "../assets/images/app-icon.png";
+import { t } from "../i18n";
 
 // Keep in sync with defaultThemeIconAccent in internal/app/theme_icon.go. The
 // app icon artwork is colored for the default moss accent; tinting maps its
@@ -93,7 +94,7 @@ function loadSourceImage() {
     sourceImagePromise = new Promise((resolve, reject) => {
       const image = new Image();
       image.onload = () => resolve(image);
-      image.onerror = () => reject(new Error("无法加载应用图标"));
+      image.onerror = () => reject(new Error(t("theme.iconLoadFailed")));
       image.src = appIconSource;
     });
   }
@@ -108,7 +109,7 @@ async function renderTintedIcon(accentHex) {
   canvas.width = width;
   canvas.height = height;
   const context = canvas.getContext("2d", { willReadFrequently: true });
-  if (!context) throw new Error("无法创建图标画布");
+  if (!context) throw new Error(t("theme.iconCanvasFailed"));
   context.drawImage(image, 0, 0, width, height);
 
   const imageData = context.getImageData(0, 0, width, height);

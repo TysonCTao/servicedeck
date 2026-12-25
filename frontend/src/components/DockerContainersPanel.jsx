@@ -1,5 +1,6 @@
 import Icon from "./Icon";
 import { statusTone } from "../utils/status";
+import { t } from "../i18n";
 
 export default function DockerContainersPanel({ viewer, onAdd, onRetry }) {
   return (
@@ -10,12 +11,12 @@ export default function DockerContainersPanel({ viewer, onAdd, onRetry }) {
           {onRetry ? (
             <button type="button" className="ghost-button small-button" onClick={onRetry} disabled={viewer.loading}>
               <Icon type="refresh" className="button-icon" />
-              <span>重新检测</span>
+              <span>{t("scan.docker.retry")}</span>
             </button>
           ) : null}
         </div>
       ) : null}
-      {!viewer.error && viewer.loading ? <div className="empty-state">正在读取 Docker 容器...</div> : null}
+      {!viewer.error && viewer.loading ? <div className="empty-state">{t("scan.docker.loading")}</div> : null}
       {!viewer.error && !viewer.loading ? (
         viewer.items.length ? (
           <div className="docker-panel-list">
@@ -24,7 +25,7 @@ export default function DockerContainersPanel({ viewer, onAdd, onRetry }) {
                 <div className="docker-panel-head">
                   <strong>{item.programName || item.name}</strong>
                   <div className="docker-panel-actions">
-                    <span className={`status-pill ${statusTone(item.state === "running" ? "running" : "stopped")}`}><span className="status-dot" />{item.state === "running" ? "运行中" : "未运行"}</span>
+                    <span className={`status-pill ${statusTone(item.state === "running" ? "running" : "stopped")}`}><span className="status-dot" />{item.state === "running" ? t("status.running") : t("scan.docker.notRunning")}</span>
                     {onAdd ? (
                       <button
                         type="button"
@@ -33,21 +34,21 @@ export default function DockerContainersPanel({ viewer, onAdd, onRetry }) {
                         disabled={item.added || viewer.adding === item.name}
                       >
                         <Icon type="plus" className="button-icon" />
-                        <span>{item.added ? "已添加" : viewer.adding === item.name ? "添加中..." : "一键新增"}</span>
+                        <span>{item.added ? t("vm.scan.added") : viewer.adding === item.name ? t("vm.services.scan.adding") : t("scan.addOne")}</span>
                       </button>
                     ) : null}
                   </div>
                 </div>
                 <div className="docker-panel-meta">
-                  <span>容器名：{item.name}</span>
-                  <span>镜像：{item.image || "-"}</span>
-                  <span>类型：{item.type || "-"}</span>
-                  <span>端口：{item.ports?.length ? item.ports.join(", ") : "未暴露"}</span>
+                  <span>{t("scan.docker.name", { name: item.name })}</span>
+                  <span>{t("scan.docker.image", { image: item.image || "-" })}</span>
+                  <span>{t("scan.type", { type: item.type || "-" })}</span>
+                  <span>{t("scan.docker.ports", { ports: item.ports?.length ? item.ports.join(", ") : t("scan.docker.notExposed") })}</span>
                 </div>
               </article>
             ))}
           </div>
-        ) : <div className="empty-state">当前未检测到 Docker 容器</div>
+        ) : <div className="empty-state">{t("scan.docker.empty")}</div>
       ) : null}
     </div>
   );

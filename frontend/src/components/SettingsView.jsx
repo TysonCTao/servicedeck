@@ -5,8 +5,10 @@ import AboutView from "./AboutView";
 import ThemeSettingsPanel from "./ThemeSettingsPanel";
 import FormField from "./common/FormField";
 import InputWithAction from "./common/InputWithAction";
+import Select from "./common/Select";
 import { isDockerCommandLocked, syncInstallDir } from "../utils/forms";
 import { groupServiceTemplates } from "../utils/constants";
+import { t } from "../i18n";
 
 export default function SettingsView({
   activeSection,
@@ -26,6 +28,7 @@ export default function SettingsView({
   onPickInstallDir,
   onBasicSettingsChange,
   onBasicSettingsSubmit,
+  onLanguageChange,
   onThemeChange,
   onThemeSubmit,
   onThemeReset,
@@ -45,8 +48,8 @@ export default function SettingsView({
     <div className="settings-layout">
       <div className="settings-header">
         <div>
-          <h1>设置中心</h1>
-          {settingsUpdated ? <p className="toolbar-subtitle">最近更新于 {settingsUpdated}</p> : null}
+          <h1>{t("settings.title")}</h1>
+          {settingsUpdated ? <p className="toolbar-subtitle">{t("settings.updatedAt", { time: settingsUpdated })}</p> : null}
         </div>
       </div>
 
@@ -55,29 +58,29 @@ export default function SettingsView({
           <button type="button" className={`settings-menu-item ${activeSection === "basic" ? "active" : ""}`} onClick={() => onSelectSection("basic")}>
             <span className="settings-section-icon"><Icon type="gear" className="settings-section-icon-img" /></span>
             <span className="settings-menu-copy">
-              <strong>基础参数设置</strong>
-              <small>管理启动、监控与界面偏好</small>
+              <strong>{t("settings.menu.basic")}</strong>
+              <small>{t("settings.menu.basicHint")}</small>
             </span>
           </button>
           <button type="button" className={`settings-menu-item ${activeSection === "defaults" ? "active" : ""}`} onClick={() => onSelectSection("defaults")}>
             <span className="settings-section-icon"><Icon type="program" className="settings-section-icon-img" mono /></span>
             <span className="settings-menu-copy">
-              <strong>服务默认设置</strong>
-              <small>维护未来新增服务的默认值</small>
+              <strong>{t("settings.menu.defaults")}</strong>
+              <small>{t("settings.menu.defaultsHint")}</small>
             </span>
           </button>
           <button type="button" className={`settings-menu-item ${activeSection === "theme" ? "active" : ""}`} onClick={() => onSelectSection("theme")}>
             <span className="settings-section-icon"><Icon type="palette" className="settings-section-icon-img" /></span>
             <span className="settings-menu-copy">
-              <strong>主题配色</strong>
-              <small>自定义配色、图标与玻璃质感</small>
+              <strong>{t("settings.menu.theme")}</strong>
+              <small>{t("settings.menu.themeHint")}</small>
             </span>
           </button>
           <button type="button" className={`settings-menu-item ${activeSection === "about" ? "active" : ""}`} onClick={() => onSelectSection("about")}>
             <span className="settings-section-icon"><Icon type="info" className="settings-section-icon-img" /></span>
             <span className="settings-menu-copy">
-              <strong>关于</strong>
-              <small>应用概览与统计</small>
+              <strong>{t("settings.menu.about")}</strong>
+              <small>{t("settings.menu.aboutHint")}</small>
             </span>
           </button>
         </aside>
@@ -86,9 +89,9 @@ export default function SettingsView({
           <section className="panel settings-card">
             <form className="form-body settings-form" onSubmit={onBasicSettingsSubmit}>
               <section className="form-section">
-                <h3>启动与界面</h3>
-                <FormField label="开机自启动" settingsAligned>
-                  <label className="settings-switch" aria-label="开机自启动">
+                <h3>{t("settings.basic.section.startup")}</h3>
+                <FormField label={t("settings.basic.launchAtStartup")} settingsAligned>
+                  <label className="settings-switch" aria-label={t("settings.basic.launchAtStartup")}>
                     <input
                       type="checkbox"
                       checked={Boolean(basicSettingsForm.launchAtStartup)}
@@ -97,8 +100,8 @@ export default function SettingsView({
                     <span className="settings-switch-slider" aria-hidden="true" />
                   </label>
                 </FormField>
-                <FormField label="启动后显示悬浮窗" settingsAligned>
-                  <label className="settings-switch" aria-label="启动后显示悬浮窗">
+                <FormField label={t("settings.basic.launchCompact")} settingsAligned>
+                  <label className="settings-switch" aria-label={t("settings.basic.launchCompact")}>
                     <input
                       type="checkbox"
                       checked={Boolean(basicSettingsForm.launchCompactOnStartup)}
@@ -107,11 +110,22 @@ export default function SettingsView({
                     <span className="settings-switch-slider" aria-hidden="true" />
                   </label>
                 </FormField>
+                <FormField label={t("settings.basic.language")} settingsAligned>
+                  <Select
+                    value={basicSettingsForm.language ?? "system"}
+                    aria-label={t("settings.basic.language")}
+                    onChange={(event) => onLanguageChange(event.target.value)}
+                  >
+                    <option value="system">{t("settings.language.system")}</option>
+                    <option value="zh-CN">{t("settings.language.zhCN")}</option>
+                    <option value="en-US">{t("settings.language.enUS")}</option>
+                  </Select>
+                </FormField>
               </section>
 
               <section className="form-section">
-                <h3>服务检测</h3>
-                <FormField label="服务的检测自动轮询间隔" settingsAligned>
+                <h3>{t("settings.basic.section.detection")}</h3>
+                <FormField label={t("settings.basic.polling")} settingsAligned>
                   <div className="settings-inline-field">
                     <input
                       type="number"
@@ -121,24 +135,24 @@ export default function SettingsView({
                       value={basicSettingsForm.statusRefreshDelaySeconds}
                       onChange={(event) => onBasicSettingsChange({ statusRefreshDelaySeconds: event.target.value })}
                     />
-                    <span className="settings-inline-suffix">秒</span>
+                    <span className="settings-inline-suffix">{t("settings.basic.seconds")}</span>
                   </div>
                 </FormField>
-                <p className="template-hint">每隔该时间自动检测本机服务状态；填 0 表示关闭。</p>
+                <p className="template-hint">{t("settings.basic.pollingHint")}</p>
               </section>
 
               <section className="form-section">
-                <h3>存储与诊断</h3>
-                <FormField label="数据保存路径" settingsAligned>
+                <h3>{t("settings.basic.section.storage")}</h3>
+                <FormField label={t("settings.basic.dataFile")} settingsAligned>
                   <input type="text" value={dataFile} readOnly />
                 </FormField>
-                <FormField label="前端访问地址" settingsAligned>
+                <FormField label={t("settings.basic.frontendUrl")} settingsAligned>
                   <input type="text" value={frontendServerUrl} readOnly />
                 </FormField>
               </section>
 
               <div className="form-actions form-actions-end">
-                <button type="submit" className="primary-button">保存基础参数</button>
+                <button type="submit" className="primary-button">{t("settings.basic.save")}</button>
               </div>
             </form>
           </section>
@@ -154,7 +168,7 @@ export default function SettingsView({
                         <span className={`service-icon compact ${item.icon}`}><Icon type={item.icon} className="service-icon-svg" /></span>
                         <span className="settings-menu-copy">
                           <strong>{item.label}</strong>
-                          {item.enabled ? null : <small>即将支持</small>}
+                          {item.enabled ? null : <small>{t("settings.defaults.soon")}</small>}
                         </span>
                       </button>
                     ))}
@@ -167,7 +181,7 @@ export default function SettingsView({
                   className="settings-menu-more"
                   onClick={() => setShowUnavailableTemplates((current) => !current)}
                 >
-                  {showUnavailableTemplates ? "收起即将支持的模板" : `显示更多模板（${disabledDefaults.length}）`}
+                  {showUnavailableTemplates ? t("settings.defaults.hideSoon") : t("settings.defaults.showMore", { count: disabledDefaults.length })}
                 </button>
               ) : null}
             </aside>
@@ -175,26 +189,26 @@ export default function SettingsView({
             <section className="panel settings-card">
               <form className="form-body settings-form" onSubmit={onSubmit}>
                 <section className="form-section">
-                  <FormField label="显示名称"><input type="text" value={form.label} onChange={(event) => onChange((state) => ({ ...state, label: event.target.value }))} /></FormField>
-                  <FormField label="图标">
+                  <FormField label={t("settings.defaults.name")}><input type="text" value={form.label} onChange={(event) => onChange((state) => ({ ...state, label: event.target.value }))} /></FormField>
+                  <FormField label={t("settings.defaults.icon")}>
                     <div className="icon-picker-row">
                       <SelectedIcon type={form.icon} />
-                      <span className="template-hint">图标由服务类型决定，无需单独选择</span>
+                      <span className="template-hint">{t("settings.defaults.iconHint")}</span>
                     </div>
                   </FormField>
-                  <FormField label="默认端口"><input type="text" value={form.portsText} onChange={(event) => onChange((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? "默认无，可按需填写" : "例如：80, 443"} /></FormField>
-                  <FormField label="默认版本"><input type="text" value={form.version || ""} onChange={(event) => onChange((state) => ({ ...state, version: event.target.value }))} placeholder="可选：新服务默认填入的版本号" /></FormField>
+                  <FormField label={t("settings.defaults.ports")}><input type="text" value={form.portsText} onChange={(event) => onChange((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? t("settings.defaults.portsPlaceholderDocker") : t("settings.defaults.portsPlaceholder")} /></FormField>
+                  <FormField label={t("settings.defaults.version")}><input type="text" value={form.version || ""} onChange={(event) => onChange((state) => ({ ...state, version: event.target.value }))} placeholder={t("settings.defaults.versionPlaceholder")} /></FormField>
                 </section>
                 <section className="form-section">
-                  <h3>命令模板</h3>
-                  <FormField label="安装目录"><InputWithAction><input type="text" value={form.path} onChange={(event) => onChange((state) => ({ ...state, ...syncInstallDir(event.target.value) }))} /><button type="button" className="ghost-button input-action-button" onClick={() => onPickInstallDir(form, onChange)}>选择</button></InputWithAction></FormField>
-                  <FormField label="启动命令"><input type="text" value={form.startCommand} onChange={(event) => onChange((state) => ({ ...state, startCommand: event.target.value }))} disabled={dockerLocked || serviceLocked} /></FormField>
-                  <FormField label="状态命令"><input type="text" value={form.statusCommand} onChange={(event) => onChange((state) => ({ ...state, statusCommand: event.target.value }))} disabled={dockerLocked || serviceLocked} /></FormField>
-                  <FormField label="停止命令"><textarea rows="5" value={form.stopCommand} onChange={(event) => onChange((state) => ({ ...state, stopCommand: event.target.value }))} disabled={dockerLocked || serviceLocked} /></FormField>
-                  {dockerLocked ? <p className="template-hint">Windows 下 Docker 命令模板固定为系统默认指令，不能修改</p> : null}
-                  {serviceLocked ? <p className="template-hint">默认模板开启“注册服务”后，新增与编辑会优先按服务名称完成状态检测和启停</p> : null}
-                  <FormField label="注册服务" settingsAligned>
-                    <label className="settings-switch" aria-label="默认已注册为服务">
+                  <h3>{t("settings.defaults.section.commands")}</h3>
+                  <FormField label={t("settings.defaults.installDir")}><InputWithAction><input type="text" value={form.path} onChange={(event) => onChange((state) => ({ ...state, ...syncInstallDir(event.target.value) }))} /><button type="button" className="ghost-button input-action-button" onClick={() => onPickInstallDir(form, onChange)}>{t("settings.defaults.choose")}</button></InputWithAction></FormField>
+                  <FormField label={t("settings.defaults.startCommand")}><input type="text" value={form.startCommand} onChange={(event) => onChange((state) => ({ ...state, startCommand: event.target.value }))} disabled={dockerLocked || serviceLocked} /></FormField>
+                  <FormField label={t("settings.defaults.statusCommand")}><input type="text" value={form.statusCommand} onChange={(event) => onChange((state) => ({ ...state, statusCommand: event.target.value }))} disabled={dockerLocked || serviceLocked} /></FormField>
+                  <FormField label={t("settings.defaults.stopCommand")}><textarea rows="5" value={form.stopCommand} onChange={(event) => onChange((state) => ({ ...state, stopCommand: event.target.value }))} disabled={dockerLocked || serviceLocked} /></FormField>
+                  {dockerLocked ? <p className="template-hint">{t("settings.defaults.dockerLocked")}</p> : null}
+                  {serviceLocked ? <p className="template-hint">{t("settings.defaults.serviceLocked")}</p> : null}
+                  <FormField label={t("settings.defaults.registerService")} settingsAligned>
+                    <label className="settings-switch" aria-label={t("settings.defaults.registerAria")}>
                       <input
                         type="checkbox"
                         checked={Boolean(form.isService)}
@@ -204,17 +218,17 @@ export default function SettingsView({
                     </label>
                   </FormField>
                   {form.isService ? (
-                    <FormField label="服务名称"><input type="text" value={form.serviceName} onChange={(event) => onChange((state) => ({ ...state, serviceName: event.target.value }))} placeholder="例如：nginx" /></FormField>
+                    <FormField label={t("settings.defaults.serviceName")}><input type="text" value={form.serviceName} onChange={(event) => onChange((state) => ({ ...state, serviceName: event.target.value }))} placeholder={t("settings.defaults.serviceNamePlaceholder")} /></FormField>
                   ) : null}
                 </section>
                 <section className="form-section">
-                  <h3>补充信息</h3>
-                  <FormField label="启动参数"><input type="text" value={form.args} onChange={(event) => onChange((state) => ({ ...state, args: event.target.value }))} /></FormField>
-                  <FormField label="日志文件"><input type="text" value={form.logPath} onChange={(event) => onChange((state) => ({ ...state, logPath: event.target.value }))} /></FormField>
-                  <FormField label="备注"><textarea rows="3" value={form.notes} onChange={(event) => onChange((state) => ({ ...state, notes: event.target.value }))} /></FormField>
+                  <h3>{t("settings.defaults.section.extra")}</h3>
+                  <FormField label={t("settings.defaults.args")}><input type="text" value={form.args} onChange={(event) => onChange((state) => ({ ...state, args: event.target.value }))} /></FormField>
+                  <FormField label={t("settings.defaults.logFile")}><input type="text" value={form.logPath} onChange={(event) => onChange((state) => ({ ...state, logPath: event.target.value }))} /></FormField>
+                  <FormField label={t("settings.defaults.notes")}><textarea rows="3" value={form.notes} onChange={(event) => onChange((state) => ({ ...state, notes: event.target.value }))} /></FormField>
                 </section>
                 <div className="form-actions form-actions-end">
-                  <button type="submit" className="primary-button">保存默认值</button>
+                  <button type="submit" className="primary-button">{t("settings.defaults.save")}</button>
                 </div>
               </form>
             </section>

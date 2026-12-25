@@ -1,4 +1,5 @@
 import { formatMetricPercent } from "../utils/format";
+import { t } from "../i18n";
 
 export default function ServiceOverview({ counts, metrics }) {
   const runningMetrics = Object.values(metrics || {}).filter((item) => item?.running);
@@ -14,38 +15,38 @@ export default function ServiceOverview({ counts, metrics }) {
   const cards = [
     {
       key: "running",
-      label: "运行中",
+      label: t("status.running"),
       value: `${counts.running} / ${counts.all}`,
       ratio: counts.running / total,
     },
     {
       key: "stopped",
-      label: "已停止",
+      label: t("status.stopped"),
       value: `${counts.stopped} / ${counts.all}`,
       ratio: counts.stopped / total,
     },
     {
       key: "unknown",
-      label: "待确认",
+      label: t("status.failedCheck"),
       value: `${counts.unknown} / ${counts.all}`,
       ratio: counts.unknown / total,
     },
     {
       key: "cpu",
-      label: "平均 CPU 占用",
+      label: t("services.overview.avgCpu"),
       value: averageCpu === null ? "—" : formatMetricPercent(averageCpu),
       ratio: averageCpu === null ? 0 : averageCpu / 100,
     },
     {
       key: "memory",
-      label: "服务内存占用",
+      label: t("services.overview.memory"),
       value: totalMemory === null ? "—" : formatMetricPercent(totalMemory),
       ratio: totalMemory === null ? 0 : totalMemory / 100,
     },
   ];
 
   return (
-    <section className="service-overview" aria-label="服务概览">
+    <section className="service-overview" aria-label={t("services.overview.aria")}>
       {cards.map((card) => (
         <div key={card.key} className={`overview-card overview-${card.key}`}>
           <div className="overview-card-top">

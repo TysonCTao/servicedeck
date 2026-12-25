@@ -1,5 +1,6 @@
 import { useEffect, useRef } from "react";
 import Icon from "../Icon";
+import { t } from "../../i18n";
 
 const modalStack = [];
 
@@ -100,7 +101,7 @@ export default function Modal({ title, onClose, children, wide = false, centered
             <div className="modal-header-actions no-drag">
               {headerActions}
               {showClose ? (
-                <button type="button" className="ghost-button small-button modal-close-button" onClick={onClose} aria-label="关闭" title="关闭">
+                <button type="button" className="ghost-button small-button modal-close-button" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
                   <Icon type="close" className="button-icon" />
                 </button>
               ) : null}

@@ -48,7 +48,7 @@ func (a *App) loadFromDisk() error {
 
 	a.managedServices = make(map[string]domain.ManagedService, len(stored.Items))
 	a.order = a.order[:0]
-	changed := false
+	changed := migrateStoredState(&stored)
 	for _, item := range stored.Items {
 		item.ID = strings.TrimSpace(item.ID)
 		if item.ID == "" {
@@ -63,7 +63,8 @@ func (a *App) loadFromDisk() error {
 		item.Source = strings.TrimSpace(item.Source)
 		item.SourceRef = strings.TrimSpace(item.SourceRef)
 		item.LogPath = strings.TrimSpace(item.LogPath)
-		if item.Source == "" && item.IsService && strings.HasPrefix(strings.TrimSpace(item.Notes), domain.WindowsServiceNotesPrefix) {
+		if item.Source == "" && item.IsService &&
+			(item.NotesKind == domain.NotesKindWindowsService || strings.HasPrefix(strings.TrimSpace(item.Notes), domain.WindowsServiceNotesPrefix)) {
 			item.Source = domain.SourceWindowsService
 			changed = true
 		}
@@ -133,6 +134,52 @@ func (a *App) loadFromDisk() error {
 		_ = a.saveLocked()
 	}
 	return nil
+}
+
+// migrateStoredState upgrades state written by older builds. Only fields that
+// older builds filled with display text are touched, and the caller writes the
+// file back when it reports a change.
+func migrateStoredState(stored *domain.AppState) bool {
+	if stored == nil {
+		return false
+	}
+	changed := stored.SchemaVersion < domain.StateSchemaVersion
+
+	for index := range stored.Logs {
+		entry := &stored.Logs[index]
+		if strings.TrimSpace(entry.ActionKey) != "" {
+			continue
+		}
+		key, name, ok := domain.LogActionKeyFromText(entry.Action)
+		if !ok {
+			continue
+		}
+		entry.ActionKey = string(key)
+		if name != "" {
+			entry.ActionArgs = map[string]string{"name": name}
+		}
+		changed = true
+	}
+
+	for index := range stored.Items {
+		item := &stored.Items[index]
+		if strings.TrimSpace(item.NotesKind) != "" {
+			continue
+		}
+		notes := strings.TrimSpace(item.Notes)
+		switch {
+		case strings.HasPrefix(notes, domain.OllamaModelsNotesPrefix):
+			item.NotesKind = domain.NotesKindOllamaModels
+		case strings.HasPrefix(notes, domain.WindowsServiceNotesPrefix):
+			item.NotesKind = domain.NotesKindWindowsService
+			item.NotesArgs = []string{item.Name}
+		default:
+			continue
+		}
+		changed = true
+	}
+
+	return changed
 }
 
 func (a *App) saveLocked() error {

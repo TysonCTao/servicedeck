@@ -148,7 +148,7 @@ func (r *Runner) detectNginxStatus(item domain.ManagedService, writeLog bool) (s
 	if statusErr != nil {
 		summary := buildNginxStatusSummary(strings.TrimSpace(item.StatusCommand), statusOutput, nil, nil)
 		if writeLog {
-			r.log(NewExecutionLog(item, "status-nginx", "nginx multi-check", strings.TrimSpace(item.WorkingDir), false, summary, statusErr.Error()))
+			r.log(NewExecutionLog(item, domain.LogActionNginxStatus, "", "nginx multi-check", strings.TrimSpace(item.WorkingDir), false, summary, statusErr.Error()))
 		}
 		return "stopped", statusErr
 	}
@@ -156,7 +156,7 @@ func (r *Runner) detectNginxStatus(item domain.ManagedService, writeLog bool) (s
 	if strings.TrimSpace(statusOutput) == "" {
 		summary := buildNginxStatusSummary(strings.TrimSpace(item.StatusCommand), statusOutput, nil, []string{"nginx process not found"})
 		if writeLog {
-			r.log(NewExecutionLog(item, "status-nginx", "nginx multi-check", strings.TrimSpace(item.WorkingDir), true, summary, ""))
+			r.log(NewExecutionLog(item, domain.LogActionNginxStatus, "", "nginx multi-check", strings.TrimSpace(item.WorkingDir), true, summary, ""))
 		}
 		return "stopped", nil
 	}
@@ -166,7 +166,7 @@ func (r *Runner) detectNginxStatus(item domain.ManagedService, writeLog bool) (s
 
 	if len(item.Ports) == 0 || len(listeningPorts) > 0 {
 		if writeLog {
-			r.log(NewExecutionLog(item, "status-nginx", "nginx multi-check", strings.TrimSpace(item.WorkingDir), true, summary, ""))
+			r.log(NewExecutionLog(item, domain.LogActionNginxStatus, "", "nginx multi-check", strings.TrimSpace(item.WorkingDir), true, summary, ""))
 		}
 		return "running", nil
 	}
@@ -185,7 +185,7 @@ func (r *Runner) detectNginxStatus(item domain.ManagedService, writeLog bool) (s
 	reasons = append(reasons, portDetails...)
 	err := errors.New(strings.Join(domain.UniqueNonEmpty(reasons), "\n"))
 	if writeLog {
-		r.log(NewExecutionLog(item, "status-nginx", "nginx multi-check", strings.TrimSpace(item.WorkingDir), false, summary, err.Error()))
+		r.log(NewExecutionLog(item, domain.LogActionNginxStatus, "", "nginx multi-check", strings.TrimSpace(item.WorkingDir), false, summary, err.Error()))
 	}
 	return "stopped", err
 }

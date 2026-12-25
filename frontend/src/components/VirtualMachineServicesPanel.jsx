@@ -1,10 +1,11 @@
-import { useMemo, useState } from "react";
+import { useState } from "react";
 import Icon from "./Icon";
 import Modal from "./common/Modal";
 import FormField from "./common/FormField";
 import Select from "./common/Select";
 import { SERVICE_TEMPLATES } from "../utils/constants";
 import { serviceStatusView } from "../utils/status";
+import { t } from "../i18n";
 import {
   deleteVirtualMachineService,
   saveVirtualMachineService,
@@ -48,7 +49,8 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
   const [deleteBusy, setDeleteBusy] = useState(false);
 
   const services = machine?.services || [];
-  const options = useMemo(serviceTypeOptions, []);
+  // Built per render so translated template labels follow the active language.
+  const options = serviceTypeOptions();
 
   function changeMachine(updated) {
     if (updated) onMachineChange?.(updated);
@@ -78,7 +80,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
   async function handleSaveService(event) {
     event.preventDefault();
     if (!form.name.trim()) {
-      setFormState((current) => ({ ...current, error: "请填写服务名称" }));
+      setFormState((current) => ({ ...current, error: t("vm.services.error.nameRequired") }));
       return;
     }
     setFormState((current) => ({ ...current, busy: true, error: "" }));
@@ -98,10 +100,10 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
       const updated = await saveVirtualMachineService(machine.id, input);
       changeMachine(updated);
       setFormState({ open: false, item: null, busy: false, error: "" });
-      onNotice?.(form.id ? "服务已更新" : "服务已添加");
+      onNotice?.(form.id ? t("vm.services.notice.updated") : t("vm.services.notice.added"));
       setError("");
     } catch (saveError) {
-      setFormState((current) => ({ ...current, busy: false, error: saveError?.message || "保存服务失败" }));
+      setFormState((current) => ({ ...current, busy: false, error: saveError?.message || t("vm.services.error.saveFailed") }));
     }
   }
 
@@ -112,7 +114,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
       const updated = await virtualMachineServiceAction(machine.id, item.id, action);
       changeMachine(updated);
     } catch (actionError) {
-      setError(actionError?.message || "远程服务操作失败");
+      setError(actionError?.message || t("vm.services.error.actionFailed"));
     } finally {
       setBusyId("");
     }
@@ -124,7 +126,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
       const items = await scanVirtualMachineServices(machine.id);
       setScanState({ open: true, loading: false, error: "", items: Array.isArray(items) ? items : [], adding: "" });
     } catch (scanError) {
-      setScanState({ open: true, loading: false, error: scanError?.message || "扫描远程服务失败", items: [], adding: "" });
+      setScanState({ open: true, loading: false, error: scanError?.message || t("vm.services.error.scanFailed"), items: [], adding: "" });
     }
   }
 
@@ -134,7 +136,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
       const items = await scanVirtualMachineServices(machine.id);
       setScanState((current) => ({ ...current, loading: false, error: "", items: Array.isArray(items) ? items : [] }));
     } catch (scanError) {
-      setScanState((current) => ({ ...current, loading: false, error: scanError?.message || "扫描远程服务失败" }));
+      setScanState((current) => ({ ...current, loading: false, error: scanError?.message || t("vm.services.error.scanFailed") }));
     }
   }
 
@@ -151,9 +153,9 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
           `${item.source || ""}|${item.sourceRef || ""}` === key ? { ...item, added: true } : item
         )),
       }));
-      onNotice?.(`已添加 ${candidate.name}`);
+      onNotice?.(t("vm.services.notice.addedNamed", { name: candidate.name }));
     } catch (addError) {
-      setScanState((current) => ({ ...current, adding: "", error: addError?.message || "添加服务失败" }));
+      setScanState((current) => ({ ...current, adding: "", error: addError?.message || t("vm.services.error.addFailed") }));
     }
   }
 
@@ -164,9 +166,9 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
       const updated = await deleteVirtualMachineService(machine.id, deleteItem.id);
       changeMachine(updated);
       setDeleteItem(null);
-      onNotice?.(`已删除 ${deleteItem.name}`);
+      onNotice?.(t("vm.services.notice.deleted", { name: deleteItem.name }));
     } catch (deleteError) {
-      setError(deleteError?.message || "删除服务失败");
+      setError(deleteError?.message || t("vm.services.error.deleteFailed"));
     } finally {
       setDeleteBusy(false);
     }
@@ -176,16 +178,16 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
     <div className="vm-panel">
       <div className="vm-panel-toolbar">
         <div>
-          <strong>服务</strong>
-          <span className="vm-panel-meta">{services.length} 个服务 · 通过 SSH / WinRM 管理，不读取远程日志文件</span>
+          <strong>{t("vm.tab.services")}</strong>
+          <span className="vm-panel-meta">{t("vm.services.meta", { count: services.length })}</span>
         </div>
         <div className="vm-panel-actions">
           <button
             type="button"
             className="toolbar-icon-button"
             onClick={openScan}
-            aria-label="扫描"
-            data-tooltip="扫描"
+            aria-label={t("vm.action.scan")}
+            data-tooltip={t("vm.action.scan")}
           >
             <Icon type="scan" className="button-icon" />
           </button>
@@ -193,8 +195,8 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
             type="button"
             className="toolbar-icon-button"
             onClick={openCreateForm}
-            aria-label="新增"
-            data-tooltip="新增"
+            aria-label={t("services.action.add")}
+            data-tooltip={t("services.action.add")}
           >
             <Icon type="plus" className="button-icon" />
           </button>
@@ -205,8 +207,8 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
 
       {services.length === 0 ? (
         <div className="vm-empty">
-          <strong>这台服务器还没有纳管服务</strong>
-          <p>先配置好连接信息，再点击右上角的扫描按钮扫描 systemd / Windows 服务 / Docker 容器，或点击 + 手动新增一个服务。</p>
+          <strong>{t("vm.services.empty.title")}</strong>
+          <p>{t("vm.services.empty.body")}</p>
         </div>
       ) : (
         <div className="vm-service-list">
@@ -215,7 +217,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
             const isUnknown = !view.confirmed;
             const canStop = item.status === "running" || item.status === "starting";
             const primaryAction = isUnknown ? "refresh" : canStop ? "stop" : "start";
-            const primaryLabel = isUnknown ? "检查状态" : canStop ? "停止" : "启动";
+            const primaryLabel = isUnknown ? t("vm.services.action.checkStatus") : canStop ? t("actions.stop") : t("actions.start");
             return (
               <article key={item.id} className="vm-service-card">
                 <div className="vm-service-main">
@@ -232,7 +234,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
                     </div>
                     <span className="vm-service-meta">
                       {(item.type || "generic").toUpperCase()}
-                      {item.ports?.length ? ` · 端口 ${item.ports.join(", ")}` : ""}
+                      {item.ports?.length ? t("vm.services.ports", { ports: item.ports.join(", ") }) : ""}
                       {item.source ? ` · ${item.source}` : ""}
                     </span>
                     {view.error ? <span className="vm-service-error" title={view.error}>{view.error}</span> : null}
@@ -245,13 +247,13 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
                     disabled={busyId === item.id}
                     onClick={() => { void runAction(item, primaryAction); }}
                   >
-                    {busyId === item.id ? "执行中..." : primaryLabel}
+                    {busyId === item.id ? t("vm.services.action.running") : primaryLabel}
                   </button>
                   <button type="button" className="mini-action" disabled={busyId === item.id} onClick={() => { void runAction(item, "refresh"); }}>
-                    刷新
+                    {t("common.refresh")}
                   </button>
-                  <button type="button" className="mini-action" onClick={() => openEditForm(item)}>编辑</button>
-                  <button type="button" className="mini-action" onClick={() => setDeleteItem(item)}>删除</button>
+                  <button type="button" className="mini-action" onClick={() => openEditForm(item)}>{t("vm.services.action.edit")}</button>
+                  <button type="button" className="mini-action" onClick={() => setDeleteItem(item)}>{t("vm.services.action.delete")}</button>
                 </div>
               </article>
             );
@@ -261,22 +263,22 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
 
       {scanState.open ? (
         <Modal
-          title={`扫描 ${machine.name} 的服务`}
+          title={t("vm.services.scan.title", { name: machine.name })}
           onClose={() => setScanState((current) => ({ ...current, open: false }))}
           wide
           centered
           headerActions={(
             <button type="button" className="ghost-button small-button" onClick={() => { void rescan(); }} disabled={scanState.loading}>
               <Icon type="refresh" className="button-icon" />
-              <span>重新扫描</span>
+              <span>{t("vm.scan.rescan")}</span>
             </button>
           )}
         >
           <div className="vm-scan-panel">
             {scanState.error ? <div className="vm-error" role="alert">{scanState.error}</div> : null}
-            {scanState.loading ? <div className="vm-empty"><strong>正在扫描...</strong><p>正在读取 systemd / Windows 服务和 Docker 容器。</p></div> : null}
+            {scanState.loading ? <div className="vm-empty"><strong>{t("vm.services.scan.scanning")}</strong><p>{t("vm.services.scan.scanningHint")}</p></div> : null}
             {!scanState.loading && scanState.items.length === 0 ? (
-              <div className="vm-empty"><strong>没有发现可纳管服务</strong><p>请确认账号权限、系统服务和 Docker 状态，或关闭后手动新增服务。</p></div>
+              <div className="vm-empty"><strong>{t("vm.services.scan.empty")}</strong><p>{t("vm.services.scan.emptyHint")}</p></div>
             ) : null}
             {!scanState.loading && scanState.items.length ? (
               <div className="vm-scan-list">
@@ -294,7 +296,7 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
                         disabled={item.added || scanState.adding === key}
                         onClick={() => { void addCandidate(item); }}
                       >
-                        {item.added ? "已添加" : scanState.adding === key ? "添加中..." : "添加"}
+                        {item.added ? t("vm.scan.added") : scanState.adding === key ? t("vm.services.scan.adding") : t("vm.scan.add")}
                       </button>
                     </div>
                   );
@@ -306,60 +308,60 @@ export default function VirtualMachineServicesPanel({ machine, onMachineChange, 
       ) : null}
 
       {formState.open ? (
-        <Modal title={formState.item ? `编辑服务 · ${formState.item.name}` : "新增服务器服务"} onClose={() => !formState.busy && setFormState((current) => ({ ...current, open: false }))} wide>
+        <Modal title={formState.item ? t("vm.services.form.editTitle", { name: formState.item.name }) : t("vm.services.form.createTitle")} onClose={() => !formState.busy && setFormState((current) => ({ ...current, open: false }))} wide>
           <form className="vm-form" onSubmit={handleSaveService} noValidate>
             <div className="vm-form-scroll">
               <section className="form-section">
-                <h3>基本信息</h3>
-                <FormField label={<>名称<span className="required-mark" aria-hidden="true">*</span></>}>
-                  <input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder="例如：Nginx / MySQL" aria-required="true" />
+                <h3>{t("vm.services.form.section.basic")}</h3>
+                <FormField label={<>{t("vm.services.form.name")}<span className="required-mark" aria-hidden="true">*</span></>}>
+                  <input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder={t("vm.services.form.namePlaceholder")} aria-required="true" />
                 </FormField>
-                <FormField label="服务类型">
+                <FormField label={t("vm.services.form.type")}>
                   <Select value={form.type} onChange={(event) => handleTypeChange(event.target.value)}>
                     {options.map((option) => <option key={option.value} value={option.value}>{option.label}</option>)}
                   </Select>
                 </FormField>
-                <FormField label="端口">
-                  <input type="text" value={form.portsText} onChange={(event) => setForm((state) => ({ ...state, portsText: event.target.value }))} placeholder="例如：80, 443（可留空）" />
+                <FormField label={t("vm.services.form.ports")}>
+                  <input type="text" value={form.portsText} onChange={(event) => setForm((state) => ({ ...state, portsText: event.target.value }))} placeholder={t("vm.services.form.portsPlaceholder")} />
                 </FormField>
               </section>
               <section className="form-section">
-                <h3>远程命令</h3>
-                <p className="vm-form-hint">这些命令会在虚机内通过已配置的 SSH / WinRM 执行。Linux 常驻服务通常需要 root 或免密 sudo。</p>
-                <FormField label="启动命令">
-                  <input type="text" value={form.startCommand} onChange={(event) => setForm((state) => ({ ...state, startCommand: event.target.value }))} placeholder="例如：systemctl start nginx" />
+                <h3>{t("vm.services.form.section.remote")}</h3>
+                <p className="vm-form-hint">{t("vm.services.form.remoteHint")}</p>
+                <FormField label={t("vm.services.form.startCommand")}>
+                  <input type="text" value={form.startCommand} onChange={(event) => setForm((state) => ({ ...state, startCommand: event.target.value }))} placeholder={t("vm.services.form.startPlaceholder")} />
                 </FormField>
-                <FormField label="状态检查命令">
-                  <input type="text" value={form.statusCommand} onChange={(event) => setForm((state) => ({ ...state, statusCommand: event.target.value }))} placeholder="输出 active / running / true 表示运行中" />
+                <FormField label={t("vm.services.form.statusCommand")}>
+                  <input type="text" value={form.statusCommand} onChange={(event) => setForm((state) => ({ ...state, statusCommand: event.target.value }))} placeholder={t("vm.services.form.statusPlaceholder")} />
                 </FormField>
-                <FormField label="停止命令">
-                  <input type="text" value={form.stopCommand} onChange={(event) => setForm((state) => ({ ...state, stopCommand: event.target.value }))} placeholder="例如：systemctl stop nginx" />
+                <FormField label={t("vm.services.form.stopCommand")}>
+                  <input type="text" value={form.stopCommand} onChange={(event) => setForm((state) => ({ ...state, stopCommand: event.target.value }))} placeholder={t("vm.services.form.stopPlaceholder")} />
                 </FormField>
-                <FormField label="工作目录">
-                  <input type="text" value={form.workingDir} onChange={(event) => setForm((state) => ({ ...state, workingDir: event.target.value }))} placeholder="可选：远程目录" />
+                <FormField label={t("vm.services.form.workingDir")}>
+                  <input type="text" value={form.workingDir} onChange={(event) => setForm((state) => ({ ...state, workingDir: event.target.value }))} placeholder={t("vm.services.form.workingDirPlaceholder")} />
                 </FormField>
-                <FormField label="备注">
-                  <textarea rows="2" value={form.notes} onChange={(event) => setForm((state) => ({ ...state, notes: event.target.value }))} placeholder="可选" />
+                <FormField label={t("vm.services.form.notes")}>
+                  <textarea rows="2" value={form.notes} onChange={(event) => setForm((state) => ({ ...state, notes: event.target.value }))} placeholder={t("vm.services.form.notesPlaceholder")} />
                 </FormField>
               </section>
             </div>
             {formState.error ? <div className="vm-error" role="alert">{formState.error}</div> : null}
             <div className="form-actions modal-form-actions">
-              <button type="button" className="ghost-button" onClick={() => setFormState((current) => ({ ...current, open: false }))} disabled={formState.busy}>取消</button>
-              <button type="submit" className="primary-button" disabled={formState.busy}>{formState.busy ? "保存中..." : "保存"}</button>
+              <button type="button" className="ghost-button" onClick={() => setFormState((current) => ({ ...current, open: false }))} disabled={formState.busy}>{t("common.cancel")}</button>
+              <button type="submit" className="primary-button" disabled={formState.busy}>{formState.busy ? t("vm.services.form.saving") : t("common.save")}</button>
             </div>
           </form>
         </Modal>
       ) : null}
 
       {deleteItem ? (
-        <Modal title="删除服务器服务" onClose={() => !deleteBusy && setDeleteItem(null)} showClose={false}>
+        <Modal title={t("vm.services.delete.title")} onClose={() => !deleteBusy && setDeleteItem(null)} showClose={false}>
           <div className="confirm-dialog-body">
-            <p>确定要从这台机器移除 <strong>{deleteItem.name}</strong> 吗？这只会删除 ServiceDeck 中的登记，不会卸载或停止虚机里的程序。</p>
+            <p>{t("vm.services.delete.confirmLead")} <strong>{deleteItem.name}</strong> {t("vm.services.delete.confirmTail")}</p>
           </div>
           <div className="form-actions modal-form-actions">
-            <button type="button" className="ghost-button" onClick={() => setDeleteItem(null)} disabled={deleteBusy}>取消</button>
-            <button type="button" className="danger-button" onClick={() => { void confirmDelete(); }} disabled={deleteBusy}>{deleteBusy ? "删除中..." : "确认删除"}</button>
+            <button type="button" className="ghost-button" onClick={() => setDeleteItem(null)} disabled={deleteBusy}>{t("common.cancel")}</button>
+            <button type="button" className="danger-button" onClick={() => { void confirmDelete(); }} disabled={deleteBusy}>{deleteBusy ? t("vm.deleting") : t("app.confirmDelete")}</button>
           </div>
         </Modal>
       ) : null}

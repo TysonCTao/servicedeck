@@ -182,7 +182,7 @@ func (a *App) GetVirtualMachineOverview(id string) (domain.VirtualMachineOvervie
 	guestOS := virtualMachineOverviewGuestOS(machine)
 
 	if guestOS == domain.VMGuestWindows {
-		output, runErr := a.runVMCommandWithLog(machine, "获取系统信息", "PowerShell · 采集系统信息（完整）", vmPowerShellCommand(machine, windowsOverviewScript), "", 25*time.Second)
+		output, runErr := a.runVMCommandWithLog(machine, domain.LogActionServerOverview, "", "PowerShell · 采集系统信息（完整）", vmPowerShellCommand(machine, windowsOverviewScript), "", 25*time.Second)
 		if runErr != nil {
 			overview.Error = runErr.Error()
 			return overview, runErr
@@ -212,7 +212,7 @@ func (a *App) GetVirtualMachineOverview(id string) (domain.VirtualMachineOvervie
 		return overview, nil
 	}
 
-	output, runErr := a.runVMCommandWithLog(machine, "获取系统信息", "Shell · 采集系统信息（完整）", linuxOverviewScript, "", 25*time.Second)
+	output, runErr := a.runVMCommandWithLog(machine, domain.LogActionServerOverview, "", "Shell · 采集系统信息（完整）", linuxOverviewScript, "", 25*time.Second)
 	if runErr != nil {
 		overview.Error = runErr.Error()
 		return overview, runErr
@@ -237,7 +237,7 @@ func (a *App) GetVirtualMachineLiveOverview(id string) (domain.VirtualMachineOve
 
 	guestOS := virtualMachineOverviewGuestOS(machine)
 	if guestOS == domain.VMGuestWindows {
-		output, runErr := a.runVMCommandWithLog(machine, "获取实时信息", "PowerShell · 采集实时信息", vmPowerShellCommand(machine, windowsLiveOverviewScript), "", 25*time.Second)
+		output, runErr := a.runVMCommandWithLog(machine, domain.LogActionServerLiveStats, "", "PowerShell · 采集实时信息", vmPowerShellCommand(machine, windowsLiveOverviewScript), "", 25*time.Second)
 		if runErr != nil {
 			overview.Error = runErr.Error()
 			return overview, runErr
@@ -258,7 +258,7 @@ func (a *App) GetVirtualMachineLiveOverview(id string) (domain.VirtualMachineOve
 		return overview, nil
 	}
 
-	output, runErr := a.runVMCommandWithLog(machine, "获取实时信息", "Shell · 采集实时信息", linuxLiveOverviewScript, "", 25*time.Second)
+	output, runErr := a.runVMCommandWithLog(machine, domain.LogActionServerLiveStats, "", "Shell · 采集实时信息", linuxLiveOverviewScript, "", 25*time.Second)
 	if runErr != nil {
 		overview.Error = runErr.Error()
 		return overview, runErr

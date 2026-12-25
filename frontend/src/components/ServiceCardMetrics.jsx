@@ -1,4 +1,5 @@
 import { useServiceMetricDisplay } from "../hooks/useServiceMetricDisplay";
+import { t } from "../i18n";
 
 export default function ServiceCardMetrics({ metrics }) {
   const display = useServiceMetricDisplay(metrics);
@@ -7,7 +8,7 @@ export default function ServiceCardMetrics({ metrics }) {
   return (
     <div className={classes}>
       <div className="service-metric-cell">
-        <span className="service-metric-label">运行</span>
+        <span className="service-metric-label">{t("services.metrics.uptimeLabel")}</span>
         <strong className="service-metric-value">{display.uptimeLabel}</strong>
       </div>
       <div className="service-metric-cell">
@@ -15,7 +16,7 @@ export default function ServiceCardMetrics({ metrics }) {
         <strong className="service-metric-value">{display.cpuLabel}</strong>
       </div>
       <div className="service-metric-cell">
-        <span className="service-metric-label">内存</span>
+        <span className="service-metric-label">{t("services.metrics.memoryLabel")}</span>
         <strong className="service-metric-value">{display.memoryLabel}</strong>
       </div>
     </div>

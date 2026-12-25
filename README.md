@@ -9,6 +9,10 @@
   ![认可linux.do](https://ld.xh.do/ld-badge.svg)
 </div>
 
+<p align="center">
+  <a href="README.en.md">English</a> | 简体中文
+</p>
+
 ## 简介
 
 ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机运行的数据库、中间件、Docker 容器、Windows 服务和普通程序集中到一个界面里：查看状态、启动和停止、了解资源占用、查看日志，以及管理常用模板。
@@ -29,6 +33,9 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
   </tr>
   <tr>
     <td colspan="2" align="center"><a href="screenshots/agents.png"><img src="screenshots/agents.png" alt="Agent 环境界面" width="100%"></a><br><sub>Agent 环境 · Claude Code、Codex、Hermes Agent、Qoder CN、Cursor、Antigravity 的版本与专属图标</sub></td>
+  </tr>
+  <tr>
+    <td colspan="2" align="center"><a href="screenshots/environments.png"><img src="screenshots/environments.png" alt="开发环境界面" width="100%"></a><br><sub>开发环境 · Git、Node.js、Python、Agent 等工具链的版本检测与手动维护</sub></td>
   </tr>
   <tr>
     <td width="50%" align="center"><a href="screenshots/logs.png"><img src="screenshots/logs.png" alt="执行日志界面" width="100%"></a><br><sub>执行日志 · 本机服务与服务器操作记录</sub></td>
@@ -52,6 +59,7 @@ ServiceDeck 是一款轻量的 Windows 桌面服务管理工具。它把本机�
 - **Ollama 服务**：启动时自动发现并纳管本机 Ollama，也可以通过添加菜单一键导入；支持启动、停止、刷新状态，备注会自动列出已安装模型并在刷新状态时更新。
 - **双窗口**：主窗口负责完整管理；悬浮窗常驻桌面，可拖拽、边缘吸附、锁定位置、置顶显示，并记住上次的位置与宽度。
 - **主题外观**：内置 13 套配色预设，支持自定义主题主色、页面底色与界面图标颜色；玻璃质感为独立开关，任意配色都可搭配使用。托盘和任务栏图标会跟随主题主色变化。
+- **多语言**：界面支持简体中文与英文，可在「设置 › 基础 › 语言」切换，默认跟随系统语言。
 - **版本更新**：关于页显示当前版本，可从 GitHub Releases 检查更新；发现新版本后可一键下载、自动替换程序并重启。也可开启自动检查更新，在启动时及每天检查新版本并提醒。
 - **邮件反馈**：关于页新增「邮件反馈」按钮，自动打开系统默认邮箱客户端并预填收件人、版本信息和反馈主题。
 - **服务版本**：服务支持版本信息，可在新增、编辑和默认模板中填写；Windows 服务、Docker 容器与 Ollama 导入时会自动识别，并显示在服务卡片、列表和详情中。

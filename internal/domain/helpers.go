@@ -331,6 +331,20 @@ func DefaultBasicSettings() BasicSettings {
 		LaunchAtStartup:           false,
 		LaunchCompactOnStartup:    false,
 		AutoCheckUpdates:          false,
+		Language:                  LanguageSystem,
+	}
+}
+
+// NormalizeLanguage returns a supported language preference. Empty and unknown
+// values fall back to LanguageSystem so a hand-edited state file cannot leave
+// the interface in a language the backend cannot render.
+func NormalizeLanguage(value string) string {
+	value = strings.TrimSpace(value)
+	switch value {
+	case LanguageZhCN, LanguageEnUS:
+		return value
+	default:
+		return LanguageSystem
 	}
 }
 
@@ -351,6 +365,7 @@ func NormalizeBasicSettings(input BasicSettings) BasicSettings {
 	settings.LaunchAtStartup = input.LaunchAtStartup
 	settings.LaunchCompactOnStartup = input.LaunchCompactOnStartup
 	settings.AutoCheckUpdates = input.AutoCheckUpdates
+	settings.Language = NormalizeLanguage(input.Language)
 	return settings
 }
 

@@ -1,7 +1,9 @@
+import { t } from "../i18n";
+
 export function statusLabel(status) {
-  if (status === "running") return "运行中";
-  if (status === "starting") return "启动中";
-  return "已停止";
+  if (status === "running") return t("status.running");
+  if (status === "starting") return t("status.starting");
+  return t("status.stopped");
 }
 
 export function statusTone(status) {
@@ -25,7 +27,7 @@ export function serviceStatusView(service) {
   if (!check) {
     return {
       key: "unknown",
-      label: "待检查",
+      label: t("status.unchecked"),
       tone: "unknown",
       confirmed: false,
       checkFailed: false,
@@ -36,7 +38,7 @@ export function serviceStatusView(service) {
   if (check.result === "error") {
     return {
       key: "unknown",
-      label: "待确认",
+      label: t("status.failedCheck"),
       tone: "unknown",
       confirmed: false,
       checkFailed: true,

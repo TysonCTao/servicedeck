@@ -1,10 +1,11 @@
-import { useEffect, useMemo, useState } from "react";
+import { useEffect, useState } from "react";
 import Icon from "./Icon";
 import Modal from "./common/Modal";
 import EnvironmentCard from "./EnvironmentCard";
 import EnvironmentFormModal from "./EnvironmentFormModal";
 import { deleteEnvironment, detectEnvironments, getEnvironmentState, openEnvironmentDirectory } from "../api/backend";
 import { ENVIRONMENT_TYPES } from "../utils/constants";
+import { t } from "../i18n";
 import "./EnvironmentView.css";
 
 function normalizeEnvironmentState(value) {
@@ -44,7 +45,7 @@ export default function EnvironmentView() {
           }
         }
       } catch (loadError) {
-        if (active) setError(loadError.message || "加载环境信息失败");
+        if (active) setError(loadError.message || t("environment.error.loadFailed"));
       } finally {
         if (active) setLoading(false);
       }
@@ -55,15 +56,13 @@ export default function EnvironmentView() {
     };
   }, []);
 
-  const groups = useMemo(
-    () => ENVIRONMENT_TYPES
-      .map((type) => ({
-        ...type,
-        items: state.items.filter((item) => item.type === type.key),
-      }))
-      .filter((group) => group.items.length),
-    [state.items],
-  );
+  // Rebuilt on every render so the group names follow the active language.
+  const groups = ENVIRONMENT_TYPES
+    .map((type) => ({
+      ...type,
+      items: state.items.filter((item) => item.type === type.key),
+    }))
+    .filter((group) => group.items.length);
 
   const autoCount = state.items.filter((item) => item.source === "detected").length;
   const manualCount = state.items.filter((item) => item.source === "manual").length;
@@ -75,7 +74,7 @@ export default function EnvironmentView() {
       const next = await detectEnvironments();
       setState(normalizeEnvironmentState(next));
     } catch (detectError) {
-      setError(detectError.message || "环境检测失败");
+      setError(detectError.message || t("environment.error.detectFailed"));
     } finally {
       setDetecting(false);
     }
@@ -86,7 +85,7 @@ export default function EnvironmentView() {
     try {
       await openEnvironmentDirectory(item.id);
     } catch (openError) {
-      setError(openError.message || "打开目录失败");
+      setError(openError.message || t("environment.error.openFailed"));
     }
   }
 
@@ -121,7 +120,7 @@ export default function EnvironmentView() {
       setState(normalizeEnvironmentState(next));
       setDeleting(null);
     } catch (deleteFailure) {
-      setDeleteError(deleteFailure.message || "删除环境失败");
+      setDeleteError(deleteFailure.message || t("vm.env.error.deleteFailed"));
     } finally {
       setDeleteBusy(false);
     }
@@ -131,10 +130,10 @@ export default function EnvironmentView() {
     <div className="environment-view">
       <header className="environment-header">
         <div>
-          <h1>环境</h1>
+          <h1>{t("nav.environments")}</h1>
           <p className="environment-meta">
-            共 {state.items.length} 个环境 · 自动检测 {autoCount} · 手动添加 {manualCount}
-            {state.lastScannedAt ? ` · 上次检测 ${state.lastScannedAt}` : ""}
+            {t("environment.meta", { total: state.items.length, auto: autoCount, manual: manualCount })}
+            {state.lastScannedAt ? t("environment.metaScanned", { time: state.lastScannedAt }) : ""}
           </p>
         </div>
         <div className="environment-header-actions">
@@ -143,9 +142,9 @@ export default function EnvironmentView() {
             className={`toolbar-icon-button${detecting ? " refreshing" : ""}`}
             onClick={handleDetect}
             disabled={loading || detecting}
-            aria-label="刷新"
+            aria-label={t("common.refresh")}
             aria-busy={detecting}
-            data-tooltip="刷新"
+            data-tooltip={t("common.refresh")}
           >
             <Icon type="refresh" className="button-icon" />
           </button>
@@ -154,8 +153,8 @@ export default function EnvironmentView() {
             className="toolbar-icon-button"
             onClick={openCreateForm}
             disabled={loading}
-            aria-label="新增"
-            data-tooltip="新增"
+            aria-label={t("services.action.add")}
+            data-tooltip={t("services.action.add")}
           >
             <Icon type="plus" className="button-icon" />
           </button>
@@ -166,11 +165,11 @@ export default function EnvironmentView() {
 
       <div className="environment-scroll">
       {loading ? (
-        <div className="environment-empty-state">正在读取环境信息...</div>
+        <div className="environment-empty-state">{t("environment.loading")}</div>
       ) : groups.length === 0 ? (
         <div className="environment-empty-state">
-          <strong>{detecting ? "正在检测本机环境..." : "还没有环境信息"}</strong>
-          <p>{detecting ? "正在读取 Git、Node.js、Python、Java 的注册信息与可执行文件。" : "可以点击右上角的检测按钮扫描已注册环境，或点击添加按钮登记一个环境。"}</p>
+          <strong>{detecting ? t("environment.detectingTitle") : t("vm.env.empty.title")}</strong>
+          <p>{detecting ? t("environment.detectingBody") : t("environment.emptyBody")}</p>
         </div>
       ) : (
         <div className="environment-groups">
@@ -211,15 +210,15 @@ export default function EnvironmentView() {
       ) : null}
 
       {deleting ? (
-        <Modal title="删除环境" onClose={() => !deleteBusy && setDeleting(null)} showClose={false}>
+        <Modal title={t("environment.delete.title")} onClose={() => !deleteBusy && setDeleting(null)} showClose={false}>
           <div className="confirm-dialog-body">
-            <p>确定要删除手动环境 <strong>{deleting.name}</strong> 吗？删除后无法恢复。</p>
+            <p>{t("environment.delete.confirmLead")} <strong>{deleting.name}</strong> {t("environment.delete.confirmTail")}</p>
             {deleteError ? <div className="environment-error" role="alert">{deleteError}</div> : null}
           </div>
           <div className="form-actions modal-form-actions">
-            <button type="button" className="ghost-button" onClick={() => setDeleting(null)} disabled={deleteBusy}>取消</button>
+            <button type="button" className="ghost-button" onClick={() => setDeleting(null)} disabled={deleteBusy}>{t("common.cancel")}</button>
             <button type="button" className="danger-button" onClick={confirmDelete} disabled={deleteBusy}>
-              {deleteBusy ? "删除中..." : "确认删除"}
+              {deleteBusy ? t("vm.deleting") : t("app.confirmDelete")}
             </button>
           </div>
         </Modal>

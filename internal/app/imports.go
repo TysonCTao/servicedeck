@@ -1,11 +1,13 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 )
 
@@ -85,6 +87,8 @@ func (a *App) CreateManagedServiceFromDockerContainer(ref string) (domain.Manage
 		WorkingDir:    "",
 		LogPath:       fmt.Sprintf("%s %s", domain.DockerContainerLogPathLabel, container.Name),
 		Notes:         fmt.Sprintf("来自Docker容器：%s (%s)", container.Name, container.Image),
+		NotesKind:     domain.NotesKindDockerImport,
+		NotesArgs:     []string{container.Name, container.Image},
 		LastUpdated:   a.nowLabel(),
 	}
 
@@ -165,7 +169,7 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 
 	for _, item := range a.managedServices {
 		if item.IsService && strings.EqualFold(strings.TrimSpace(item.ServiceName), candidate.Name) {
-			return domain.ManagedService{}, fmt.Errorf("%s 已经添加过", candidate.ProgramName)
+			return domain.ManagedService{}, errors.New(i18n.Tf(i18n.KeyServiceAlreadyImported, candidate.ProgramName))
 		}
 	}
 
@@ -192,6 +196,8 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		IsService:     true,
 		ServiceName:   candidate.Name,
 		Notes:         integration.BuildWindowsServiceNotes(candidate),
+		NotesKind:     domain.NotesKindWindowsService,
+		NotesArgs:     []string{candidate.Name},
 		LastUpdated:   a.nowLabel(),
 	}
 	item = domain.EnforcePlatformDefaults(item)

@@ -6,6 +6,7 @@ import ServiceCardMetrics from "./ServiceCardMetrics";
 import { hasActiveTextSelection } from "../utils/selection";
 import { splitDisplayName } from "../utils/format";
 import { serviceStatusView } from "../utils/status";
+import { t } from "../i18n";
 
 export default function ServiceCard({
   service,
@@ -21,7 +22,7 @@ export default function ServiceCard({
   const identity = splitDisplayName(service.name);
   const ports = service.ports?.length
     ? service.ports.join(" / ")
-    : (service.source === "windows-service" ? "未监听" : "未配置端口");
+    : (service.source === "windows-service" ? t("services.ports.notListening") : t("services.ports.notConfiguredPort"));
 
   return (
     <article
@@ -48,14 +49,14 @@ export default function ServiceCard({
             </span>
             <span className="card-ports">{ports}</span>
             {service.version ? (
-              <span className="card-version" title={`版本 ${service.version}`}>{service.version}</span>
+              <span className="card-version" title={t("services.versionTitle", { version: service.version })}>{service.version}</span>
             ) : null}
           </div>
         </div>
         <button
           type="button"
           className={`pin-button ${service.pinned ? "active" : ""}`}
-          aria-label={service.pinned ? "取消置顶" : "置顶"}
+          aria-label={service.pinned ? t("vm.card.unpin") : t("vm.card.pin")}
           onClick={(event) => {
             event.stopPropagation();
             onTogglePinned(service.id);
@@ -67,9 +68,9 @@ export default function ServiceCard({
       {view.checkFailed || !service.statusCheck ? (
         <div className="card-check-slot">
           {view.checkFailed ? (
-            <p className="card-check-error">检查失败：{view.error || "无法确认当前状态"}</p>
+            <p className="card-check-error">{t("services.card.checkFailed", { error: view.error || t("services.card.checkUnknown") })}</p>
           ) : (
-            <p className="card-check-hint">尚未检查运行状态</p>
+            <p className="card-check-hint">{t("services.card.unchecked")}</p>
           )}
         </div>
       ) : null}

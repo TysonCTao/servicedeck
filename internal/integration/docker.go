@@ -2,7 +2,6 @@ package integration
 
 import (
 	"encoding/json"
-	"errors"
 	"fmt"
 	"regexp"
 	"strings"
@@ -10,11 +9,19 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 )
 
+// dockerSentinel is a package-level error whose message is rendered in the
+// language that is current when it is printed. Its identity never changes, so
+// errors.Is keeps matching it.
+type dockerSentinel struct{ key i18n.Key }
+
+func (e *dockerSentinel) Error() string { return i18n.Tf(e.key) }
+
 var (
-	ErrDockerDaemonUnavailable = errors.New("Docker 引擎未运行，请先启动 Docker Desktop，等待引擎就绪后点击“重新检测”。")
-	ErrDockerCLIUnavailable    = errors.New("未找到 Docker 命令，请确认已安装 Docker Desktop 并重新打开应用。")
+	ErrDockerDaemonUnavailable = &dockerSentinel{key: i18n.KeyDockerDaemonUnavailable}
+	ErrDockerCLIUnavailable    = &dockerSentinel{key: i18n.KeyDockerCLIUnavailable}
 )
 
 func normalizeDockerError(err error) error {

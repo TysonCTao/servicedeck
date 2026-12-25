@@ -2,6 +2,7 @@ import { useEffect, useState } from "react";
 import { Browser } from "@wailsio/runtime";
 import Icon from "./Icon";
 import { checkForUpdates, downloadAndInstallUpdate, getAppVersion, getUpdateStatus } from "../api/backend";
+import { t } from "../i18n";
 
 const UPDATE_STATUS_POLL_MS = 10000;
 const FEEDBACK_EMAIL = "soyocan.china@outlook.com";
@@ -13,14 +14,14 @@ function displayVersion(value) {
 
 function buildFeedbackMailto(version) {
   const label = displayVersion(version);
-  const subject = `ServiceDeck ${label} 反馈`;
+  const subject = t("about.feedbackSubject", { version: label });
   const body = [
-    "请描述遇到的问题或建议：",
+    t("about.feedbackBodyIntro"),
     "",
     "",
-    "---- 可选的诊断信息（发送前可删除）----",
-    `版本：${label}`,
-    `系统：${navigator.userAgent}`,
+    t("about.feedbackBodyDiagnostics"),
+    t("about.feedbackBodyVersion", { version: label }),
+    t("about.feedbackBodySystem", { system: navigator.userAgent }),
   ].join("\r\n");
   return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
@@ -72,7 +73,7 @@ export default function AboutView({
       const status = await checkForUpdates();
       setUpdateStatus(status);
     } catch (error) {
-      setCheckError(error?.message || "检查版本更新失败");
+      setCheckError(error?.message || t("about.checkFailed"));
     } finally {
       setChecking(false);
     }
@@ -88,7 +89,7 @@ export default function AboutView({
       setInstallPhase("restarting");
     } catch (error) {
       setInstallPhase("");
-      setInstallError(error?.message || "下载更新失败");
+      setInstallError(error?.message || t("about.downloadFailed"));
     }
   }
 
@@ -102,26 +103,26 @@ export default function AboutView({
     try {
       await Browser.OpenURL(buildFeedbackMailto(appVersion));
     } catch {
-      setFeedbackError(`无法打开默认邮箱，请手动发送至 ${FEEDBACK_EMAIL}`);
+      setFeedbackError(t("about.mailFailed", { email: FEEDBACK_EMAIL }));
     }
   }
 
   const hasChecked = Boolean(updateStatus?.checkedAt);
   const installLabel = installPhase === "downloading"
-    ? "正在下载更新..."
+    ? t("about.installing")
     : installPhase === "restarting"
-      ? "正在重启..."
-      : "立即更新";
+      ? t("about.restarting")
+      : t("about.installNow");
   let statusContent = null;
   if (checking) {
     statusContent = null;
   } else if (checkError) {
-    statusContent = <span>检查失败：{checkError}</span>;
+    statusContent = <span>{t("about.statusCheckFailed", { error: checkError })}</span>;
   } else if (hasChecked && updateStatus.hasUpdate) {
     statusContent = (
       <>
         <span className="about-update-dot has-update" aria-hidden="true" />
-        <span>发现新版本 {displayVersion(updateStatus.latestVersion)}</span>
+        <span>{t("about.updateAvailable", { version: displayVersion(updateStatus.latestVersion) })}</span>
         <button
           type="button"
           className="primary-button small-button about-update-install"
@@ -137,7 +138,7 @@ export default function AboutView({
             onClick={handleOpenRelease}
             disabled={Boolean(installPhase)}
           >
-            查看发布页
+            {t("about.releasePage")}
           </button>
         ) : null}
         {installError ? <span className="about-update-error">{installError}</span> : null}
@@ -147,7 +148,7 @@ export default function AboutView({
     statusContent = (
       <>
         <span className="about-update-dot up-to-date" aria-hidden="true" />
-        <span>已是最新版本</span>
+        <span>{t("about.upToDate")}</span>
       </>
     );
   }
@@ -156,18 +157,18 @@ export default function AboutView({
     <section className="about-panel">
       <div className="about-hero">
         <div>
-          <h1>关于 ServiceDeck</h1>
-          <p className="toolbar-subtitle">本地服务台：统一管理中间件、数据库、容器与系统服务</p>
+          <h1>{t("about.title")}</h1>
+          <p className="toolbar-subtitle">{t("about.subtitle")}</p>
         </div>
       </div>
       <div className="about-grid">
-        <div className="about-card"><strong>{total}</strong><span>已录入服务</span></div>
-        <div className="about-card"><strong>{running}</strong><span>运行中服务</span></div>
-        <div className="about-card"><strong>{pinned}</strong><span>置顶服务</span></div>
+        <div className="about-card"><strong>{total}</strong><span>{t("about.statTotal")}</span></div>
+        <div className="about-card"><strong>{running}</strong><span>{t("about.statRunning")}</span></div>
+        <div className="about-card"><strong>{pinned}</strong><span>{t("about.statPinned")}</span></div>
       </div>
       <section className="about-updates">
         <div className="about-update-row">
-          <span className="about-version">当前版本 <strong>{displayVersion(appVersion)}</strong></span>
+          <span className="about-version">{t("about.currentVersion")} <strong>{displayVersion(appVersion)}</strong></span>
           <div className="about-update-actions">
             <button
               type="button"
@@ -177,10 +178,10 @@ export default function AboutView({
               aria-busy={checking}
             >
               <Icon type="refresh" className={`button-icon${checking ? " about-update-spinner" : ""}`} />
-              <span>{checking ? "检查中..." : "检查更新"}</span>
+              <span>{checking ? t("about.checking") : t("about.check")}</span>
             </button>
             <div className="about-auto-update">
-              <span id="about-auto-update-label">自动检查更新</span>
+              <span id="about-auto-update-label">{t("about.autoUpdate")}</span>
               <label className="settings-switch" aria-labelledby="about-auto-update-label">
                 <input
                   type="checkbox"
@@ -201,8 +202,8 @@ export default function AboutView({
       </section>
       <section className="about-feedback">
         <div className="about-feedback-copy">
-          <strong>反馈与建议</strong>
-          <p>点击邮件反馈会打开系统默认邮箱，收件人为 {FEEDBACK_EMAIL}。</p>
+          <strong>{t("about.feedbackTitle")}</strong>
+          <p>{t("about.feedbackHint", { email: FEEDBACK_EMAIL })}</p>
         </div>
         <button
           type="button"
@@ -210,7 +211,7 @@ export default function AboutView({
           onClick={handleFeedback}
         >
           <Icon type="mail" className="button-icon" />
-          <span>邮件反馈</span>
+          <span>{t("about.feedbackAction")}</span>
         </button>
         {feedbackError ? (
           <p className="about-feedback-error" role="alert">{feedbackError}</p>
@@ -218,7 +219,7 @@ export default function AboutView({
       </section>
       <div className="about-copy">
         <p className="toolbar-subtitle">Copyright © 2026 soyocan</p>
-        <p className="toolbar-subtitle">PolyForm Noncommercial License 1.0.0 · 仅限非商业用途</p>
+        <p className="toolbar-subtitle">{t("about.license")}</p>
       </div>
     </section>
   );

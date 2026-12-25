@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 )
 
@@ -113,6 +114,7 @@ func (a *App) collectResourceMetrics(targets []resourceMetricTarget) []domain.Se
 
 	dockerTargets := make([]resourceMetricTarget, 0)
 	processTargets := make([]resourceMetricTarget, 0)
+	lang := a.currentLang()
 	for _, target := range targets {
 		if !resourceMetricActiveStatus(target.Status) {
 			continue
@@ -139,10 +141,10 @@ func (a *App) collectResourceMetrics(targets []resourceMetricTarget) []domain.Se
 				entry := &result[index[target.ID]]
 				sample, ok := samples[strings.TrimSpace(target.SourceRef)]
 				if !ok {
-					entry.Error = "未找到 Docker 容器"
+					entry.Error = i18n.T(lang, i18n.KeyMetricsDockerContainerMissing)
 					continue
 				}
-				applyDockerResourceMetrics(entry, sample, runtime.NumCPU())
+				applyDockerResourceMetrics(entry, sample, runtime.NumCPU(), lang)
 			}
 		}
 	}
@@ -154,7 +156,7 @@ func (a *App) collectResourceMetrics(targets []resourceMetricTarget) []domain.Se
 				result[index[target.ID]].Error = err.Error()
 			}
 		} else {
-			applyProcessResourceMetrics(result, index, processTargets, snapshot)
+			applyProcessResourceMetrics(result, index, processTargets, snapshot, lang)
 		}
 	}
 
@@ -165,12 +167,12 @@ func resourceMetricActiveStatus(status string) bool {
 	return status == "running" || status == "starting"
 }
 
-func applyDockerResourceMetrics(entry *domain.ServiceResourceMetrics, sample integration.DockerResourceSample, logicalProcessors int) {
+func applyDockerResourceMetrics(entry *domain.ServiceResourceMetrics, sample integration.DockerResourceSample, logicalProcessors int, lang i18n.Lang) {
 	if !sample.Running {
 		return
 	}
 	if !sample.HasStats {
-		entry.Error = "尚未取得 Docker 容器资源数据"
+		entry.Error = i18n.T(lang, i18n.KeyMetricsDockerStatsUnavailable)
 		return
 	}
 	if logicalProcessors <= 0 {
@@ -195,6 +197,7 @@ func applyProcessResourceMetrics(
 	index map[string]int,
 	targets []resourceMetricTarget,
 	snapshot integration.ProcessSnapshot,
+	lang i18n.Lang,
 ) {
 	firstByPID := make(map[int]integration.ProcessSample, len(snapshot.Processes))
 	children := make(map[int][]int)
@@ -226,14 +229,14 @@ func applyProcessResourceMetrics(
 		if target.IsService {
 			pid := servicePIDs[strings.ToLower(strings.TrimSpace(target.ServiceName))]
 			if pid <= 0 {
-				entry.Error = "未找到 Windows 服务进程"
+				entry.Error = i18n.T(lang, i18n.KeyMetricsServiceProcessMissing)
 				continue
 			}
 			rootPIDs = []int{pid}
 		} else {
 			servicePath := strings.TrimSpace(target.Path)
 			if servicePath == "" {
-				entry.Error = "未配置安装路径，无法匹配运行进程"
+				entry.Error = i18n.T(lang, i18n.KeyMetricsInstallPathMissing)
 				continue
 			}
 			for _, process := range snapshot.Processes {
@@ -242,7 +245,7 @@ func applyProcessResourceMetrics(
 				}
 			}
 			if len(rootPIDs) == 0 {
-				entry.Error = "未找到与安装路径匹配的运行进程"
+				entry.Error = i18n.T(lang, i18n.KeyMetricsProcessPathMismatch)
 				continue
 			}
 		}
@@ -270,7 +273,7 @@ func applyProcessResourceMetrics(
 		}
 
 		if !running {
-			entry.Error = "未找到运行中的进程"
+			entry.Error = i18n.T(lang, i18n.KeyMetricsProcessNotRunning)
 			continue
 		}
 

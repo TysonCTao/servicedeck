@@ -5,6 +5,7 @@ import FormField from "./common/FormField";
 import Select from "./common/Select";
 import { ENVIRONMENT_TYPES } from "../utils/constants";
 import { getEnvironmentIconType } from "../utils/environmentIcons";
+import { t } from "../i18n";
 import {
   deleteVirtualMachineEnvironment,
   saveVirtualMachineEnvironment,
@@ -24,7 +25,12 @@ function environmentFormFromItem(item) {
 }
 
 const ENVIRONMENT_ORDER = new Map(ENVIRONMENT_TYPES.map((item, index) => [item.key, index]));
-const ENVIRONMENT_LABEL = new Map(ENVIRONMENT_TYPES.map((item) => [item.key, item.label]));
+
+// Resolved per call: the type labels are translated, so caching them at module
+// load would keep the startup language after a switch.
+function environmentLabel(type) {
+  return ENVIRONMENT_TYPES.find((item) => item.key === type)?.label || "";
+}
 
 export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChange, onNotice }) {
   const [detecting, setDetecting] = useState(false);
@@ -54,9 +60,9 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
     try {
       const updated = await scanVirtualMachineEnvironments(machine.id);
       changeMachine(updated);
-      onNotice?.("环境检测完成");
+      onNotice?.(t("vm.env.notice.detected"));
     } catch (detectError) {
-      setError(detectError?.message || "检测服务器环境失败");
+      setError(detectError?.message || t("vm.env.error.detectFailed"));
     } finally {
       setDetecting(false);
     }
@@ -75,7 +81,7 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
   async function handleSave(event) {
     event.preventDefault();
     if (!form.executable.trim()) {
-      setFormState((current) => ({ ...current, error: "请填写可执行文件路径" }));
+      setFormState((current) => ({ ...current, error: t("vm.env.error.nameRequired") }));
       return;
     }
     setFormState((current) => ({ ...current, busy: true, error: "" }));
@@ -83,9 +89,9 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
       const updated = await saveVirtualMachineEnvironment(machine.id, form);
       changeMachine(updated);
       setFormState({ open: false, item: null, busy: false, error: "" });
-      onNotice?.(form.id ? "环境已更新" : "环境已添加");
+      onNotice?.(form.id ? t("vm.env.notice.updated") : t("vm.env.notice.added"));
     } catch (saveError) {
-      setFormState((current) => ({ ...current, busy: false, error: saveError?.message || "保存环境失败" }));
+      setFormState((current) => ({ ...current, busy: false, error: saveError?.message || t("vm.env.error.saveFailed") }));
     }
   }
 
@@ -95,10 +101,10 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
     try {
       const updated = await deleteVirtualMachineEnvironment(machine.id, deleteItem.id);
       changeMachine(updated);
-      onNotice?.(`已删除 ${deleteItem.name}`);
+      onNotice?.(t("vm.env.notice.deleted", { name: deleteItem.name }));
       setDeleteItem(null);
     } catch (deleteError) {
-      setError(deleteError?.message || "删除环境失败");
+      setError(deleteError?.message || t("vm.env.error.deleteFailed"));
     } finally {
       setDeleteBusy(false);
     }
@@ -108,9 +114,11 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
     <div className="vm-panel">
       <div className="vm-panel-toolbar">
         <div>
-          <strong>环境</strong>
+          <strong>{t("vm.tab.environments")}</strong>
           <span className="vm-panel-meta">
-            {environments.length} 个环境{machine?.environmentLastScannedAt ? ` · 上次检测 ${machine.environmentLastScannedAt}` : ""} · 自动检测与手动添加
+            {machine?.environmentLastScannedAt
+              ? t("vm.env.metaScanned", { count: environments.length, time: machine.environmentLastScannedAt })
+              : t("vm.env.meta", { count: environments.length })}
           </span>
         </div>
         <div className="vm-panel-actions">
@@ -119,8 +127,8 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
             className={`toolbar-icon-button${detecting ? " refreshing" : ""}`}
             onClick={() => { void handleDetect(); }}
             disabled={detecting}
-            aria-label="刷新"
-            data-tooltip="刷新"
+            aria-label={t("common.refresh")}
+            data-tooltip={t("common.refresh")}
           >
             <Icon type="refresh" className="button-icon" />
           </button>
@@ -128,8 +136,8 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
             type="button"
             className="toolbar-icon-button"
             onClick={openCreateForm}
-            aria-label="新增"
-            data-tooltip="新增"
+            aria-label={t("services.action.add")}
+            data-tooltip={t("services.action.add")}
           >
             <Icon type="plus" className="button-icon" />
           </button>
@@ -140,8 +148,8 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
 
       {sorted.length === 0 ? (
         <div className="vm-empty">
-          <strong>还没有环境信息</strong>
-          <p>点击右上角的检测按钮，通过 SSH / WinRM 扫描服务器内的 Git、Node.js、Python 等工具链；也可以点击 + 手动登记一个远程环境。</p>
+          <strong>{t("vm.env.empty.title")}</strong>
+          <p>{t("vm.env.empty.body")}</p>
         </div>
       ) : (
         <div className="vm-env-grid">
@@ -156,18 +164,18 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
                   </span>
                   <div className="vm-env-copy">
                     <div className="vm-env-title-row">
-                      <strong>{item.name || ENVIRONMENT_LABEL.get(item.type) || "未命名环境"}</strong>
-                      <span className="vm-env-version">{item.version || "版本未知"}</span>
+                      <strong>{item.name || environmentLabel(item.type) || t("vm.env.unnamed")}</strong>
+                      <span className="vm-env-version">{item.version || t("vm.env.versionUnknown")}</span>
                     </div>
-                    <span className="vm-env-source">{manual ? "手动添加" : "自动检测"}</span>
+                    <span className="vm-env-source">{manual ? t("vm.env.source.manual") : t("vm.env.source.detected")}</span>
                     <span className="vm-env-path" title={item.executable || undefined}>{item.executable || "—"}</span>
-                    {item.installPath ? <span className="vm-env-path" title={item.installPath}>目录：{item.installPath}</span> : null}
+                    {item.installPath ? <span className="vm-env-path" title={item.installPath}>{t("vm.env.directory", { path: item.installPath })}</span> : null}
                   </div>
                 </div>
                 {manual ? (
                   <div className="vm-service-actions">
-                    <button type="button" className="mini-action" onClick={() => openEditForm(item)}>编辑</button>
-                    <button type="button" className="mini-action" onClick={() => setDeleteItem(item)}>删除</button>
+                    <button type="button" className="mini-action" onClick={() => openEditForm(item)}>{t("vm.services.action.edit")}</button>
+                    <button type="button" className="mini-action" onClick={() => setDeleteItem(item)}>{t("vm.services.action.delete")}</button>
                   </div>
                 ) : null}
               </article>
@@ -177,51 +185,51 @@ export default function VirtualMachineEnvironmentsPanel({ machine, onMachineChan
       )}
 
       {formState.open ? (
-        <Modal title={formState.item ? `编辑服务器环境 · ${formState.item.name}` : "手动添加服务器环境"} onClose={() => !formState.busy && setFormState((current) => ({ ...current, open: false }))} wide>
+        <Modal title={formState.item ? t("vm.env.form.editTitle", { name: formState.item.name }) : t("vm.env.form.createTitle")} onClose={() => !formState.busy && setFormState((current) => ({ ...current, open: false }))} wide>
           <form className="vm-form" onSubmit={handleSave} noValidate>
             <div className="vm-form-scroll">
               <section className="form-section">
-                <h3>环境信息</h3>
-                <p className="vm-form-hint">路径填写虚机内的路径（例如 /usr/bin/python3 或 C:\Program Files\nodejs\node.exe），不会在本机验证文件。</p>
-                <FormField label="名称">
-                  <input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder="留空则使用类型名称" />
+                <h3>{t("vm.env.form.section")}</h3>
+                <p className="vm-form-hint">{t("vm.env.form.hint")}</p>
+                <FormField label={t("vm.services.form.name")}>
+                  <input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder={t("vm.env.form.namePlaceholder")} />
                 </FormField>
-                <FormField label="类型">
+                <FormField label={t("vm.env.form.type")}>
                   <Select value={form.type} onChange={(event) => setForm((state) => ({ ...state, type: event.target.value }))}>
                     {ENVIRONMENT_TYPES.map((item) => <option key={item.key} value={item.key}>{item.label}</option>)}
                   </Select>
                 </FormField>
-                <FormField label="版本">
-                  <input type="text" value={form.version} onChange={(event) => setForm((state) => ({ ...state, version: event.target.value }))} placeholder="例如：3.12.4" />
+                <FormField label={t("vm.env.form.version")}>
+                  <input type="text" value={form.version} onChange={(event) => setForm((state) => ({ ...state, version: event.target.value }))} placeholder={t("vm.env.form.versionPlaceholder")} />
                 </FormField>
-                <FormField label={<>可执行文件路径<span className="required-mark" aria-hidden="true">*</span></>}>
-                  <input type="text" value={form.executable} onChange={(event) => setForm((state) => ({ ...state, executable: event.target.value }))} placeholder="虚机内路径" aria-required="true" />
+                <FormField label={<>{t("vm.env.form.executable")}<span className="required-mark" aria-hidden="true">*</span></>}>
+                  <input type="text" value={form.executable} onChange={(event) => setForm((state) => ({ ...state, executable: event.target.value }))} placeholder={t("vm.env.form.executablePlaceholder")} aria-required="true" />
                 </FormField>
-                <FormField label="安装目录">
-                  <input type="text" value={form.installPath} onChange={(event) => setForm((state) => ({ ...state, installPath: event.target.value }))} placeholder="可选" />
+                <FormField label={t("settings.defaults.installDir")}>
+                  <input type="text" value={form.installPath} onChange={(event) => setForm((state) => ({ ...state, installPath: event.target.value }))} placeholder={t("vm.env.form.optional")} />
                 </FormField>
-                <FormField label="备注">
-                  <textarea rows="2" value={form.notes} onChange={(event) => setForm((state) => ({ ...state, notes: event.target.value }))} placeholder="可选" />
+                <FormField label={t("vm.services.form.notes")}>
+                  <textarea rows="2" value={form.notes} onChange={(event) => setForm((state) => ({ ...state, notes: event.target.value }))} placeholder={t("vm.env.form.optional")} />
                 </FormField>
               </section>
             </div>
             {formState.error ? <div className="vm-error" role="alert">{formState.error}</div> : null}
             <div className="form-actions modal-form-actions">
-              <button type="button" className="ghost-button" onClick={() => setFormState((current) => ({ ...current, open: false }))} disabled={formState.busy}>取消</button>
-              <button type="submit" className="primary-button" disabled={formState.busy}>{formState.busy ? "保存中..." : "保存"}</button>
+              <button type="button" className="ghost-button" onClick={() => setFormState((current) => ({ ...current, open: false }))} disabled={formState.busy}>{t("common.cancel")}</button>
+              <button type="submit" className="primary-button" disabled={formState.busy}>{formState.busy ? t("vm.services.form.saving") : t("common.save")}</button>
             </div>
           </form>
         </Modal>
       ) : null}
 
       {deleteItem ? (
-        <Modal title="删除服务器环境" onClose={() => !deleteBusy && setDeleteItem(null)} showClose={false}>
+        <Modal title={t("vm.env.delete.title")} onClose={() => !deleteBusy && setDeleteItem(null)} showClose={false}>
           <div className="confirm-dialog-body">
-            <p>确定要删除手动添加的环境 <strong>{deleteItem.name}</strong> 吗？删除后无法恢复。</p>
+            <p>{t("vm.env.delete.confirmLead")} <strong>{deleteItem.name}</strong> {t("vm.env.delete.confirmTail")}</p>
           </div>
           <div className="form-actions modal-form-actions">
-            <button type="button" className="ghost-button" onClick={() => setDeleteItem(null)} disabled={deleteBusy}>取消</button>
-            <button type="button" className="danger-button" onClick={() => { void confirmDelete(); }} disabled={deleteBusy}>{deleteBusy ? "删除中..." : "确认删除"}</button>
+            <button type="button" className="ghost-button" onClick={() => setDeleteItem(null)} disabled={deleteBusy}>{t("common.cancel")}</button>
+            <button type="button" className="danger-button" onClick={() => { void confirmDelete(); }} disabled={deleteBusy}>{deleteBusy ? t("vm.deleting") : t("app.confirmDelete")}</button>
           </div>
         </Modal>
       ) : null}

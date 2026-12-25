@@ -9,6 +9,7 @@ import { isRunningService, serviceStatusView } from "../utils/status";
 import { splitDisplayName } from "../utils/format";
 import { ENVIRONMENT_TYPES, NAVIGATE_VIEW_EVENT } from "../utils/constants";
 import { serverProviderIcon } from "../utils/serverProviders";
+import { t } from "../i18n";
 import "./CompactOverlay.css";
 
 const LOCK_UNLOCK_HOLD_MS = 800;
@@ -42,7 +43,7 @@ function compactEnvironmentVersion(version) {
 }
 
 function fullEnvironmentVersion(version) {
-  return String(version || "").trim().replace(/^v/i, "") || "版本未知";
+  return String(version || "").trim().replace(/^v/i, "") || t("vm.env.versionUnknown");
 }
 
 function MinimiseIcon() {
@@ -514,15 +515,15 @@ export default function CompactOverlay({ services, metrics, environments = [], s
             <ThemedAppIcon accentColor={accentColor} className="compact-app-icon" />
             <div className="compact-identity-text">
               <strong>ServiceDeck</strong>
-              <span>{activeServices.length} 个服务 · {environmentCount} 个环境</span>
+              <span>{t("compact.summary", { services: activeServices.length, environments: environmentCount })}</span>
             </div>
           </div>
           <div className="compact-header-actions">
             <button
               type="button"
               className="compact-header-button"
-              aria-label="最小化到托盘"
-              title="最小化到托盘"
+              aria-label={t("compact.minimizeToTray")}
+              title={t("compact.minimizeToTray")}
               onClick={() => { void minimizeCompactToTray().catch(() => {}); }}
             >
               <MinimiseIcon />
@@ -530,8 +531,8 @@ export default function CompactOverlay({ services, metrics, environments = [], s
             <button
               type="button"
               className="compact-header-button"
-              aria-label="放大到主窗口"
-              title="放大到主窗口"
+              aria-label={t("compact.restoreToMain")}
+              title={t("compact.restoreToMain")}
               onClick={onRestore}
             >
               <ExpandIcon />
@@ -540,9 +541,9 @@ export default function CompactOverlay({ services, metrics, environments = [], s
               <button
                 type="button"
                 className={`compact-header-button${locked ? " active" : ""}${unlockHolding ? " holding" : ""}${unlockPulse ? " unlocked" : ""}`}
-                aria-label={locked ? "已锁定操作，长按解锁" : "锁定操作"}
+                aria-label={locked ? t("compact.lockedAria") : t("compact.lockAria")}
                 aria-pressed={locked}
-                title={locked ? "长按解锁" : "锁定操作"}
+                title={locked ? t("compact.unlockHint") : t("compact.lockAria")}
                 onPointerDown={handleLockPressStart}
                 onPointerUp={handleLockPressEnd}
                 onPointerCancel={cancelUnlockHold}
@@ -558,16 +559,16 @@ export default function CompactOverlay({ services, metrics, environments = [], s
               </button>
               {unlockHintVisible ? (
                 <span key={unlockHintKey} className="compact-unlock-hint" role="status" aria-live="polite">
-                  长按解锁
+                  {t("compact.unlockHint")}
                 </span>
               ) : null}
             </span>
             <button
               type="button"
               className={`compact-header-button${alwaysOnTop ? " active" : ""}`}
-              aria-label={alwaysOnTop ? "取消置顶" : "固定在最顶端"}
+              aria-label={alwaysOnTop ? t("vm.card.unpin") : t("compact.alwaysOnTop")}
               aria-pressed={alwaysOnTop}
-              title={alwaysOnTop ? "取消置顶" : "固定在最顶端"}
+              title={alwaysOnTop ? t("vm.card.unpin") : t("compact.alwaysOnTop")}
               onClick={() => { void toggleAlwaysOnTop(); }}
             >
               <Icon type="pin" className="compact-header-icon" />
@@ -575,8 +576,8 @@ export default function CompactOverlay({ services, metrics, environments = [], s
             <button
               type="button"
               className="compact-header-button"
-              aria-label="打开设置"
-              title="打开设置"
+              aria-label={t("compact.openSettings")}
+              title={t("compact.openSettings")}
               onClick={() => { void openMainView("settings"); }}
             >
               <Icon type="gear" className="compact-header-icon" />
@@ -589,10 +590,10 @@ export default function CompactOverlay({ services, metrics, environments = [], s
             className="compact-target-select"
             value={viewingLocal ? "local" : targetId}
             onChange={(event) => handleTargetChange(event.target.value)}
-            aria-label="选择悬浮窗展示的服务器"
+            aria-label={t("compact.targetAria")}
             disabled={locked}
           >
-            <option value="local" data-icon="server">本机</option>
+            <option value="local" data-icon="server">{t("compact.local")}</option>
             {servers.map((server) => (
               <option key={server.id} value={server.id} data-icon={serverProviderIcon(server)}>
                 {server.name}
@@ -605,8 +606,8 @@ export default function CompactOverlay({ services, metrics, environments = [], s
           className={`compact-resize-handle compact-resize-handle-left${resizingSide === "left" ? " active" : ""}`}
           role="separator"
           aria-orientation="vertical"
-          aria-label="拖动调整悬浮窗宽度"
-          title="拖动调整宽度"
+          aria-label={t("compact.resizeAria")}
+          title={t("compact.resizeTitle")}
           onPointerDown={(event) => handleResizePointerDown("left", event)}
           onPointerMove={handleResizePointerMove}
           onPointerUp={endResize}
@@ -617,8 +618,8 @@ export default function CompactOverlay({ services, metrics, environments = [], s
           className={`compact-resize-handle compact-resize-handle-right${resizingSide === "right" ? " active" : ""}`}
           role="separator"
           aria-orientation="vertical"
-          aria-label="拖动调整悬浮窗宽度"
-          title="拖动调整宽度"
+          aria-label={t("compact.resizeAria")}
+          title={t("compact.resizeTitle")}
           onPointerDown={(event) => handleResizePointerDown("right", event)}
           onPointerMove={handleResizePointerMove}
           onPointerUp={endResize}
@@ -630,9 +631,9 @@ export default function CompactOverlay({ services, metrics, environments = [], s
           <div className="compact-section-head">
             <div className="compact-section-title">
               <span className="compact-running-dot" aria-hidden="true" />
-              <span>运行中的服务</span>
+              <span>{t("compact.runningServices")}</span>
             </div>
-            <span className="compact-section-count">{sortedItems.length} 个运行中</span>
+            <span className="compact-section-count">{t("compact.runningCount", { count: sortedItems.length })}</span>
           </div>
           <div className="compact-list">
             {sortedItems.length ? sortedItems.map((item) => {
@@ -653,7 +654,7 @@ export default function CompactOverlay({ services, metrics, environments = [], s
                   ) : null}
                 </div>
               );
-            }) : <div className="compact-empty">暂无运行中的服务</div>}
+            }) : <div className="compact-empty">{t("compact.noRunningServices")}</div>}
           </div>
         </section>
 
@@ -661,7 +662,7 @@ export default function CompactOverlay({ services, metrics, environments = [], s
           <div className="compact-section-head">
             <div className="compact-section-title">
               <Icon type="environment" className="compact-section-icon" />
-              <span>开发环境</span>
+              <span>{t("compact.environments")}</span>
             </div>
           </div>
           <div className="compact-environment-grid">
@@ -688,10 +689,10 @@ export default function CompactOverlay({ services, metrics, environments = [], s
                       aria-expanded={open}
                       aria-haspopup="dialog"
                       aria-controls={popoverId}
-                      title={`查看 ${group.label} 的全部版本`}
+                      title={t("compact.viewAllVersions", { label: group.label })}
                       onClick={() => setOpenEnvironmentGroup(open ? "" : group.key)}
                     >
-                      <span>{group.entries.length} 个版本</span>
+                      <span>{t("compact.versionCount", { count: group.entries.length })}</span>
                       <ChevronDownIcon />
                     </button>
                   ) : (
@@ -700,12 +701,12 @@ export default function CompactOverlay({ services, metrics, environments = [], s
                         <span
                           key={version.key}
                           className={`compact-version-tag${version.active ? " active" : ""}`}
-                          title={version.active ? `${version.label}（当前默认版本）` : version.label}
+                          title={version.active ? t("compact.defaultVersionTitle", { version: version.label }) : version.label}
                         >
                           {version.active ? <span className="compact-version-dot" aria-hidden="true" /> : null}
                           {version.label}
                         </span>
-                      )) : <span className="compact-version-tag">未知</span>}
+                      )) : <span className="compact-version-tag">{t("vm.status.unknown")}</span>}
                     </span>
                   )}
                   {open ? (
@@ -715,16 +716,16 @@ export default function CompactOverlay({ services, metrics, environments = [], s
                       className="compact-version-popover"
                       style={{ maxHeight: layout?.maxHeight ?? VERSION_POPOVER_MAX_HEIGHT }}
                       role="dialog"
-                      aria-label={`${group.label} 版本`}
+                      aria-label={t("compact.versionPopoverAria", { label: group.label })}
                     >
-                      <strong className="compact-version-popover-title">{group.label} 版本</strong>
+                      <strong className="compact-version-popover-title">{t("compact.versionPopoverAria", { label: group.label })}</strong>
                       <div className="compact-version-list">
                         {group.entries.map((entry) => (
                           <div key={entry.id} className={`compact-version-row${entry.active ? " active" : ""}`}>
                             <span className={`compact-version-dot${entry.active ? "" : " placeholder"}`} aria-hidden="true" />
                             <span className="compact-version-value">{fullEnvironmentVersion(entry.version)}</span>
                             {entry.variant ? <span className="compact-version-variant">{entry.variant}</span> : null}
-                            {entry.active ? <span className="compact-version-default">默认</span> : null}
+                            {entry.active ? <span className="compact-version-default">{t("compact.defaultBadge")}</span> : null}
                           </div>
                         ))}
                       </div>
@@ -732,7 +733,7 @@ export default function CompactOverlay({ services, metrics, environments = [], s
                   ) : null}
                 </div>
               );
-            }) : <div className="compact-environment-empty">暂无环境</div>}
+            }) : <div className="compact-environment-empty">{t("compact.noEnvironments")}</div>}
           </div>
         </section>
       </section>

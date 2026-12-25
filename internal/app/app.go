@@ -10,8 +10,13 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
+
+// languageChangedEvent is emitted after the language setting is saved so the
+// other windows (notably the compact overlay) can follow the new language.
+const languageChangedEvent = "servicedeck:language-changed"
 
 // App is the Wails service exposed to the frontend and the owner of all
 // ServiceDeck state.
@@ -22,6 +27,8 @@ type App struct {
 	tray            *application.SystemTray
 	trayShowMain    *application.MenuItem
 	trayShowCompact *application.MenuItem
+	trayQuit        *application.MenuItem
+	trayTooltip     string
 	notifier        *wailsnotifications.NotificationService
 
 	compactBounds                    domain.CompactWindowBounds
@@ -42,6 +49,7 @@ type App struct {
 	defaults                         map[string]domain.ManagedServiceDefaults
 	basicSettings                    domain.BasicSettings
 	themeSettings                    domain.ThemeSettings
+	lang                             i18n.Lang
 	logs                             []domain.ExecutionLog
 	environments                     []domain.EnvironmentEntry
 	environmentLastScannedAt         string
@@ -84,6 +92,8 @@ func New(compactBounds domain.CompactWindowBounds) *App {
 	app.dataFile = app.storagePath()
 	app.runner = command.NewRunner(tempDir, app.appendLog)
 	app.loadSeeds(domain.SeedManagedServices(), domain.SeedDefaults())
+	app.lang = i18n.Resolve(app.basicSettings.Language)
+	i18n.SetCurrent(app.lang)
 	app.autoImportOllamaService()
 
 	return app
@@ -126,22 +136,22 @@ func (a *App) SetupTray(icon []byte) {
 	}
 
 	tray := a.wailsApp.SystemTray.New()
-	tray.SetTooltip("ServiceDeck服务台")
 	if len(icon) > 0 {
 		tray.SetIcon(icon)
 	}
 
+	lang := a.currentLang()
 	menu := a.wailsApp.NewMenu()
-	showMain := menu.Add("显示主窗口")
+	showMain := menu.Add(i18n.T(lang, i18n.KeyTrayShowMain))
 	showMain.OnClick(func(_ *application.Context) {
 		a.openMainWindowFromTray()
 	})
-	showCompact := menu.Add("显示悬浮窗")
+	showCompact := menu.Add(i18n.T(lang, i18n.KeyTrayShowCompact))
 	showCompact.OnClick(func(_ *application.Context) {
 		a.switchWindowMode(domain.LaunchModeCompact)
 	})
 	menu.AddSeparator()
-	quitItem := menu.Add("退出程序")
+	quitItem := menu.Add(i18n.T(lang, i18n.KeyTrayQuit))
 	quitItem.OnClick(func(_ *application.Context) {
 		a.quitApplication()
 	})
@@ -153,6 +163,7 @@ func (a *App) SetupTray(icon []byte) {
 	a.tray = tray
 	a.trayShowMain = showMain
 	a.trayShowCompact = showCompact
+	a.trayQuit = quitItem
 	a.appIconSource = append([]byte(nil), icon...)
 	a.mu.Unlock()
 
@@ -211,10 +222,11 @@ func (a *App) MinimizeCompactToTray() error {
 	if a.notifier == nil {
 		return nil
 	}
+	lang := a.currentLang()
 	return a.notifier.SendNotification(wailsnotifications.NotificationOptions{
 		ID:    "servicedeck-compact-minimized",
-		Title: "ServiceDeck 仍在后台运行",
-		Body:  "悬浮窗已隐藏，点击托盘图标即可恢复。",
+		Title: i18n.T(lang, i18n.KeyNotifyCompactMinimizedTitle),
+		Body:  i18n.T(lang, i18n.KeyNotifyCompactMinimizedBody),
 		Sound: &wailsnotifications.NotificationSound{Silent: true},
 	})
 }
@@ -595,6 +607,8 @@ func (a *App) refreshTrayMenu() {
 	showCompact := a.trayShowCompact
 	a.mu.RUnlock()
 
+	a.applyTrayText()
+
 	if showMain == nil || showCompact == nil {
 		return
 	}
@@ -604,6 +618,52 @@ func (a *App) refreshTrayMenu() {
 	// window may have been left behind on a disconnected monitor, and this item
 	// must be able to bring it back into the current work area.
 	showCompact.SetEnabled(true)
+}
+
+// applyTrayText keeps the tray tooltip and menu labels in the current language.
+// Wails v3's MenuItem.SetLabel updates the native item in place (on Windows it
+// calls SetMenuItemInfo through the item implementation), so the tray menu does
+// not have to be rebuilt when the language changes.
+func (a *App) applyTrayText() {
+	a.mu.RLock()
+	lang := a.lang
+	tray := a.tray
+	showMain := a.trayShowMain
+	showCompact := a.trayShowCompact
+	quitItem := a.trayQuit
+	a.mu.RUnlock()
+
+	setMenuItemLabel(showMain, i18n.T(lang, i18n.KeyTrayShowMain))
+	setMenuItemLabel(showCompact, i18n.T(lang, i18n.KeyTrayShowCompact))
+	setMenuItemLabel(quitItem, i18n.T(lang, i18n.KeyTrayQuit))
+
+	if tray == nil {
+		return
+	}
+	tooltip := i18n.T(lang, i18n.KeyTrayTooltip)
+	a.mu.Lock()
+	changed := a.trayTooltip != tooltip
+	a.trayTooltip = tooltip
+	a.mu.Unlock()
+	if changed {
+		tray.SetTooltip(tooltip)
+	}
+}
+
+func setMenuItemLabel(item *application.MenuItem, label string) {
+	if item == nil || item.Label() == label {
+		return
+	}
+	item.SetLabel(label)
+}
+
+// currentLang returns the resolved interface language. It is read through the
+// state lock because SaveBasicSettings can switch it while other goroutines are
+// rendering notifications.
+func (a *App) currentLang() i18n.Lang {
+	a.mu.RLock()
+	defer a.mu.RUnlock()
+	return a.lang
 }
 
 func (a *App) GetMainWindowPlacement() domain.WindowPlacement {

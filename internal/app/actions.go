@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -11,6 +12,7 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
 
@@ -144,7 +146,7 @@ func (a *App) ReloadManagedService(id string) (domain.ManagedService, error) {
 	}
 	if domain.NormalizeType(item.Type) != "nginx" {
 		a.mu.RUnlock()
-		return domain.ManagedService{}, fmt.Errorf("%s 不支持重载", item.Name)
+		return domain.ManagedService{}, errors.New(i18n.Tf(i18n.KeyServiceReloadUnsupported, item.Name))
 	}
 
 	workdir, err := a.startDirectory(item)
@@ -187,14 +189,14 @@ func (a *App) OpenManagedServiceDirectory(id string) error {
 	}
 
 	if err := openDirectory(openDir); err != nil {
-		a.appendLog(command.NewExecutionLog(item, "open-directory", openDir, openDir, false, "", err.Error()))
+		a.appendLog(command.NewExecutionLog(item, domain.LogActionOpenDirectory, "", openDir, openDir, false, "", err.Error()))
 		a.mu.Lock()
 		_ = a.saveLocked()
 		a.mu.Unlock()
 		return err
 	}
 
-	a.appendLog(command.NewExecutionLog(item, "open-directory", openDir, openDir, true, "directory opened", ""))
+	a.appendLog(command.NewExecutionLog(item, domain.LogActionOpenDirectory, "", openDir, openDir, true, "directory opened", ""))
 	a.mu.Lock()
 	_ = a.saveLocked()
 	a.mu.Unlock()

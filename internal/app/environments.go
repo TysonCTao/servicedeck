@@ -1,12 +1,14 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
 	"strings"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 )
 
@@ -104,7 +106,7 @@ func (a *App) UpdateEnvironment(input domain.EnvironmentInput) (domain.Environme
 		return domain.EnvironmentState{}, fmt.Errorf("environment %q not found", id)
 	}
 	if current.Source != domain.EnvironmentSourceManual {
-		return domain.EnvironmentState{}, fmt.Errorf("自动检测的环境不能编辑，请重新检测")
+		return domain.EnvironmentState{}, errors.New(i18n.Tf(i18n.KeyEnvironmentAutoDetectedReadonly))
 	}
 
 	entry, err := a.prepareManualEnvironment(input, id)
@@ -123,7 +125,7 @@ func (a *App) UpdateEnvironment(input domain.EnvironmentInput) (domain.Environme
 			continue
 		}
 		if a.environments[index].Source != domain.EnvironmentSourceManual {
-			return domain.EnvironmentState{}, fmt.Errorf("自动检测的环境不能编辑，请重新检测")
+			return domain.EnvironmentState{}, errors.New(i18n.Tf(i18n.KeyEnvironmentAutoDetectedReadonly))
 		}
 		entry.ID = id
 		a.environments[index] = entry
@@ -156,7 +158,7 @@ func (a *App) DeleteEnvironment(id string) (domain.EnvironmentState, error) {
 		}
 		found = true
 		if item.Source != domain.EnvironmentSourceManual {
-			return domain.EnvironmentState{}, fmt.Errorf("自动检测的环境不能删除，请重新检测")
+			return domain.EnvironmentState{}, errors.New(i18n.Tf(i18n.KeyEnvironmentAutoDetectedNotDeletable))
 		}
 	}
 	if !found {
@@ -217,7 +219,7 @@ func (a *App) ChooseEnvironmentExecutable(current string) (string, error) {
 	}
 
 	dialog := a.wailsApp.Dialog.OpenFile().
-		SetTitle("选择环境可执行文件").
+		SetTitle(i18n.T(a.currentLang(), i18n.KeyDialogChooseEnvironmentExecutable)).
 		CanChooseFiles(true).
 		CanChooseDirectories(false)
 	if defaultDirectory != "" {
@@ -241,7 +243,7 @@ func (a *App) prepareManualEnvironment(input domain.EnvironmentInput, existingID
 	}
 	executable := strings.TrimSpace(input.Executable)
 	if executable == "" {
-		return domain.EnvironmentEntry{}, fmt.Errorf("可执行文件路径不能为空")
+		return domain.EnvironmentEntry{}, errors.New(i18n.Tf(i18n.KeyEnvironmentExecutablePathRequired))
 	}
 	if absolute, err := filepath.Abs(executable); err == nil {
 		executable = absolute
@@ -277,7 +279,7 @@ func (a *App) prepareManualEnvironment(input domain.EnvironmentInput, existingID
 		Notes:       strings.TrimSpace(input.Notes),
 	}
 	if !available {
-		entry.Error = "未找到可执行文件"
+		entry.Error = i18n.T(a.currentLang(), i18n.KeyEnvironmentExecutableMissing)
 	}
 	return entry, nil
 }
@@ -289,7 +291,7 @@ func ensureEnvironmentNotDuplicate(items []domain.EnvironmentEntry, candidate do
 			continue
 		}
 		if environmentIdentity(item.Type, item.Executable) == key {
-			return fmt.Errorf("该环境已存在：%s", item.Name)
+			return errors.New(i18n.Tf(i18n.KeyEnvironmentAlreadyExists, item.Name))
 		}
 	}
 	return nil

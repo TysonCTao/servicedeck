@@ -18,6 +18,23 @@ const (
 
 	CheckResultSuccess = "success"
 	CheckResultError   = "error"
+
+	// StateSchemaVersion is the layout version written to the state file. It
+	// lets a load migrate fields that older builds wrote as display text.
+	StateSchemaVersion = 1
+
+	// NotesKind* mark notes that the application regenerates, so refreshing a
+	// service can replace them without matching on localized text.
+	NotesKindOllamaModels   = "notes.ollama.models"
+	NotesKindWindowsService = "notes.windowsService"
+	NotesKindDockerImport   = "notes.docker.import"
+
+	// Language* are the persisted interface language preferences. Only
+	// LanguageSystem defers to the operating system; the rest name a language
+	// the backend can render.
+	LanguageSystem = "system"
+	LanguageZhCN   = "zh-CN"
+	LanguageEnUS   = "en-US"
 )
 
 // StatusCheck records the outcome of the most recent status probe. It is kept
@@ -51,6 +68,8 @@ type ManagedService struct {
 	IsService     bool         `json:"isService"`
 	ServiceName   string       `json:"serviceName"`
 	Notes         string       `json:"notes"`
+	NotesKind     string       `json:"notesKind,omitempty"`
+	NotesArgs     []string     `json:"notesArgs,omitempty"`
 	LastUpdated   string       `json:"lastUpdated"`
 	StatusCheck   *StatusCheck `json:"statusCheck,omitempty"`
 }
@@ -96,10 +115,11 @@ type ManagedServiceDefaults struct {
 }
 
 type BasicSettings struct {
-	StatusRefreshDelaySeconds int  `json:"statusRefreshDelaySeconds"`
-	LaunchAtStartup           bool `json:"launchAtStartup"`
-	LaunchCompactOnStartup    bool `json:"launchCompactOnStartup"`
-	AutoCheckUpdates          bool `json:"autoCheckUpdates"`
+	StatusRefreshDelaySeconds int    `json:"statusRefreshDelaySeconds"`
+	LaunchAtStartup           bool   `json:"launchAtStartup"`
+	LaunchCompactOnStartup    bool   `json:"launchCompactOnStartup"`
+	AutoCheckUpdates          bool   `json:"autoCheckUpdates"`
+	Language                  string `json:"language"`
 }
 
 type ThemeSettings struct {
@@ -111,16 +131,20 @@ type ThemeSettings struct {
 }
 
 type ExecutionLog struct {
-	Time        string `json:"time"`
-	ServiceID   string `json:"serviceId"`
-	ServiceName string `json:"serviceName"`
-	ServiceType string `json:"serviceType"`
-	Action      string `json:"action"`
-	Command     string `json:"command"`
-	Workdir     string `json:"workdir"`
-	Success     bool   `json:"success"`
-	Output      string `json:"output"`
-	Error       string `json:"error"`
+	Time            string            `json:"time"`
+	ServiceID       string            `json:"serviceId"`
+	ServiceName     string            `json:"serviceName"`
+	ServiceType     string            `json:"serviceType"`
+	ServiceTypeKey  string            `json:"serviceTypeKey,omitempty"`
+	ServiceTypeArgs map[string]string `json:"serviceTypeArgs,omitempty"`
+	Action          string            `json:"action"`
+	ActionKey       string            `json:"actionKey,omitempty"`
+	ActionArgs      map[string]string `json:"actionArgs,omitempty"`
+	Command         string            `json:"command"`
+	Workdir         string            `json:"workdir"`
+	Success         bool              `json:"success"`
+	Output          string            `json:"output"`
+	Error           string            `json:"error"`
 }
 
 type ServiceResourceMetrics struct {
@@ -135,6 +159,7 @@ type ServiceResourceMetrics struct {
 }
 
 type AppState struct {
+	SchemaVersion            int                      `json:"schemaVersion,omitempty"`
 	Items                    []ManagedService         `json:"items"`
 	DockerContainers         []DockerContainer        `json:"dockerContainers"`
 	Environments             []EnvironmentEntry       `json:"environments,omitempty"`
@@ -158,6 +183,10 @@ type SettingsState struct {
 	DataFile      string                   `json:"dataFile"`
 	Logs          []ExecutionLog           `json:"logs"`
 	LastUpdated   string                   `json:"lastUpdated"`
+	// ResolvedLanguage is the concrete language the backend renders, so a
+	// window without a cached preference can start in the right language
+	// instead of guessing what "system" resolves to.
+	ResolvedLanguage string `json:"resolvedLanguage,omitempty"`
 }
 
 type ManagedServiceLogSnapshot struct {

@@ -4,6 +4,7 @@ package integration
 
 import (
 	"context"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -12,6 +13,7 @@ import (
 	"strings"
 	"time"
 
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
 
@@ -53,7 +55,7 @@ func isRegularFile(path string) bool {
 func DetectOllamaInstallation() (OllamaInstallation, error) {
 	executable := findOllamaExecutable()
 	if executable == "" {
-		return OllamaInstallation{}, fmt.Errorf("未检测到 Ollama 安装")
+		return OllamaInstallation{}, errors.New(i18n.Tf(i18n.KeyOllamaNotInstalled))
 	}
 	installation := OllamaInstallation{
 		Executable:       executable,
@@ -103,7 +105,7 @@ func ListOllamaVersion(executable string) (string, error) {
 	}
 	matches := environmentVersionPattern.FindStringSubmatch(string(output))
 	if len(matches) < 2 {
-		return "", fmt.Errorf("无法识别 Ollama 版本输出")
+		return "", errors.New(i18n.Tf(i18n.KeyOllamaVersionOutputUnrecognized))
 	}
 	return matches[1], nil
 }

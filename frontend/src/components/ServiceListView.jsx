@@ -5,6 +5,7 @@ import ServiceListMetrics from "./ServiceListMetrics";
 import { hasActiveTextSelection } from "../utils/selection";
 import { splitDisplayName } from "../utils/format";
 import { serviceStatusView } from "../utils/status";
+import { t } from "../i18n";
 
 export default function ServiceListView({
   services,
@@ -18,16 +19,16 @@ export default function ServiceListView({
   if (!services.length) return null;
 
   return (
-    <div className="service-list" role="table" aria-label="服务列表">
+    <div className="service-list" role="table" aria-label={t("services.listAria")}>
       <div className="service-list-header" role="row">
-        <span>服务</span>
-        <span>类型</span>
-        <span>端口</span>
-        <span>状态</span>
-        <span>运行时长</span>
+        <span>{t("nav.services")}</span>
+        <span>{t("vm.env.form.type")}</span>
+        <span>{t("vm.services.form.ports")}</span>
+        <span>{t("services.form.status")}</span>
+        <span>{t("vm.overview.uptime")}</span>
         <span>CPU</span>
-        <span>内存</span>
-        <span>操作</span>
+        <span>{t("services.metrics.memoryLabel")}</span>
+        <span>{t("vm.actionFallback")}</span>
       </div>
       {services.map((service) => {
         const view = serviceStatusView(service);
@@ -48,9 +49,9 @@ export default function ServiceListView({
                 </span>
                 <span className="service-row-title" title={service.name}>{identity.title}</span>
                 {service.version ? (
-                  <span className="service-row-version" title={`版本 ${service.version}`}>{service.version}</span>
+                  <span className="service-row-version" title={t("services.versionTitle", { version: service.version })}>{service.version}</span>
                 ) : null}
-                {service.pinned ? <img className="row-pin-img" src={pinFillIcon} alt="" aria-label="已置顶" title="已置顶" /> : null}
+                {service.pinned ? <img className="row-pin-img" src={pinFillIcon} alt="" aria-label={t("services.pinned")} title={t("services.pinned")} /> : null}
               </div>
               {identity.detail ? (
                 <span className="service-row-instance" title={service.name}>{identity.detail}</span>
@@ -60,7 +61,7 @@ export default function ServiceListView({
             <span className="service-row-ports" title={service.ports?.join(", ") || ""}>
               {service.ports?.length
                 ? service.ports.join(", ")
-                : (service.source === "windows-service" ? "未监听" : "—")}
+                : (service.source === "windows-service" ? t("services.ports.notListening") : "—")}
             </span>
             <span className={`status-pill ${view.tone}`} title={view.error || undefined}>
               <span className="status-dot" />

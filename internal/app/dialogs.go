@@ -4,6 +4,8 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
+
+	"servicedeck/internal/i18n"
 )
 
 func (a *App) ChooseInstallDirectory(current string) (string, error) {
@@ -23,7 +25,7 @@ func (a *App) ChooseInstallDirectory(current string) (string, error) {
 	}
 
 	dialog := a.wailsApp.Dialog.OpenFile().
-		SetTitle("选择服务安装目录").
+		SetTitle(i18n.T(a.currentLang(), i18n.KeyDialogChooseInstallDirectory)).
 		CanChooseFiles(false).
 		CanChooseDirectories(true)
 	if strings.TrimSpace(defaultDirectory) != "" {

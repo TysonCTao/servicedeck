@@ -126,7 +126,7 @@ func (r *Runner) execute(item domain.ManagedService, command string, workdir str
 	if command == "" {
 		err := fmt.Errorf("%s missing executable command", item.Name)
 		if writeLog {
-			r.log(NewExecutionLog(item, "command", command, workdir, false, "", err.Error()))
+			r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, "", err.Error()))
 		}
 		return "", err
 	}
@@ -138,7 +138,7 @@ func (r *Runner) execute(item domain.ManagedService, command string, workdir str
 	if err != nil {
 		execErr := classifyError(fmt.Errorf("%s command setup failed: %w", item.Name, err), ErrCommandSetup)
 		if writeLog {
-			r.log(NewExecutionLog(item, "command", command, workdir, false, "", execErr.Error()))
+			r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, "", execErr.Error()))
 		}
 		return "", execErr
 	}
@@ -154,14 +154,14 @@ func (r *Runner) execute(item domain.ManagedService, command string, workdir str
 	if ctx.Err() == context.DeadlineExceeded {
 		execErr := classifyError(fmt.Errorf("%s command timed out: %s", item.Name, command), ErrCommandTimeout)
 		if writeLog {
-			r.log(NewExecutionLog(item, "command", command, workdir, false, text, execErr.Error()))
+			r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, text, execErr.Error()))
 		}
 		return text, execErr
 	}
 	if err != nil {
 		if isAllowedExitCode(err, allowedExitCodes...) {
 			if writeLog {
-				r.log(NewExecutionLog(item, "command", command, workdir, true, text, ""))
+				r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, true, text, ""))
 			}
 			return text, nil
 		}
@@ -170,13 +170,13 @@ func (r *Runner) execute(item domain.ManagedService, command string, workdir str
 			execErr = fmt.Errorf("%s command failed: %w\n%s", item.Name, err, text)
 		}
 		if writeLog {
-			r.log(NewExecutionLog(item, "command", command, workdir, false, text, execErr.Error()))
+			r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, text, execErr.Error()))
 		}
 		return text, execErr
 	}
 
 	if writeLog {
-		r.log(NewExecutionLog(item, "command", command, workdir, true, text, ""))
+		r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, true, text, ""))
 	}
 	return text, nil
 }
@@ -186,14 +186,14 @@ func (r *Runner) RunDetached(item domain.ManagedService, command string, workdir
 	command = normalizeShellCommand(command)
 	if command == "" {
 		err := fmt.Errorf("%s missing executable command", item.Name)
-		r.log(NewExecutionLog(item, "command", command, workdir, false, "", err.Error()))
+		r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, "", err.Error()))
 		return err
 	}
 
 	cmd, cleanup, err := r.newShellCommand(context.Background(), command)
 	if err != nil {
 		execErr := classifyError(fmt.Errorf("%s command setup failed: %w", item.Name, err), ErrCommandSetup)
-		r.log(NewExecutionLog(item, "command", command, workdir, false, "", execErr.Error()))
+		r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, "", execErr.Error()))
 		return execErr
 	}
 
@@ -204,7 +204,7 @@ func (r *Runner) RunDetached(item domain.ManagedService, command string, workdir
 	if err := cmd.Start(); err != nil {
 		cleanup()
 		execErr := fmt.Errorf("%s command failed: %w", item.Name, err)
-		r.log(NewExecutionLog(item, "command", command, workdir, false, "", execErr.Error()))
+		r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, false, "", execErr.Error()))
 		return execErr
 	}
 
@@ -213,7 +213,7 @@ func (r *Runner) RunDetached(item domain.ManagedService, command string, workdir
 		cleanup()
 	}()
 
-	r.log(NewExecutionLog(item, "command", command, workdir, true, "detached start issued", ""))
+	r.log(NewExecutionLog(item, domain.LogActionCommand, "", command, workdir, true, "detached start issued", ""))
 	return nil
 }
 
@@ -299,19 +299,24 @@ func (r *Runner) newShellCommand(ctx context.Context, command string) (*exec.Cmd
 	return cmd, func() {}, nil
 }
 
-func NewExecutionLog(item domain.ManagedService, action string, command string, workdir string, success bool, output string, errText string) domain.ExecutionLog {
-	return domain.ExecutionLog{
+func NewExecutionLog(item domain.ManagedService, action domain.LogActionKey, actionName string, command string, workdir string, success bool, output string, errText string) domain.ExecutionLog {
+	entry := domain.ExecutionLog{
 		Time:        time.Now().Format("2006-01-02 15:04:05"),
 		ServiceID:   item.ID,
 		ServiceName: item.Name,
 		ServiceType: item.Type,
-		Action:      action,
+		Action:      domain.LogActionText(action, actionName),
+		ActionKey:   string(action),
 		Command:     strings.TrimSpace(command),
 		Workdir:     strings.TrimSpace(workdir),
 		Success:     success,
 		Output:      strings.TrimSpace(output),
 		Error:       strings.TrimSpace(errText),
 	}
+	if name := strings.TrimSpace(actionName); name != "" {
+		entry.ActionArgs = map[string]string{"name": name}
+	}
+	return entry
 }
 
 func FormatLogsForExport(logs []domain.ExecutionLog) string {

@@ -3,12 +3,13 @@
 package app
 
 import (
-	"fmt"
+	"errors"
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 )
 
 func (a *App) runWinRMCommand(vm domain.VirtualMachine, password, commandText string, timeout time.Duration) (string, error) {
-	return "", fmt.Errorf("WinRM 远程执行仅在 Windows 上可用")
+	return "", errors.New(i18n.Tf(i18n.KeyVMWinRMUnsupported))
 }

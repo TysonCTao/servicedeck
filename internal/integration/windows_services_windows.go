@@ -11,6 +11,7 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 )
 
 type windowsServiceRecord struct {
@@ -63,7 +64,7 @@ func ListWindowsServiceCandidates(r *command.Runner) ([]domain.WindowsServiceCan
 
 	portsByService, err := ListWindowsServiceListeningPorts(r)
 	if err != nil {
-		return nil, fmt.Errorf("读取 Windows 服务实际监听端口失败: %w", err)
+		return nil, fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyWindowsServicePortReadFailed), err)
 	}
 	for index := range candidates {
 		candidates[index].Ports = append([]string(nil), portsByService[strings.ToLower(strings.TrimSpace(candidates[index].Name))]...)

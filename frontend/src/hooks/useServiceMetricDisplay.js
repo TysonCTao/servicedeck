@@ -1,5 +1,6 @@
 import { useResourceUptime } from "./useResourceUptime";
 import { formatMetricPercent, formatUptime } from "../utils/format";
+import { t } from "../i18n";
 
 // Shared display values for card and list metric groups.
 export function useServiceMetricDisplay(metrics) {
@@ -11,7 +12,7 @@ export function useServiceMetricDisplay(metrics) {
     cpuLabel: running ? formatMetricPercent(metrics.cpuPercent) : "—",
     memoryLabel: running ? formatMetricPercent(metrics.memoryPercent) : "—",
     tooltip: running
-      ? "CPU 占比按整机 CPU 计算"
-      : (metrics?.error || (metrics ? "服务未运行，暂无资源数据" : "正在采集资源数据")),
+      ? t("services.metrics.cpuTooltip")
+      : (metrics?.error || (metrics ? t("services.metrics.stopped") : t("services.metrics.loading"))),
   };
 }

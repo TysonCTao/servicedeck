@@ -29,9 +29,9 @@ func (a *App) refreshManagedServiceStatus(id string, writeLog bool) (domain.Mana
 	// Status detection runs external commands, so it must happen outside the
 	// state lock. The lock is only held for the final state update.
 	status, detectErr := a.runner.DetectStatus(item, writeLog)
-	ollamaNotes := ""
+	var ollamaModels []string
 	if domain.NormalizeType(item.Type) == domain.TypeOllama {
-		ollamaNotes = a.ollamaModelNotes(item.Path)
+		ollamaModels = a.ollamaModels(item.Path)
 	}
 
 	a.mu.Lock()
@@ -52,8 +52,8 @@ func (a *App) refreshManagedServiceStatus(id string, writeLog bool) (domain.Mana
 		current.Status = status
 	}
 	current.StatusCheck = check
-	if ollamaNotes != "" && domain.IsOllamaModelsNotes(current.Notes) {
-		current.Notes = ollamaNotes
+	if len(ollamaModels) > 0 && domain.IsOllamaNotes(current) {
+		domain.SetOllamaModelsNotes(&current, ollamaModels)
 	}
 	current.LastUpdated = a.nowLabel()
 	a.managedServices[current.ID] = current
@@ -86,7 +86,7 @@ func (a *App) RefreshAllManagedServicesStatuses() error {
 	type probeResult struct {
 		id     string
 		status string
-		notes  string
+		models []string
 		err    error
 	}
 
@@ -102,11 +102,11 @@ func (a *App) RefreshAllManagedServicesStatuses() error {
 			defer func() { <-semaphore }()
 
 			status, err := a.runner.DetectStatus(item, false)
-			ollamaNotes := ""
+			var ollamaModels []string
 			if domain.NormalizeType(item.Type) == domain.TypeOllama {
-				ollamaNotes = a.ollamaModelNotes(item.Path)
+				ollamaModels = a.ollamaModels(item.Path)
 			}
-			results <- probeResult{id: item.ID, status: status, notes: ollamaNotes, err: err}
+			results <- probeResult{id: item.ID, status: status, models: ollamaModels, err: err}
 		}(item)
 	}
 	wg.Wait()
@@ -133,8 +133,8 @@ func (a *App) RefreshAllManagedServicesStatuses() error {
 			current.Status = result.status
 		}
 		current.StatusCheck = check
-		if result.notes != "" && domain.IsOllamaModelsNotes(current.Notes) {
-			current.Notes = result.notes
+		if len(result.models) > 0 && domain.IsOllamaNotes(current) {
+			domain.SetOllamaModelsNotes(&current, result.models)
 		}
 		current.LastUpdated = a.nowLabel()
 		a.managedServices[current.ID] = current

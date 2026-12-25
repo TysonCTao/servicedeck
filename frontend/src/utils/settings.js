@@ -1,4 +1,11 @@
 const STORAGE_KEY = "servicedeck.basic-settings";
+const LANGUAGE_VALUES = ["system", "zh-CN", "en-US"];
+
+// Language is stored as "system" until the backend resolves it to a concrete
+// locale, so every form/payload conversion keeps the raw selector value.
+function normalizeLanguage(language) {
+  return LANGUAGE_VALUES.includes(language) ? language : "system";
+}
 
 export function defaultBasicSettingsFormValue() {
   return {
@@ -6,6 +13,7 @@ export function defaultBasicSettingsFormValue() {
     launchAtStartup: false,
     launchCompactOnStartup: false,
     autoCheckUpdates: false,
+    language: "system",
   };
 }
 
@@ -19,6 +27,7 @@ export function emptyBasicSettingsForm() {
     launchAtStartup: false,
     launchCompactOnStartup: false,
     autoCheckUpdates: false,
+    language: "system",
   };
 }
 
@@ -29,6 +38,7 @@ export function toBasicSettingsForm(settings) {
     launchAtStartup: Boolean(next.launchAtStartup),
     launchCompactOnStartup: Boolean(next.launchCompactOnStartup),
     autoCheckUpdates: Boolean(next.autoCheckUpdates),
+    language: normalizeLanguage(next.language),
   };
 }
 
@@ -39,6 +49,7 @@ export function toBasicSettingsPayload(form) {
     launchAtStartup: Boolean(form.launchAtStartup),
     launchCompactOnStartup: Boolean(form.launchCompactOnStartup),
     autoCheckUpdates: Boolean(form.autoCheckUpdates),
+    language: normalizeLanguage(form.language),
   };
 }
 
@@ -56,6 +67,7 @@ export function readPersistedBasicSettings() {
       launchAtStartup: Boolean(parsed.launchAtStartup),
       launchCompactOnStartup: Boolean(parsed.launchCompactOnStartup),
       autoCheckUpdates: Boolean(parsed.autoCheckUpdates),
+      language: normalizeLanguage(parsed.language),
     };
   } catch (error) {
     return null;

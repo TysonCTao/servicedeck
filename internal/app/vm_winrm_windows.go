@@ -5,6 +5,7 @@ package app
 import (
 	"context"
 	"encoding/base64"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -13,6 +14,7 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
 
@@ -55,7 +57,7 @@ func buildWinRMInvokeScript(vm domain.VirtualMachine, commandText string) string
 
 func (a *App) runWinRMCommand(vm domain.VirtualMachine, password, commandText string, timeout time.Duration) (string, error) {
 	if strings.TrimSpace(password) == "" {
-		return "", fmt.Errorf("WinRM 需要配置登录密码")
+		return "", errors.New(i18n.Tf(i18n.KeyVMWinRMPasswordRequired))
 	}
 	if timeout <= 0 {
 		timeout = 20 * time.Second
@@ -89,7 +91,7 @@ func (a *App) runWinRMCommand(vm domain.VirtualMachine, password, commandText st
 	output, runErr := cmd.CombinedOutput()
 	text := command.DecodeOutput(output)
 	if ctx.Err() == context.DeadlineExceeded {
-		return text, fmt.Errorf("WinRM 命令超时")
+		return text, errors.New(i18n.Tf(i18n.KeyVMWinRMCommandTimeout))
 	}
 	if runErr != nil {
 		if text != "" {

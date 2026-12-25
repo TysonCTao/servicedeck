@@ -6,6 +6,7 @@ import (
 	"bufio"
 	"encoding/base64"
 	"encoding/json"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -18,6 +19,7 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
 
@@ -368,7 +370,7 @@ func GetVirtualMachineState(r *command.Runner, provider, ref string) (string, st
 	provider = domain.NormalizeVMProvider(provider)
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
-		return domain.VMStatusUnknown, "", fmt.Errorf("服务器标识为空")
+		return domain.VMStatusUnknown, "", errors.New(i18n.Tf(i18n.KeyVMIdentifierEmpty))
 	}
 
 	switch provider {
@@ -380,7 +382,7 @@ func GetVirtualMachineState(r *command.Runner, provider, ref string) (string, st
 		}
 		detail := strings.TrimSpace(output)
 		if detail == "" {
-			return domain.VMStatusUnknown, "", fmt.Errorf("未读取到 Hyper-V 服务器状态")
+			return domain.VMStatusUnknown, "", errors.New(i18n.Tf(i18n.KeyVMHyperVStatusUnavailable))
 		}
 		return domain.NormalizeVMStatus(detail), detail, nil
 
@@ -398,7 +400,7 @@ func GetVirtualMachineState(r *command.Runner, provider, ref string) (string, st
 			}
 		}
 		if detail == "" {
-			return domain.VMStatusUnknown, "", fmt.Errorf("未读取到 VirtualBox 服务器状态")
+			return domain.VMStatusUnknown, "", errors.New(i18n.Tf(i18n.KeyVMVirtualBoxStatusUnavailable))
 		}
 		return domain.NormalizeVMStatus(detail), detail, nil
 
@@ -422,7 +424,7 @@ func GetVirtualMachineState(r *command.Runner, provider, ref string) (string, st
 		}
 		return domain.VMStatusStopped, "NotFound", nil
 	default:
-		return domain.VMStatusUnknown, "", fmt.Errorf("该服务器类型不支持本地状态探测")
+		return domain.VMStatusUnknown, "", errors.New(i18n.Tf(i18n.KeyVMStatusProbeUnsupported))
 	}
 }
 
@@ -430,7 +432,7 @@ func StartVirtualMachine(r *command.Runner, provider, ref string) error {
 	provider = domain.NormalizeVMProvider(provider)
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
-		return fmt.Errorf("服务器标识为空")
+		return errors.New(i18n.Tf(i18n.KeyVMIdentifierEmpty))
 	}
 	switch provider {
 	case domain.VMProviderHyperV:
@@ -447,7 +449,7 @@ func StartVirtualMachine(r *command.Runner, provider, ref string) error {
 		_, err := r.RunRaw("wsl.exe -d "+quoteWindowsArgument(ref)+" -e true", "", 30*time.Second)
 		return err
 	default:
-		return fmt.Errorf("该服务器类型不支持本地启动，请手动启动或在服务器平台中操作")
+		return errors.New(i18n.Tf(i18n.KeyVMLocalStartUnsupported))
 	}
 }
 
@@ -455,7 +457,7 @@ func StopVirtualMachine(r *command.Runner, provider, ref string) error {
 	provider = domain.NormalizeVMProvider(provider)
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
-		return fmt.Errorf("服务器标识为空")
+		return errors.New(i18n.Tf(i18n.KeyVMIdentifierEmpty))
 	}
 	switch provider {
 	case domain.VMProviderHyperV:
@@ -472,7 +474,7 @@ func StopVirtualMachine(r *command.Runner, provider, ref string) error {
 		_, err := r.RunRaw("wsl.exe --terminate "+quoteWindowsArgument(ref), "", 30*time.Second)
 		return err
 	default:
-		return fmt.Errorf("该服务器类型不支持本地关机，请手动关闭或在服务器平台中操作")
+		return errors.New(i18n.Tf(i18n.KeyVMLocalStopUnsupported))
 	}
 }
 
@@ -481,26 +483,26 @@ func OpenVirtualMachineConsole(provider, ref string) error {
 	provider = domain.NormalizeVMProvider(provider)
 	ref = strings.TrimSpace(ref)
 	if ref == "" {
-		return fmt.Errorf("服务器标识为空")
+		return errors.New(i18n.Tf(i18n.KeyVMIdentifierEmpty))
 	}
 	switch provider {
 	case domain.VMProviderHyperV:
 		if err := exec.Command("vmconnect.exe", "localhost", ref).Start(); err != nil {
-			return fmt.Errorf("打开 Hyper-V 控制台失败: %w", err)
+			return fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMHyperVConsoleFailed), err)
 		}
 		return nil
 	case domain.VMProviderVirtualBox:
 		if err := exec.Command("VirtualBox", "--startvm", ref).Start(); err != nil {
-			return fmt.Errorf("打开 VirtualBox 控制台失败: %w", err)
+			return fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMVirtualBoxConsoleFailed), err)
 		}
 		return nil
 	case domain.VMProviderVMware:
 		if err := exec.Command("explorer.exe", ref).Start(); err != nil {
-			return fmt.Errorf("打开 VMware 控制台失败: %w", err)
+			return fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMVMwareConsoleFailed), err)
 		}
 		return nil
 	default:
-		return fmt.Errorf("该服务器类型没有可打开的控制台")
+		return errors.New(i18n.Tf(i18n.KeyVMConsoleUnsupported))
 	}
 }
 

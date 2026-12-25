@@ -3,30 +3,31 @@
 package integration
 
 import (
-	"fmt"
+	"errors"
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 )
 
 func ScanVirtualMachines(r *command.Runner) ([]domain.VirtualMachineScanCandidate, error) {
-	return nil, fmt.Errorf("服务器扫描仅在 Windows 上可用")
+	return nil, errors.New(i18n.Tf(i18n.KeyVMScanPlatformUnsupported))
 }
 
 func GetVirtualMachineState(r *command.Runner, provider, ref string) (string, string, error) {
-	return domain.VMStatusUnknown, "", fmt.Errorf("服务器状态探测仅在 Windows 上可用")
+	return domain.VMStatusUnknown, "", errors.New(i18n.Tf(i18n.KeyVMStatusProbePlatformUnsupported))
 }
 
 func StartVirtualMachine(r *command.Runner, provider, ref string) error {
-	return fmt.Errorf("服务器启动仅在 Windows 上可用")
+	return errors.New(i18n.Tf(i18n.KeyVMStartPlatformUnsupported))
 }
 
 func StopVirtualMachine(r *command.Runner, provider, ref string) error {
-	return fmt.Errorf("服务器关机仅在 Windows 上可用")
+	return errors.New(i18n.Tf(i18n.KeyVMStopPlatformUnsupported))
 }
 
 func OpenVirtualMachineConsole(provider, ref string) error {
-	return fmt.Errorf("服务器控制台仅在 Windows 上可用")
+	return errors.New(i18n.Tf(i18n.KeyVMConsolePlatformUnsupported))
 }
 
 func VirtualMachineProviderSupportsControl(provider string) bool {

@@ -17,6 +17,7 @@ import (
 	wailsnotifications "github.com/wailsapp/wails/v3/pkg/services/notifications"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
 
@@ -126,11 +127,11 @@ func (a *App) notifyUpdateAvailable(status domain.UpdateStatus) {
 	if a.notifier == nil {
 		return
 	}
-	body := fmt.Sprintf("发现新版本 %s，当前版本 v%s。点击此通知可直接更新。", status.LatestVersion, status.CurrentVersion)
+	lang := a.currentLang()
 	_ = a.notifier.SendNotification(wailsnotifications.NotificationOptions{
 		ID:    updateNotificationID,
-		Title: "ServiceDeck 有新版本可用",
-		Body:  body,
+		Title: i18n.T(lang, i18n.KeyUpdateAvailableTitle),
+		Body:  i18n.T(lang, i18n.KeyUpdateAvailableBody, status.LatestVersion, status.CurrentVersion),
 		Sound: &wailsnotifications.NotificationSound{Silent: true},
 	})
 }
@@ -148,7 +149,7 @@ func (a *App) DownloadAndInstallUpdate() error {
 	}
 	latestVersion := strings.TrimSpace(release.TagName)
 	if !domain.IsNewerVersion(domain.AppVersion, latestVersion) {
-		return errors.New("当前已是最新版本")
+		return errors.New(i18n.Tf(i18n.KeyUpdateAlreadyLatest))
 	}
 	asset, err := selectUpdateAsset(release.Assets)
 	if err != nil {
@@ -156,11 +157,11 @@ func (a *App) DownloadAndInstallUpdate() error {
 	}
 	executablePath, err := os.Executable()
 	if err != nil {
-		return fmt.Errorf("无法定位当前程序：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateLocateProgramFailed), err)
 	}
 	executablePath, err = filepath.Abs(executablePath)
 	if err != nil {
-		return fmt.Errorf("无法定位当前程序：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateLocateProgramFailed), err)
 	}
 	executableDir := filepath.Dir(executablePath)
 
@@ -190,7 +191,7 @@ func (a *App) notifyUpdateInstallFailure(err error) {
 	}
 	_ = a.notifier.SendNotification(wailsnotifications.NotificationOptions{
 		ID:    "servicedeck-update-failed",
-		Title: "ServiceDeck 更新失败",
+		Title: i18n.T(a.currentLang(), i18n.KeyUpdateFailedTitle),
 		Body:  err.Error(),
 		Sound: &wailsnotifications.NotificationSound{Silent: true},
 	})
@@ -225,31 +226,31 @@ func selectUpdateAsset(assets []githubReleaseAsset) (githubReleaseAsset, error) 
 			return asset, nil
 		}
 	}
-	return githubReleaseAsset{}, errors.New("该发布版本没有可用的 Windows 更新程序")
+	return githubReleaseAsset{}, errors.New(i18n.Tf(i18n.KeyUpdateAssetMissing))
 }
 
 func downloadUpdateAsset(asset githubReleaseAsset, directory string) (string, error) {
 	if !strings.HasPrefix(strings.ToLower(asset.BrowserDownloadURL), "https://") {
-		return "", errors.New("更新下载地址无效")
+		return "", errors.New(i18n.Tf(i18n.KeyUpdateDownloadURLInvalid))
 	}
 	request, err := http.NewRequest(http.MethodGet, asset.BrowserDownloadURL, nil)
 	if err != nil {
-		return "", fmt.Errorf("无法创建下载请求：%w", err)
+		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadRequestFailed), err)
 	}
 	request.Header.Set("User-Agent", "ServiceDeck/"+domain.AppVersion)
 	client := &http.Client{Timeout: updateDownloadTimeout}
 	response, err := client.Do(request)
 	if err != nil {
-		return "", fmt.Errorf("下载更新失败：%w", err)
+		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadFailed), err)
 	}
 	defer response.Body.Close()
 	if response.StatusCode != http.StatusOK {
-		return "", fmt.Errorf("下载更新失败：GitHub 返回 HTTP %d", response.StatusCode)
+		return "", errors.New(i18n.Tf(i18n.KeyUpdateDownloadHTTPStatus, response.StatusCode))
 	}
 
 	file, err := os.CreateTemp(directory, "servicedeck-update-*.exe")
 	if err != nil {
-		return "", fmt.Errorf("无法写入程序目录：%w", err)
+		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateWriteProgramDirFailed), err)
 	}
 	path := file.Name()
 	cleanup := func() {
@@ -260,26 +261,26 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory string) (string, er
 	written, err := io.Copy(io.MultiWriter(file, hasher), response.Body)
 	if err != nil {
 		cleanup()
-		return "", fmt.Errorf("下载更新失败：%w", err)
+		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateDownloadFailed), err)
 	}
 	if err := file.Close(); err != nil {
 		cleanup()
-		return "", fmt.Errorf("保存更新文件失败：%w", err)
+		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateSaveFileFailed), err)
 	}
 	if asset.Size > 0 && written != asset.Size {
 		_ = os.Remove(path)
-		return "", errors.New("更新文件大小校验失败")
+		return "", errors.New(i18n.Tf(i18n.KeyUpdateSizeCheckFailed))
 	}
 	if strings.TrimSpace(asset.Digest) != "" {
 		expected := normalizeSHA256Digest(asset.Digest)
 		if expected == "" {
 			_ = os.Remove(path)
-			return "", errors.New("更新文件校验信息无效")
+			return "", errors.New(i18n.Tf(i18n.KeyUpdateChecksumInfoInvalid))
 		}
 		actual := strings.ToLower(hex.EncodeToString(hasher.Sum(nil)))
 		if actual != expected {
 			_ = os.Remove(path)
-			return "", errors.New("更新文件校验失败")
+			return "", errors.New(i18n.Tf(i18n.KeyUpdateChecksumMismatch))
 		}
 	}
 	if err := validateWindowsExecutable(path); err != nil {
@@ -304,12 +305,12 @@ func normalizeSHA256Digest(value string) string {
 func validateWindowsExecutable(path string) error {
 	file, err := os.Open(path)
 	if err != nil {
-		return fmt.Errorf("无法读取更新文件：%w", err)
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateReadFileFailed), err)
 	}
 	defer file.Close()
 	header := make([]byte, 2)
 	if _, err := io.ReadFull(file, header); err != nil || header[0] != 'M' || header[1] != 'Z' {
-		return errors.New("下载的更新文件不是有效的 Windows 程序")
+		return errors.New(i18n.Tf(i18n.KeyUpdateInvalidExecutable))
 	}
 	return nil
 }
@@ -317,7 +318,7 @@ func validateWindowsExecutable(path string) error {
 func fetchLatestRelease() (githubRelease, error) {
 	request, err := http.NewRequest(http.MethodGet, updateLatestReleaseURL, nil)
 	if err != nil {
-		return githubRelease{}, fmt.Errorf("无法创建版本检查请求：%w", err)
+		return githubRelease{}, fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateCheckRequestFailed), err)
 	}
 	request.Header.Set("Accept", "application/vnd.github+json")
 	request.Header.Set("User-Agent", "ServiceDeck/"+domain.AppVersion)
@@ -325,26 +326,26 @@ func fetchLatestRelease() (githubRelease, error) {
 	client := &http.Client{Timeout: updateCheckTimeout}
 	response, err := client.Do(request)
 	if err != nil {
-		return githubRelease{}, fmt.Errorf("无法连接 GitHub：%w", err)
+		return githubRelease{}, fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateGitHubUnreachable), err)
 	}
 	defer response.Body.Close()
 	switch response.StatusCode {
 	case http.StatusOK:
 	case http.StatusNotFound:
-		return githubRelease{}, errors.New("GitHub 仓库还没有发布版本")
+		return githubRelease{}, errors.New(i18n.Tf(i18n.KeyUpdateNoRelease))
 	case http.StatusForbidden:
-		return githubRelease{}, errors.New("GitHub 访问受限，请稍后再试")
+		return githubRelease{}, errors.New(i18n.Tf(i18n.KeyUpdateGitHubRateLimited))
 	default:
-		return githubRelease{}, fmt.Errorf("GitHub 返回了 HTTP %d", response.StatusCode)
+		return githubRelease{}, errors.New(i18n.Tf(i18n.KeyUpdateGitHubHTTPStatus, response.StatusCode))
 	}
 
 	var release githubRelease
 	if err := json.NewDecoder(io.LimitReader(response.Body, 1<<20)).Decode(&release); err != nil {
-		return githubRelease{}, fmt.Errorf("无法解析 GitHub 发布信息：%w", err)
+		return githubRelease{}, fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateReleaseParseFailed), err)
 	}
 	release.TagName = strings.TrimSpace(release.TagName)
 	if release.TagName == "" {
-		return githubRelease{}, errors.New("GitHub 发布信息缺少版本号")
+		return githubRelease{}, errors.New(i18n.Tf(i18n.KeyUpdateReleaseVersionMissing))
 	}
 	return release, nil
 }

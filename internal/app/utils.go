@@ -105,5 +105,11 @@ func (a *App) buildManagedService(input domain.ManagedServiceInput, fallbackID s
 		Notes:         notes,
 	}
 
+	// A service created from the Ollama template starts with the generated
+	// model note, so it must stay refreshable like a discovered one.
+	if serviceType == domain.TypeOllama && strings.HasPrefix(notes, domain.OllamaModelsNotesPrefix) {
+		item.NotesKind = domain.NotesKindOllamaModels
+	}
+
 	return domain.EnforcePlatformDefaults(item), nil
 }

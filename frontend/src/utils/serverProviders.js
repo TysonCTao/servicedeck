@@ -1,16 +1,20 @@
+import { t } from "../i18n";
+
+// Provider labels use getters so they follow the active language. Brand names
+// such as AWS or Microsoft Azure keep their original spelling.
 export const CLOUD_PROVIDER_GROUPS = [
   {
-    label: "国内云",
+    get label() { return t("vm.provider.group.domestic"); },
     options: [
-      { value: "aliyun", label: "阿里云", icon: "aliyun" },
-      { value: "tencentcloud", label: "腾讯云", icon: "tencentcloud" },
-      { value: "huaweicloud", label: "华为云", icon: "huaweicloud" },
-      { value: "baiducloud", label: "百度智能云", icon: "baiducloud" },
-      { value: "volcengine", label: "火山引擎", icon: "volcengine" },
+      { value: "aliyun", get label() { return t("vm.provider.aliyun"); }, icon: "aliyun" },
+      { value: "tencentcloud", get label() { return t("vm.provider.tencentcloud"); }, icon: "tencentcloud" },
+      { value: "huaweicloud", get label() { return t("vm.provider.huaweicloud"); }, icon: "huaweicloud" },
+      { value: "baiducloud", get label() { return t("vm.provider.baiducloud"); }, icon: "baiducloud" },
+      { value: "volcengine", get label() { return t("vm.provider.volcengine"); }, icon: "volcengine" },
     ],
   },
   {
-    label: "国际云",
+    get label() { return t("vm.provider.group.intl"); },
     options: [
       { value: "aws", label: "AWS", icon: "aws" },
       { value: "azure", label: "Microsoft Azure", icon: "azure" },
@@ -26,9 +30,9 @@ export const CLOUD_PROVIDER_GROUPS = [
     ],
   },
   {
-    label: "其他",
+    get label() { return t("vm.provider.group.other"); },
     options: [
-      { value: "other", label: "其他 / 自建服务器", icon: "server" },
+      { value: "other", get label() { return t("vm.provider.otherCustom"); }, icon: "server" },
     ],
   },
 ];

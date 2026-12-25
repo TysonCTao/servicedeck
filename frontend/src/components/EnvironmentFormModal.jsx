@@ -5,15 +5,19 @@ import InputWithAction from "./common/InputWithAction";
 import Icon from "./Icon";
 import { chooseEnvironmentExecutable, createEnvironment, updateEnvironment } from "../api/backend";
 import { ENVIRONMENT_TYPES } from "../utils/constants";
+import { t } from "../i18n";
 
-const DEFAULT_ENVIRONMENT_NAMES = new Set([
-  ...ENVIRONMENT_TYPES.map((item) => item.label),
-  "Java JDK",
-  "Java JRE",
-]);
+// Built per call so the type names follow the active language.
+function defaultEnvironmentNames() {
+  return new Set([
+    ...ENVIRONMENT_TYPES.map((item) => item.label),
+    "Java JDK",
+    "Java JRE",
+  ]);
+}
 
 function environmentTypeLabel(type) {
-  return ENVIRONMENT_TYPES.find((item) => item.key === type)?.label || "其他";
+  return ENVIRONMENT_TYPES.find((item) => item.key === type)?.label || t("environment.type.other");
 }
 
 export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
@@ -36,7 +40,7 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
     const nextLabel = environmentTypeLabel(nextType);
     setForm((current) => {
       const currentName = current.name.trim();
-      const shouldRename = currentName === "" || DEFAULT_ENVIRONMENT_NAMES.has(currentName);
+      const shouldRename = currentName === "" || defaultEnvironmentNames().has(currentName);
       return {
         ...current,
         type: nextType,
@@ -54,7 +58,7 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
         setForm((current) => ({ ...current, executable: selected }));
       }
     } catch (pickError) {
-      setError(pickError.message || "选择可执行文件失败");
+      setError(pickError.message || t("environment.form.pickFailed"));
     } finally {
       setPicking(false);
     }
@@ -63,11 +67,11 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
   async function handleSubmit(event) {
     event.preventDefault();
     if (!form.name.trim()) {
-      setError("请填写名称");
+      setError(t("environment.form.nameRequired"));
       return;
     }
     if (!form.executable.trim()) {
-      setError("请填写可执行文件路径");
+      setError(t("vm.env.error.nameRequired"));
       return;
     }
     setSaving(true);
@@ -85,29 +89,29 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
       const next = editing ? await updateEnvironment(payload) : await createEnvironment(payload);
       onSaved?.(next);
     } catch (submitError) {
-      setError(submitError.message || "保存环境失败");
+      setError(submitError.message || t("vm.env.error.saveFailed"));
     } finally {
       setSaving(false);
     }
   }
 
   return (
-    <Modal title={editing ? "编辑环境" : "手动添加环境"} onClose={onClose} panelClassName="environment-form-panel" showClose={false}>
+    <Modal title={editing ? t("environment.form.editTitle") : t("environment.form.createTitle")} onClose={onClose} panelClassName="environment-form-panel" showClose={false}>
       <form className="modal-form-shell" onSubmit={handleSubmit} noValidate>
         <div className="modal-form-scroll">
           <section className="form-section">
             {error ? <div className="environment-error" role="alert">{error}</div> : null}
-            <FormField label={<>名称<span className="required-mark" aria-hidden="true">*</span></>}>
+            <FormField label={<>{t("vm.services.form.name")}<span className="required-mark" aria-hidden="true">*</span></>}>
               <input
                 type="text"
                 value={form.name}
                 onChange={(event) => setForm((current) => ({ ...current, name: event.target.value }))}
-                placeholder="例如：本地 Git"
+                placeholder={t("environment.form.namePlaceholder")}
                 aria-required="true"
               />
             </FormField>
-            <FormField label="类型 *">
-              <div className="environment-type-picker" role="radiogroup" aria-label="环境类型">
+            <FormField label={`${t("vm.env.form.type")} *`}>
+              <div className="environment-type-picker" role="radiogroup" aria-label={t("environment.form.typeAria")}>
                 {ENVIRONMENT_TYPES.map((type) => (
                   <button
                     key={type.key}
@@ -123,52 +127,52 @@ export default function EnvironmentFormModal({ entry, onClose, onSaved }) {
                 ))}
               </div>
             </FormField>
-            <FormField label="版本">
+            <FormField label={t("vm.env.form.version")}>
               <input
                 type="text"
                 value={form.version}
                 onChange={(event) => setForm((current) => ({ ...current, version: event.target.value }))}
-                placeholder="例如：3.12.4，留空会尝试自动检测"
+                placeholder={t("environment.form.versionPlaceholder")}
               />
             </FormField>
-            <FormField label={<>可执行文件<span className="required-mark" aria-hidden="true">*</span></>}>
+            <FormField label={<>{t("environment.field.executable")}<span className="required-mark" aria-hidden="true">*</span></>}>
               <InputWithAction>
                 <input
                   type="text"
                   value={form.executable}
                   onChange={(event) => setForm((current) => ({ ...current, executable: event.target.value }))}
-                  placeholder="例如：C:\Program Files\Git\cmd\git.exe"
+                  placeholder={t("environment.form.executablePlaceholder")}
                   aria-required="true"
                 />
                 <button type="button" className="ghost-button input-action-button" onClick={pickExecutable} disabled={picking}>
-                  {picking ? "选择中..." : "选择"}
+                  {picking ? t("environment.form.picking") : t("settings.defaults.choose")}
                 </button>
               </InputWithAction>
             </FormField>
-            <FormField label="安装目录">
+            <FormField label={t("settings.defaults.installDir")}>
               <input
                 type="text"
                 value={form.installPath}
                 onChange={(event) => setForm((current) => ({ ...current, installPath: event.target.value }))}
-                placeholder="留空则根据可执行文件推断"
+                placeholder={t("environment.form.installDirPlaceholder")}
               />
             </FormField>
-            <FormField label="备注">
+            <FormField label={t("settings.defaults.notes")}>
               <textarea
                 rows="3"
                 value={form.notes}
                 onChange={(event) => setForm((current) => ({ ...current, notes: event.target.value }))}
-                placeholder="可选：补充说明"
+                placeholder={t("common.notesPlaceholder")}
               />
             </FormField>
             <p className="environment-form-hint">
-              版本为空时，仅会对 Git、Node.js、Python、Java 的已知可执行文件尝试读取版本；这里只登记信息，不修改系统 PATH 或 JAVA_HOME。
+              {t("environment.form.hint")}
             </p>
           </section>
         </div>
         <div className="form-actions modal-form-actions">
-          <button type="button" className="ghost-button" onClick={onClose} disabled={saving}>取消</button>
-          <button type="submit" className="primary-button" disabled={saving}>{saving ? "保存中..." : "保存"}</button>
+          <button type="button" className="ghost-button" onClick={onClose} disabled={saving}>{t("common.cancel")}</button>
+          <button type="submit" className="primary-button" disabled={saving}>{saving ? t("vm.services.form.saving") : t("common.save")}</button>
         </div>
       </form>
     </Modal>

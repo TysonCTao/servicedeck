@@ -13,25 +13,30 @@ const (
 	EnvironmentTypeNVM    = "nvm"
 	EnvironmentTypeAgent  = "agent"
 	EnvironmentTypeOther  = "other"
+
+	// SourceDetailRemoteScan marks an entry discovered on a remote server.
+	// The display text stays in SourceDetail until the i18n catalog lands.
+	SourceDetailRemoteScan = "remote-scan"
 )
 
 // EnvironmentEntry describes an installed development toolchain. Detected
 // entries are refreshed from Windows registry/PATH data; manual entries are
 // owned by the user and are never overwritten by detection.
 type EnvironmentEntry struct {
-	ID           string `json:"id"`
-	Name         string `json:"name"`
-	Type         string `json:"type"`
-	Version      string `json:"version"`
-	Executable   string `json:"executable"`
-	InstallPath  string `json:"installPath"`
-	Source       string `json:"source"`
-	SourceDetail string `json:"sourceDetail,omitempty"`
-	Variant      string `json:"variant,omitempty"`
-	Active       bool   `json:"active,omitempty"`
-	Available    bool   `json:"available"`
-	Notes        string `json:"notes,omitempty"`
-	Error        string `json:"error,omitempty"`
+	ID               string `json:"id"`
+	Name             string `json:"name"`
+	Type             string `json:"type"`
+	Version          string `json:"version"`
+	Executable       string `json:"executable"`
+	InstallPath      string `json:"installPath"`
+	Source           string `json:"source"`
+	SourceDetail     string `json:"sourceDetail,omitempty"`
+	SourceDetailKind string `json:"sourceDetailKind,omitempty"`
+	Variant          string `json:"variant,omitempty"`
+	Active           bool   `json:"active,omitempty"`
+	Available        bool   `json:"available"`
+	Notes            string `json:"notes,omitempty"`
+	Error            string `json:"error,omitempty"`
 }
 
 type EnvironmentInput struct {

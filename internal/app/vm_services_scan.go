@@ -2,11 +2,13 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"strings"
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 )
 
@@ -36,7 +38,7 @@ func systemdStatus(activeState, subState string) string {
 }
 
 func (a *App) scanLinuxSystemdServices(machine domain.VirtualMachine) ([]domain.VMServiceCandidate, error) {
-	output, err := a.runVMCommandWithLog(machine, "扫描服务器服务",
+	output, err := a.runVMCommandWithLog(machine, domain.LogActionServerScanServices, "",
 		"LC_ALL=C systemctl list-units --type=service --all --plain --no-legend --no-pager",
 		"LC_ALL=C systemctl list-units --type=service --all --plain --no-legend --no-pager 2>/dev/null || true",
 		"", 20*time.Second)
@@ -115,7 +117,7 @@ func (a *App) scanRemoteDockerContainers(machine domain.VirtualMachine) ([]domai
 	if virtualMachineEffectiveGuestOS(machine) == domain.VMGuestWindows {
 		commandText = "docker ps -a --format " + format
 	}
-	output, err := a.runVMCommandWithLog(machine, "扫描服务器服务", commandText, commandText, "", 20*time.Second)
+	output, err := a.runVMCommandWithLog(machine, domain.LogActionServerScanServices, "", commandText, commandText, "", 20*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -185,7 +187,7 @@ func (a *App) scanRemoteWindowsServices(machine domain.VirtualMachine) ([]domain
 	script := `[Console]::OutputEncoding=[System.Text.Encoding]::UTF8
 $services = @(Get-CimInstance Win32_Service | Select-Object Name,DisplayName,State,PathName,Description)
 if ($services.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $services -Depth 2 -Compress }`
-	output, err := a.runVMCommandWithLog(machine, "扫描服务器服务", "PowerShell · 枚举 Windows 服务", vmPowerShellCommand(machine, script), "", 25*time.Second)
+	output, err := a.runVMCommandWithLog(machine, domain.LogActionServerScanServices, "", "PowerShell · 枚举 Windows 服务", vmPowerShellCommand(machine, script), "", 25*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -196,12 +198,12 @@ if ($services.Count -eq 0) { '[]' } else { ConvertTo-Json -InputObject $services
 	records := make([]vmRemoteWindowsServiceRecord, 0, 32)
 	if strings.HasPrefix(trimmed, "[") {
 		if err := json.Unmarshal([]byte(trimmed), &records); err != nil {
-			return nil, fmt.Errorf("解析远程 Windows 服务列表失败: %w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMServiceListParseFailed), err)
 		}
 	} else {
 		var single vmRemoteWindowsServiceRecord
 		if err := json.Unmarshal([]byte(trimmed), &single); err != nil {
-			return nil, fmt.Errorf("解析远程 Windows 服务列表失败: %w", err)
+			return nil, fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMServiceListParseFailed), err)
 		}
 		records = append(records, single)
 	}
@@ -249,7 +251,7 @@ func (a *App) ScanVirtualMachineServices(vmID string) ([]domain.VMServiceCandida
 		return nil, err
 	}
 	if strings.TrimSpace(machine.Protocol) == "" && machine.Provider != domain.VMProviderWSL {
-		return nil, fmt.Errorf("请先在服务器详情中配置账户与远程连接方式（SSH 或 WinRM）")
+		return nil, errors.New(i18n.Tf(i18n.KeyVMConnectionAccountRequired))
 	}
 
 	guestOS := virtualMachineEffectiveGuestOS(machine)
@@ -259,14 +261,14 @@ func (a *App) ScanVirtualMachineServices(vmID string) ([]domain.VMServiceCandida
 	if guestOS == domain.VMGuestWindows {
 		items, scanErr := a.scanRemoteWindowsServices(machine)
 		if scanErr != nil {
-			scanErrors = append(scanErrors, "Windows 服务: "+scanErr.Error())
+			scanErrors = append(scanErrors, i18n.Tf(i18n.KeyScanWindowsServiceLabel)+": "+scanErr.Error())
 		} else {
 			candidates = append(candidates, items...)
 		}
 	} else {
 		items, scanErr := a.scanLinuxSystemdServices(machine)
 		if scanErr != nil {
-			scanErrors = append(scanErrors, "systemd 服务: "+scanErr.Error())
+			scanErrors = append(scanErrors, i18n.Tf(i18n.KeyScanSystemdServiceLabel)+": "+scanErr.Error())
 		} else {
 			candidates = append(candidates, items...)
 		}
@@ -274,13 +276,13 @@ func (a *App) ScanVirtualMachineServices(vmID string) ([]domain.VMServiceCandida
 
 	containers, containerErr := a.scanRemoteDockerContainers(machine)
 	if containerErr != nil {
-		scanErrors = append(scanErrors, "Docker 容器: "+containerErr.Error())
+		scanErrors = append(scanErrors, i18n.Tf(i18n.KeyScanDockerContainerLabel)+": "+containerErr.Error())
 	} else {
 		candidates = append(candidates, containers...)
 	}
 
 	if len(candidates) == 0 && len(scanErrors) > 0 {
-		return nil, fmt.Errorf("%s", strings.Join(scanErrors, "；"))
+		return nil, fmt.Errorf("%s", strings.Join(scanErrors, i18n.Tf(i18n.KeyScanErrorSeparator)))
 	}
 
 	a.mu.RLock()

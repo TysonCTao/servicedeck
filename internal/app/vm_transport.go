@@ -12,6 +12,7 @@ import (
 
 	sdcommand "servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 	"servicedeck/internal/remote"
 )
@@ -87,7 +88,7 @@ func buildRemoteCommand(vm domain.VirtualMachine, command string, workdir string
 func (a *App) runVMCommandRaw(vm domain.VirtualMachine, command string, workdir string, timeout time.Duration) (string, error) {
 	command = strings.TrimSpace(command)
 	if command == "" {
-		return "", fmt.Errorf("%s 未配置命令", vm.Name)
+		return "", errors.New(i18n.Tf(i18n.KeyVMCommandMissing, vm.Name))
 	}
 	if timeout <= 0 {
 		timeout = 15 * time.Second
@@ -100,18 +101,18 @@ func (a *App) runVMCommandRaw(vm domain.VirtualMachine, command string, workdir 
 		return a.runWSLCommand(vm, command, workdir, timeout)
 	}
 	if protocol == "" {
-		return "", &vmTransportError{err: fmt.Errorf("%s 尚未配置远程连接方式（SSH 或 WinRM）", vm.Name)}
+		return "", &vmTransportError{err: errors.New(i18n.Tf(i18n.KeyVMRemoteProtocolNotConfigured, vm.Name))}
 	}
 	if strings.TrimSpace(vm.Host) == "" {
-		return "", &vmTransportError{err: fmt.Errorf("%s 尚未配置连接地址", vm.Name)}
+		return "", &vmTransportError{err: errors.New(i18n.Tf(i18n.KeyVMHostNotConfigured, vm.Name))}
 	}
 	if strings.TrimSpace(vm.Username) == "" {
-		return "", &vmTransportError{err: fmt.Errorf("%s 尚未配置登录用户名", vm.Name)}
+		return "", &vmTransportError{err: errors.New(i18n.Tf(i18n.KeyVMUsernameNotConfigured, vm.Name))}
 	}
 
 	secret, err := a.vmCredentialSecret(vm)
 	if err != nil {
-		return "", &vmTransportError{err: fmt.Errorf("读取 %s 的凭据失败: %w", vm.Name, err)}
+		return "", &vmTransportError{err: fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMCredentialReadFailed, vm.Name), err)}
 	}
 
 	switch protocol {
@@ -138,24 +139,24 @@ func (a *App) runVMCommandRaw(vm domain.VirtualMachine, command string, workdir 
 		output, runErr := remote.RunSSH(ctx, target, buildRemoteCommand(vm, command, workdir))
 		if runErr != nil {
 			if ctx.Err() != nil {
-				return output, &vmTransportError{err: fmt.Errorf("远程命令超时: %w", ctx.Err())}
+				return output, &vmTransportError{err: fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMRemoteCommandTimeout), ctx.Err())}
 			}
 			if remote.IsExitError(runErr) {
 				return output, runErr
 			}
-			return output, &vmTransportError{err: fmt.Errorf("SSH 连接失败: %w", runErr)}
+			return output, &vmTransportError{err: fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMSSHConnectFailed), runErr)}
 		}
 		return output, nil
 
 	case domain.VMProtocolWinRM:
 		output, runErr := a.runWinRMCommand(vm, secret, buildRemoteCommand(vm, command, workdir), timeout)
 		if runErr != nil {
-			return output, &vmTransportError{err: fmt.Errorf("WinRM 执行失败: %w", runErr)}
+			return output, &vmTransportError{err: fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMWinRMExecFailed), runErr)}
 		}
 		return output, nil
 
 	default:
-		return "", &vmTransportError{err: fmt.Errorf("%s 的远程连接方式不受支持: %s", vm.Name, vm.Protocol)}
+		return "", &vmTransportError{err: errors.New(i18n.Tf(i18n.KeyVMProtocolUnsupported, vm.Name, vm.Protocol))}
 	}
 }
 
@@ -165,7 +166,7 @@ func (a *App) runWSLCommand(vm domain.VirtualMachine, commandText string, workdi
 		distro = strings.TrimSpace(vm.Name)
 	}
 	if distro == "" {
-		return "", &vmTransportError{err: fmt.Errorf("WSL 发行版名称未配置")}
+		return "", &vmTransportError{err: errors.New(i18n.Tf(i18n.KeyVMWSLDistroNotConfigured))}
 	}
 	ctx, cancel := context.WithTimeout(context.Background(), timeout)
 	defer cancel()
@@ -175,13 +176,13 @@ func (a *App) runWSLCommand(vm domain.VirtualMachine, commandText string, workdi
 	output, runErr := cmd.CombinedOutput()
 	text := sdcommand.DecodeOutput(output)
 	if ctx.Err() == context.DeadlineExceeded {
-		return text, &vmTransportError{err: fmt.Errorf("WSL 命令超时")}
+		return text, &vmTransportError{err: errors.New(i18n.Tf(i18n.KeyVMWSLCommandTimeout))}
 	}
 	if runErr != nil {
 		if text != "" {
-			return text, fmt.Errorf("WSL 命令失败: %w\n%s", runErr, text)
+			return text, fmt.Errorf("%s: %w\n%s", i18n.Tf(i18n.KeyVMWSLCommandFailed), runErr, text)
 		}
-		return text, fmt.Errorf("WSL 命令失败: %w", runErr)
+		return text, fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMWSLCommandFailed), runErr)
 	}
 	return text, nil
 }

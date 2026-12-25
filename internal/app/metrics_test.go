@@ -6,6 +6,7 @@ import (
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 )
 
@@ -60,7 +61,7 @@ func TestApplyProcessResourceMetricsAggregatesTree(t *testing.T) {
 	result := []domain.ServiceResourceMetrics{{ServiceID: "nginx"}}
 	index := map[string]int{"nginx": 0}
 
-	applyProcessResourceMetrics(result, index, targets, snapshot)
+	applyProcessResourceMetrics(result, index, targets, snapshot, i18n.LangZhCN)
 	metric := result[0]
 	if !metric.Running {
 		t.Fatalf("process tree was not detected")

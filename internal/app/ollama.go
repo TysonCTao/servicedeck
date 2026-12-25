@@ -1,11 +1,13 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"path/filepath"
 	"strings"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 )
 
@@ -19,7 +21,7 @@ func ollamaManagedServiceFromInstallation(info integration.OllamaInstallation, i
 	if installDir == "" {
 		installDir = filepath.Dir(info.Executable)
 	}
-	return domain.ManagedService{
+	item := domain.ManagedService{
 		ID:            id,
 		Type:          domain.TypeOllama,
 		Name:          "Ollama",
@@ -34,9 +36,10 @@ func ollamaManagedServiceFromInstallation(info integration.OllamaInstallation, i
 		StatusCommand: ollamaStatusCommand,
 		StopCommand:   ollamaStopCommand,
 		WorkingDir:    installDir,
-		Notes:         domain.FormatOllamaModelsNotes(info.Models),
 		LastUpdated:   updatedAt,
 	}
+	domain.SetOllamaModelsNotes(&item, info.Models)
+	return item
 }
 
 func (a *App) nextOllamaServiceIDLocked() string {
@@ -116,7 +119,7 @@ func (a *App) ImportOllamaManagedService() (domain.ManagedService, error) {
 		return domain.ManagedService{}, err
 	}
 	if strings.TrimSpace(info.Executable) == "" {
-		return domain.ManagedService{}, fmt.Errorf("未检测到 Ollama 安装")
+		return domain.ManagedService{}, errors.New(i18n.Tf(i18n.KeyOllamaNotInstalled))
 	}
 
 	a.mu.Lock()
@@ -131,7 +134,7 @@ func (a *App) ImportOllamaManagedService() (domain.ManagedService, error) {
 		if !ok || domain.NormalizeType(item.Type) != domain.TypeOllama {
 			continue
 		}
-		item.Notes = domain.FormatOllamaModelsNotes(info.Models)
+		domain.SetOllamaModelsNotes(&item, info.Models)
 		if strings.TrimSpace(info.Version) != "" {
 			item.Version = info.Version
 		}
@@ -157,10 +160,10 @@ func (a *App) ImportOllamaManagedService() (domain.ManagedService, error) {
 	return item, nil
 }
 
-func (a *App) ollamaModelNotes(executable string) string {
+func (a *App) ollamaModels(executable string) []string {
 	models, err := integration.ListOllamaModels(executable)
 	if err != nil {
-		return ""
+		return nil
 	}
-	return domain.FormatOllamaModelsNotes(models)
+	return models
 }

@@ -8,7 +8,7 @@ info:
   description: "ServiceDeck — local service desk for databases, Docker containers, Windows services and local apps"
   copyright: "(c) 2026, soyocan"
   comments: "ServiceDeck"
-  version: "0.2.1"
+  version: "0.3.0"
 
 # Development mode configuration used by `wails3 dev`.
 dev_mode:

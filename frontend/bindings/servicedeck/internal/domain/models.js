@@ -12,6 +12,13 @@ export class AppState {
      * @param {Partial<AppState>} [$$source = {}] - The source object to create the AppState.
      */
     constructor($$source = {}) {
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {number | undefined}
+             */
+            this["schemaVersion"] = undefined;
+        }
         if (!("items" in $$source)) {
             /**
              * @member
@@ -120,50 +127,50 @@ export class AppState {
      * @returns {AppState}
      */
     static createFrom($$source = {}) {
-        const $$createField0_0 = $$createType1;
-        const $$createField1_0 = $$createType3;
-        const $$createField2_0 = $$createType5;
-        const $$createField4_0 = $$createType7;
-        const $$createField5_0 = $$createType9;
-        const $$createField6_0 = $$createType10;
-        const $$createField7_0 = $$createType11;
-        const $$createField8_0 = $$createType13;
-        const $$createField9_0 = $$createType14;
-        const $$createField10_0 = $$createType15;
-        const $$createField11_0 = $$createType16;
+        const $$createField1_0 = $$createType1;
+        const $$createField2_0 = $$createType3;
+        const $$createField3_0 = $$createType5;
+        const $$createField5_0 = $$createType7;
+        const $$createField6_0 = $$createType9;
+        const $$createField7_0 = $$createType10;
+        const $$createField8_0 = $$createType11;
+        const $$createField9_0 = $$createType13;
+        const $$createField10_0 = $$createType14;
+        const $$createField11_0 = $$createType15;
+        const $$createField12_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("items" in $$parsedSource) {
-            $$parsedSource["items"] = $$createField0_0($$parsedSource["items"]);
+            $$parsedSource["items"] = $$createField1_0($$parsedSource["items"]);
         }
         if ("dockerContainers" in $$parsedSource) {
-            $$parsedSource["dockerContainers"] = $$createField1_0($$parsedSource["dockerContainers"]);
+            $$parsedSource["dockerContainers"] = $$createField2_0($$parsedSource["dockerContainers"]);
         }
         if ("environments" in $$parsedSource) {
-            $$parsedSource["environments"] = $$createField2_0($$parsedSource["environments"]);
+            $$parsedSource["environments"] = $$createField3_0($$parsedSource["environments"]);
         }
         if ("virtualMachines" in $$parsedSource) {
-            $$parsedSource["virtualMachines"] = $$createField4_0($$parsedSource["virtualMachines"]);
+            $$parsedSource["virtualMachines"] = $$createField5_0($$parsedSource["virtualMachines"]);
         }
         if ("defaults" in $$parsedSource) {
-            $$parsedSource["defaults"] = $$createField5_0($$parsedSource["defaults"]);
+            $$parsedSource["defaults"] = $$createField6_0($$parsedSource["defaults"]);
         }
         if ("basicSettings" in $$parsedSource) {
-            $$parsedSource["basicSettings"] = $$createField6_0($$parsedSource["basicSettings"]);
+            $$parsedSource["basicSettings"] = $$createField7_0($$parsedSource["basicSettings"]);
         }
         if ("theme" in $$parsedSource) {
-            $$parsedSource["theme"] = $$createField7_0($$parsedSource["theme"]);
+            $$parsedSource["theme"] = $$createField8_0($$parsedSource["theme"]);
         }
         if ("logs" in $$parsedSource) {
-            $$parsedSource["logs"] = $$createField8_0($$parsedSource["logs"]);
+            $$parsedSource["logs"] = $$createField9_0($$parsedSource["logs"]);
         }
         if ("mainWindowPlacement" in $$parsedSource) {
-            $$parsedSource["mainWindowPlacement"] = $$createField9_0($$parsedSource["mainWindowPlacement"]);
+            $$parsedSource["mainWindowPlacement"] = $$createField10_0($$parsedSource["mainWindowPlacement"]);
         }
         if ("compactWindowBounds" in $$parsedSource) {
-            $$parsedSource["compactWindowBounds"] = $$createField10_0($$parsedSource["compactWindowBounds"]);
+            $$parsedSource["compactWindowBounds"] = $$createField11_0($$parsedSource["compactWindowBounds"]);
         }
         if ("suppressedAutoServices" in $$parsedSource) {
-            $$parsedSource["suppressedAutoServices"] = $$createField11_0($$parsedSource["suppressedAutoServices"]);
+            $$parsedSource["suppressedAutoServices"] = $$createField12_0($$parsedSource["suppressedAutoServices"]);
         }
         return new AppState(/** @type {Partial<AppState>} */($$parsedSource));
     }
@@ -202,6 +209,13 @@ export class BasicSettings {
              * @type {boolean}
              */
             this["autoCheckUpdates"] = false;
+        }
+        if (!("language" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["language"] = "";
         }
 
         Object.assign(this, $$source);
@@ -434,6 +448,13 @@ export class EnvironmentEntry {
              * @member
              * @type {string | undefined}
              */
+            this["sourceDetailKind"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
             this["variant"] = undefined;
         }
         if (/** @type {any} */(false)) {
@@ -622,12 +643,40 @@ export class ExecutionLog {
              */
             this["serviceType"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["serviceTypeKey"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: string } | undefined}
+             */
+            this["serviceTypeArgs"] = undefined;
+        }
         if (!("action" in $$source)) {
             /**
              * @member
              * @type {string}
              */
             this["action"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["actionKey"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {{ [_ in string]?: string } | undefined}
+             */
+            this["actionArgs"] = undefined;
         }
         if (!("command" in $$source)) {
             /**
@@ -674,7 +723,15 @@ export class ExecutionLog {
      * @returns {ExecutionLog}
      */
     static createFrom($$source = {}) {
+        const $$createField5_0 = $$createType17;
+        const $$createField8_0 = $$createType17;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        if ("serviceTypeArgs" in $$parsedSource) {
+            $$parsedSource["serviceTypeArgs"] = $$createField5_0($$parsedSource["serviceTypeArgs"]);
+        }
+        if ("actionArgs" in $$parsedSource) {
+            $$parsedSource["actionArgs"] = $$createField8_0($$parsedSource["actionArgs"]);
+        }
         return new ExecutionLog(/** @type {Partial<ExecutionLog>} */($$parsedSource));
     }
 }
@@ -709,6 +766,13 @@ export class ManagedService {
              * @type {string}
              */
             this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["version"] = undefined;
         }
         if (!("icon" in $$source)) {
             /**
@@ -822,6 +886,20 @@ export class ManagedService {
              */
             this["notes"] = "";
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["notesKind"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string[] | undefined}
+             */
+            this["notesArgs"] = undefined;
+        }
         if (!("lastUpdated" in $$source)) {
             /**
              * @member
@@ -846,14 +924,18 @@ export class ManagedService {
      * @returns {ManagedService}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType16;
-        const $$createField20_0 = $$createType18;
+        const $$createField7_0 = $$createType16;
+        const $$createField21_0 = $$createType16;
+        const $$createField23_0 = $$createType19;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
-            $$parsedSource["ports"] = $$createField6_0($$parsedSource["ports"]);
+            $$parsedSource["ports"] = $$createField7_0($$parsedSource["ports"]);
+        }
+        if ("notesArgs" in $$parsedSource) {
+            $$parsedSource["notesArgs"] = $$createField21_0($$parsedSource["notesArgs"]);
         }
         if ("statusCheck" in $$parsedSource) {
-            $$parsedSource["statusCheck"] = $$createField20_0($$parsedSource["statusCheck"]);
+            $$parsedSource["statusCheck"] = $$createField23_0($$parsedSource["statusCheck"]);
         }
         return new ManagedService(/** @type {Partial<ManagedService>} */($$parsedSource));
     }
@@ -878,6 +960,13 @@ export class ManagedServiceDefaults {
              * @type {string}
              */
             this["label"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["version"] = undefined;
         }
         if (!("icon" in $$source)) {
             /**
@@ -980,10 +1069,10 @@ export class ManagedServiceDefaults {
      * @returns {ManagedServiceDefaults}
      */
     static createFrom($$source = {}) {
-        const $$createField3_0 = $$createType16;
+        const $$createField4_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
-            $$parsedSource["ports"] = $$createField3_0($$parsedSource["ports"]);
+            $$parsedSource["ports"] = $$createField4_0($$parsedSource["ports"]);
         }
         return new ManagedServiceDefaults(/** @type {Partial<ManagedServiceDefaults>} */($$parsedSource));
     }
@@ -1015,6 +1104,13 @@ export class ManagedServiceInput {
              * @type {string}
              */
             this["name"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["version"] = undefined;
         }
         if (!("icon" in $$source)) {
             /**
@@ -1124,10 +1220,10 @@ export class ManagedServiceInput {
      * @returns {ManagedServiceInput}
      */
     static createFrom($$source = {}) {
-        const $$createField6_0 = $$createType16;
+        const $$createField7_0 = $$createType16;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("ports" in $$parsedSource) {
-            $$parsedSource["ports"] = $$createField6_0($$parsedSource["ports"]);
+            $$parsedSource["ports"] = $$createField7_0($$parsedSource["ports"]);
         }
         return new ManagedServiceInput(/** @type {Partial<ManagedServiceInput>} */($$parsedSource));
     }
@@ -1313,6 +1409,16 @@ export class SettingsState {
              * @type {string}
              */
             this["lastUpdated"] = "";
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * ResolvedLanguage is the concrete language the backend renders, so a
+             * window without a cached preference can start in the right language
+             * instead of guessing what "system" resolves to.
+             * @member
+             * @type {string | undefined}
+             */
+            this["resolvedLanguage"] = undefined;
         }
 
         Object.assign(this, $$source);
@@ -1885,7 +1991,7 @@ export class VirtualMachine {
      * @returns {VirtualMachine}
      */
     static createFrom($$source = {}) {
-        const $$createField11_0 = $$createType18;
+        const $$createField11_0 = $$createType19;
         const $$createField24_0 = $$createType1;
         const $$createField25_0 = $$createType5;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
@@ -2443,5 +2549,6 @@ const $$createType13 = $Create.Array($$createType12);
 const $$createType14 = WindowPlacement.createFrom;
 const $$createType15 = CompactWindowBounds.createFrom;
 const $$createType16 = $Create.Array($Create.Any);
-const $$createType17 = StatusCheck.createFrom;
-const $$createType18 = $Create.Nullable($$createType17);
+const $$createType17 = $Create.Map($Create.Any, $Create.Any);
+const $$createType18 = StatusCheck.createFrom;
+const $$createType19 = $Create.Nullable($$createType18);

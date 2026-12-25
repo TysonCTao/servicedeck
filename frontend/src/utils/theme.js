@@ -1,3 +1,5 @@
+import { t } from "../i18n";
+
 export const DEFAULT_THEME_SETTINGS = Object.freeze({
   accentColor: "#526642",
   backgroundColor: "#F4F6F3",
@@ -19,71 +21,73 @@ const ICE_BLUE_THEME_COLORS = Object.freeze({
 export const THEME_PRESETS = [
   {
     id: "moss",
-    label: "苔石白",
+    labelKey: "theme.preset.moss",
     colors: { accentColor: "#526642", backgroundColor: "#F4F6F3", iconColor: "#3F5232" },
   },
   {
     id: "frost-white",
-    label: "霜白青",
+    labelKey: "theme.preset.frostWhite",
     colors: { accentColor: "#1F7A4D", backgroundColor: "#F5F7F9", iconColor: "#1C5D3C" },
   },
   {
     id: "mist-blue",
-    label: "雾海蓝",
+    labelKey: "theme.preset.mistBlue",
     colors: { accentColor: "#3F6C86", backgroundColor: "#F2F6F8", iconColor: "#35586E" },
   },
   {
     id: "clay",
-    label: "陶土暖",
+    labelKey: "theme.preset.clay",
     colors: { accentColor: "#8A4F3A", backgroundColor: "#F7F3EE", iconColor: "#6F4030" },
   },
   {
     id: "wisteria",
-    label: "山岚紫",
+    labelKey: "theme.preset.wisteria",
     colors: { accentColor: "#5E4B8B", backgroundColor: "#F5F3F8", iconColor: "#4A3A72" },
   },
   {
     id: "amber",
-    label: "琥珀棕",
+    labelKey: "theme.preset.amber",
     colors: { accentColor: "#7A5A14", backgroundColor: "#F8F5EC", iconColor: "#624A10" },
   },
   {
     id: "sea-salt",
-    label: "海盐蓝",
+    labelKey: "theme.preset.seaSalt",
     colors: { accentColor: "#2E6F93", backgroundColor: "#F1F7FA", iconColor: "#23546E" },
   },
   {
     id: "aurora",
-    label: "极光青",
+    labelKey: "theme.preset.aurora",
     colors: { accentColor: "#1F7F78", backgroundColor: "#EFFAF8", iconColor: "#16605B" },
   },
   {
     id: "lime",
-    label: "青柠绿",
+    labelKey: "theme.preset.lime",
     colors: { accentColor: "#4E7C2E", backgroundColor: "#F5FAEF", iconColor: "#385D21" },
   },
   {
     id: "coral",
-    label: "珊瑚粉",
+    labelKey: "theme.preset.coral",
     colors: { accentColor: "#B3544B", backgroundColor: "#FCF3F1", iconColor: "#873C36" },
   },
   {
     id: "sunset",
-    label: "落日橙",
+    labelKey: "theme.preset.sunset",
     colors: { accentColor: "#A85B1E", backgroundColor: "#FDF5EC", iconColor: "#7C4214" },
   },
   {
     id: "graphite",
-    label: "石墨灰",
+    labelKey: "theme.preset.graphite",
     colors: { accentColor: "#4D5A65", backgroundColor: "#F4F5F6", iconColor: "#343E47" },
   },
   {
     id: "ice-blue",
-    label: "冰蓝",
+    labelKey: "theme.preset.iceBlue",
     colors: ICE_BLUE_THEME_COLORS,
   },
 ].map((preset) => ({
   ...preset,
+  // Resolved per render so preset names follow the active language.
+  get label() { return t(preset.labelKey); },
   colors: { badgeColor: preset.colors.accentColor, ...preset.colors },
 }));
 

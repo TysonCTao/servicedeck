@@ -1,10 +1,12 @@
+import { t } from "../i18n";
+
 export const NAVIGATE_VIEW_EVENT = "servicedeck:navigate-view";
 
 export const NAV_ITEMS = [
-  { key: "virtualmachines", label: "服务器", icon: "server" },
-  { key: "environments", label: "环境", icon: "environment" },
-  { key: "logs", label: "日志", icon: "log" },
-  { key: "settings", label: "设置", icon: "gear" },
+  { key: "virtualmachines", get label() { return t("nav.servers"); }, icon: "server" },
+  { key: "environments", get label() { return t("nav.environments"); }, icon: "environment" },
+  { key: "logs", get label() { return t("nav.logs"); }, icon: "log" },
+  { key: "settings", get label() { return t("nav.settings"); }, icon: "gear" },
 ];
 
 export const ENVIRONMENT_TYPES = [
@@ -31,13 +33,13 @@ export const ENVIRONMENT_TYPES = [
   { key: "maven", label: "Maven", icon: "maven" },
   { key: "gradle", label: "Gradle", icon: "gradle" },
   { key: "agent", label: "Agent", icon: "agent" },
-  { key: "other", label: "其他", icon: "program" },
+  { key: "other", get label() { return t("environment.type.other"); }, icon: "program" },
 ];
 
 export const SERVICE_TEMPLATE_GROUPS = [
-  { key: "database", label: "数据库" },
-  { key: "middleware", label: "中间件" },
-  { key: "ai", label: "AI 服务" },
+  { key: "database", get label() { return t("services.group.database"); } },
+  { key: "middleware", get label() { return t("services.group.middleware"); } },
+  { key: "ai", get label() { return t("services.group.ai"); } },
 ];
 
 // The array order is also the popularity order inside each group.
@@ -87,7 +89,7 @@ export const SERVICE_TEMPLATES = [
   { key: "websphere", label: "WebSphere", icon: "websphere", category: "middleware", enabled: true },
   { key: "minio", label: "MinIO", icon: "minio", category: "middleware", enabled: true },
   { key: "ollama", label: "Ollama", icon: "ollama", category: "ai", enabled: true },
-  { key: "generic", label: "通用服务", icon: "program", category: "middleware", enabled: true },
+  { key: "generic", get label() { return t("services.template.generic"); }, icon: "program", category: "middleware", enabled: true },
 ];
 
 const SERVICE_TEMPLATE_BY_KEY = new Map(SERVICE_TEMPLATES.map((item) => [item.key, item]));
@@ -135,7 +137,7 @@ export const SERVICE_ICON_OPTIONS = (() => {
     seen.add(item.icon);
     options.push({ key: item.icon, label: ICON_LABEL_OVERRIDES[item.icon] || item.label });
   }
-  if (!seen.has("service")) options.push({ key: "service", label: "默认服务" });
+  if (!seen.has("service")) options.push({ key: "service", get label() { return t("services.icon.default"); } });
   return options;
 })();
 

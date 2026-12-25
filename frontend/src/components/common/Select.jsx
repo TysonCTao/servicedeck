@@ -1,6 +1,7 @@
 import { Children, Fragment, isValidElement, useEffect, useId, useLayoutEffect, useMemo, useRef, useState } from "react";
 import { createPortal } from "react-dom";
 import Icon from "../Icon";
+import { t } from "../../i18n";
 
 function optionText(children) {
   return Children.toArray(children)
@@ -233,7 +234,7 @@ export default function Select({ value, onChange, children, className = "", disa
       >
         <span className="custom-select-value">
           {selectedOption?.icon ? <Icon type={selectedOption.icon} className="custom-select-value-icon" /> : null}
-          <span className="custom-select-value-text">{selectedOption?.label ?? (selectedValue || "请选择")}</span>
+          <span className="custom-select-value-text">{selectedOption?.label ?? (selectedValue || t("common.selectPlaceholder"))}</span>
         </span>
         <Icon type="arrowRight" className="custom-select-chevron" />
       </button>

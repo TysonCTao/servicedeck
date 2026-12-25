@@ -26,6 +26,7 @@ import MessageToast from "./components/common/MessageToast";
 import { useInterval } from "./hooks/useInterval";
 import "./theme-glass.css";
 
+import { setLanguage, t, useT } from "./i18n";
 import { useWindowMode } from "./hooks/useWindowMode";
 import { LOG_REFRESH_INTERVAL_MS, METRICS_REFRESH_INTERVAL_MS, NAVIGATE_VIEW_EVENT, NAV_ITEMS, SERVICE_TEMPLATES } from "./utils/constants";
 import { nowLabel, resolveFrontendServerUrl } from "./utils/format";
@@ -92,7 +93,25 @@ import {
 } from "./api/backend";
 
 const SERVICE_VIEW_STORAGE_KEY = "servicedeck.service-view";
+const LANGUAGE_STORAGE_KEY = "servicedeck.language";
+const LANGUAGE_CHANGED_EVENT = "servicedeck:language-changed";
 const FIRST_SERVICE_TYPE = SERVICE_TEMPLATES.find((item) => item.enabled)?.key || "mysql";
+
+// The backend only broadcasts resolved locales, so these are the only two the
+// frontend ever applies through this path.
+const SUPPORTED_LANGUAGES = ["zh-CN", "en-US"];
+
+// Applied by both the settings dropdown and the backend broadcast: switch the
+// catalogue and cache the choice so the next first paint does not flash.
+function applyLanguage(language) {
+  setLanguage(language);
+  if (typeof window === "undefined" || !window.localStorage) return;
+  try {
+    window.localStorage.setItem(LANGUAGE_STORAGE_KEY, language);
+  } catch (error) {
+    // Ignore cache failures; the language still applies for this session.
+  }
+}
 
 function getInitialServiceView() {
   if (typeof window === "undefined" || !window.localStorage) return "card";
@@ -104,6 +123,9 @@ function getInitialServiceView() {
 }
 
 function App() {
+  // Subscribing here re-renders both windows when the language changes; the
+  // module-level t() then resolves against the new catalogue.
+  useT();
   const [services, setServices] = useState([]);
   const [resourceMetrics, setResourceMetrics] = useState({});
   const [defaults, setDefaults] = useState([]);
@@ -266,13 +288,16 @@ function App() {
         persistThemeSettings(nextThemeSettings);
       }
       setSettingsDataFile(settings.dataFile || "");
+      // The backend resolves "system" to a concrete language, so a window
+      // without a cached preference still starts in the right language.
+      if (settings.resolvedLanguage) applyLanguage(settings.resolvedLanguage);
       setLastUpdated(state.lastUpdated ?? nowLabel());
       setSettingsUpdated(settings.lastUpdated ?? nowLabel());
       setSelectedId((current) => current || nextServices[0]?.id || "");
       setSelectedSettingType((current) => current || nextDefaults[0]?.type || FIRST_SERVICE_TYPE);
       if (message) setFeedback(message);
     } catch (error) {
-      setFeedback(error.message || "加载数据失败");
+      setFeedback(error.message || t("toast.loadFailed"));
     } finally {
       setLoading(false);
     }
@@ -327,14 +352,14 @@ function App() {
       setLogViewer((current) => ({
         ...current,
         loading: false,
-        error: error.message || "读取日志失败",
+        error: error.message || t("toast.logReadFailed"),
       }));
     }
   }
 
   function openLogPanel(item) {
     if (!item?.logPath?.trim()) {
-      setFeedback(`${item?.name || "该服务"} 未配置日志文件`);
+      setFeedback(t("toast.logMissing", { name: item?.name || t("common.thisService") }));
       return;
     }
     setActiveLogItem(item);
@@ -365,7 +390,7 @@ function App() {
       const items = await listDockerContainers();
       setDockerViewer({ items: Array.isArray(items) ? items : [], loading: false, error: "", adding: "" });
     } catch (error) {
-      setDockerViewer((current) => ({ ...current, loading: false, error: error.message || "读取 Docker 容器失败", adding: "" }));
+      setDockerViewer((current) => ({ ...current, loading: false, error: error.message || t("toast.dockerReadFailed"), adding: "" }));
     }
   }
 
@@ -390,7 +415,7 @@ function App() {
       setServiceScanViewer((current) => ({
         ...current,
         loading: false,
-        error: error.message || "扫描 Windows 服务失败",
+        error: error.message || t("toast.windowsScanFailed"),
         adding: "",
       }));
     }
@@ -411,9 +436,9 @@ function App() {
     const refresh = async () => {
       try {
         await refreshServiceStatusSilent(item.id);
-        await hydrate(`${item.name} ${actionLabel}后状态已刷新`);
+        await hydrate(t("toast.refreshedAfterAction", { name: item.name, action: actionLabel }));
       } catch (error) {
-        setFeedback(error.message || `${item.name} 延迟刷新状态失败`);
+        setFeedback(error.message || t("toast.delayedRefreshFailed", { name: item.name }));
       }
     };
 
@@ -439,10 +464,10 @@ function App() {
       try {
         await refreshAllServiceStatuses();
       } catch (error) {
-        firstError = error.message || "状态刷新失败";
+        firstError = error.message || t("toast.refreshFailed");
       }
 
-      await hydrate(silent ? "" : (feedbackMessage || "全部服务状态已刷新"));
+      await hydrate(silent ? "" : (feedbackMessage || t("toast.allRefreshed")));
       if (!silent && firstError) {
         setFeedback(firstError);
       }
@@ -471,8 +496,8 @@ function App() {
       await createService(payload);
       setShowCreatePanel(false);
       setCreateForm(emptyServiceForm());
-      await hydrate(`已新增 ${payload.name}`);
-    }, "新增失败");
+      await hydrate(t("toast.added", { name: payload.name }));
+    }, t("toast.addFailed"));
   }
 
   async function handleUpdate(event) {
@@ -482,8 +507,8 @@ function App() {
       const payload = { ...toServicePayload(editForm), id: selectedService.id };
       await updateService(payload);
       setShowEditPanel(false);
-      await hydrate(`已更新 ${payload.name}`);
-    }, "更新失败");
+      await hydrate(t("toast.updated", { name: payload.name }));
+    }, t("toast.updateFailed"));
   }
 
   function requestDelete() {
@@ -499,8 +524,8 @@ function App() {
       setShowEditPanel(false);
       setShowDeleteConfirm(false);
       setShowDetailDrawer(false);
-      await hydrate(`已删除 ${selectedService.name}`);
-    }, "删除失败");
+      await hydrate(t("toast.deleted", { name: selectedService.name }));
+    }, t("toast.deleteFailed"));
   }
 
   async function handleToggleStatus(item) {
@@ -511,21 +536,21 @@ function App() {
         await stopService(item.id);
         await hydrate(
           statusRefreshDelayMs > 0
-            ? `${item.name} 停止命令已执行，${statusRefreshDelayMs / 1000} 秒后刷新状态`
-            : `${item.name} 停止命令已执行，正在刷新状态`,
+            ? t("toast.stopPendingDelayed", { name: item.name, seconds: statusRefreshDelayMs / 1000 })
+            : t("toast.stopPending", { name: item.name }),
         );
-        scheduleStatusRefresh(item, "停止", statusRefreshDelayMs);
+        scheduleStatusRefresh(item, t("actions.stop"), statusRefreshDelayMs);
         return;
       }
       await startService(item.id);
       const startRefreshDelayMs = item.type === "generic" ? Math.max(statusRefreshDelayMs, 3000) : statusRefreshDelayMs;
       await hydrate(
         startRefreshDelayMs > 0
-          ? `${item.name} 启动命令已执行，${startRefreshDelayMs / 1000} 秒后刷新状态`
-          : `${item.name} 启动命令已执行，正在刷新状态`,
+          ? t("toast.startPendingDelayed", { name: item.name, seconds: startRefreshDelayMs / 1000 })
+          : t("toast.startPending", { name: item.name }),
       );
-      scheduleStatusRefresh(item, "启动", startRefreshDelayMs);
-      }, "状态切换失败", { refreshOnError: true });
+      scheduleStatusRefresh(item, t("actions.start"), startRefreshDelayMs);
+      }, t("toast.toggleFailed"), { refreshOnError: true });
     } finally {
       setPendingServiceId((current) => (current === item.id ? "" : current));
     }
@@ -536,8 +561,8 @@ function App() {
     try {
       await runAction(async () => {
         await refreshServiceStatus(item.id);
-        await hydrate(`${item.name} 状态已刷新`);
-      }, "刷新状态失败", { refreshOnError: true });
+        await hydrate(t("toast.refreshed", { name: item.name }));
+      }, t("toast.refreshFailed"), { refreshOnError: true });
     } finally {
       setPendingServiceId((current) => (current === item.id ? "" : current));
     }
@@ -548,9 +573,9 @@ function App() {
     try {
       await runAction(async () => {
         await reloadService(item.id);
-        await hydrate(`${item.name} 已重载`);
-        scheduleStatusRefresh(item, "重载", statusRefreshDelayMs);
-      }, "重载失败", { refreshOnError: true });
+        await hydrate(t("toast.reloaded", { name: item.name }));
+        scheduleStatusRefresh(item, t("actions.reload"), statusRefreshDelayMs);
+      }, t("toast.reloadFailed"), { refreshOnError: true });
     } finally {
       setPendingServiceId((current) => (current === item.id ? "" : current));
     }
@@ -559,8 +584,8 @@ function App() {
   async function handleOpenDirectory(item) {
     await runAction(async () => {
       await openServiceDirectory(item.id);
-      setFeedback(`${item.name} 部署目录已打开`);
-    }, "打开部署目录失败");
+      setFeedback(t("toast.directoryOpened", { name: item.name }));
+    }, t("toast.openDirectoryFailed"));
   }
 
   async function handleCreateFromWindowsService(service) {
@@ -575,12 +600,12 @@ function App() {
             item.name === service.name ? { ...item, added: true } : item
           )),
         }));
-        await hydrate(`已从 Windows 服务新增 ${service.programName || service.displayName || service.name}`);
+        await hydrate(t("toast.addedFromWindows", { name: service.programName || service.displayName || service.name }));
       } catch (error) {
         setServiceScanViewer((current) => ({ ...current, adding: "" }));
         throw error;
       }
-    }, "从 Windows 服务新增失败");
+    }, t("toast.addWindowsFailed"));
   }
 
   async function handleCreateFromDockerContainer(container) {
@@ -595,26 +620,26 @@ function App() {
             item.name === container.name ? { ...item, added: true } : item
           )),
         }));
-        await hydrate(`已从 Docker 容器新增 ${container.programName || container.name}`);
+        await hydrate(t("toast.addedFromDocker", { name: container.programName || container.name }));
       } catch (error) {
         setDockerViewer((current) => ({ ...current, adding: "" }));
         throw error;
       }
-    }, "从 Docker 容器新增失败");
+    }, t("toast.addDockerFailed"));
   }
 
   async function handleImportOllama() {
     await runAction(async () => {
       const item = await importOllamaService();
-      await hydrate(`已导入 ${item?.name || "Ollama"} 服务并更新模型列表`);
-    }, "导入 Ollama 服务失败");
+      await hydrate(t("toast.ollamaImported", { name: item?.name || "Ollama" }));
+    }, t("toast.ollamaFailed"));
   }
 
   async function handleTogglePinned(id) {
     await runAction(async () => {
       await togglePinned(id);
-      await hydrate("置顶状态已更新");
-    }, "置顶操作失败");
+      await hydrate(t("toast.pinUpdated"));
+    }, t("toast.pinFailed"));
   }
 
   async function handleSaveDefaults(event) {
@@ -622,8 +647,8 @@ function App() {
     await runAction(async () => {
       const payload = toDefaultsPayload(settingsForm, selectedDefaults.enabled);
       await saveDefaults(payload);
-      await hydrate(`已保存 ${selectedDefaults.label} 默认值`);
-    }, "保存默认值失败");
+      await hydrate(t("toast.defaultsSaved", { label: selectedDefaults.label }));
+    }, t("toast.defaultsFailed"));
   }
 
   async function handleSaveBasicSettings(event) {
@@ -634,8 +659,8 @@ function App() {
       setBasicSettings(saved);
       persistBasicSettings(saved);
       setBasicSettingsForm(toBasicSettingsForm(saved));
-      await hydrate("已保存基础参数设置");
-    }, "保存基础参数设置失败");
+      await hydrate(t("toast.basicSaved"));
+    }, t("toast.basicFailed"));
   }
 
   async function handleAutoCheckUpdatesChange(enabled) {
@@ -647,8 +672,30 @@ function App() {
       setBasicSettings(nextBasicSettings);
       persistBasicSettings(nextBasicSettings);
       setBasicSettingsForm(toBasicSettingsForm(nextBasicSettings));
-      setFeedback(nextValue ? "已开启自动检查更新" : "已关闭自动检查更新");
-    }, "保存自动检查更新设置失败");
+      setFeedback(nextValue ? t("toast.autoUpdateOn") : t("toast.autoUpdateOff"));
+    }, t("toast.autoUpdateFailed"));
+  }
+
+  async function handleLanguageChange(value) {
+    const nextValue = value === "system" ? "system" : value;
+    await runAction(async () => {
+      const saved = await saveBasicSettings({ ...basicSettings, language: nextValue });
+      // The backend echoes "system" back, which is not the language it actually
+      // resolved, so the form keeps the selector value and the UI follows the
+      // broadcast event instead of the response.
+      const nextBasicSettings = { ...(saved ?? basicSettings), language: nextValue };
+      lastHydratedBasicSettingsRef.current = JSON.stringify(nextBasicSettings);
+      setBasicSettings(nextBasicSettings);
+      persistBasicSettings(nextBasicSettings);
+      // Patch only the language so unsaved edits in the rest of the basic form
+      // survive a language switch.
+      setBasicSettingsForm((current) => ({ ...current, language: nextValue }));
+      // "system" must not be guessed here: the backend resolves it and emits
+      // LANGUAGE_CHANGED_EVENT, which applies and caches the concrete locale.
+      if (nextValue !== "system") {
+        applyLanguage(nextValue);
+      }
+    }, t("toast.basicFailed"));
   }
 
   function handleThemeChange(patch) {
@@ -675,8 +722,8 @@ function App() {
       setThemeForm(nextTheme);
       persistThemeSettings(nextTheme);
       setSettingsUpdated(nowLabel());
-      setFeedback("主题设置已保存");
-    }, "保存主题配色失败");
+      setFeedback(t("toast.themeSaved"));
+    }, t("toast.themeFailed"));
   }
 
   async function handleThemeSubmit(event) {
@@ -691,15 +738,15 @@ function App() {
   async function handleClearLogs() {
     await runAction(async () => {
       await clearLogs();
-      await hydrate("日志已清空");
-    }, "清空日志失败");
+      await hydrate(t("toast.logsCleared"));
+    }, t("toast.clearFailed"));
   }
 
   async function handleExportLogs() {
     await runAction(async () => {
       const path = await exportLogs();
-      await hydrate(`日志已导出到 ${path}`);
-    }, "导出日志失败");
+      await hydrate(t("toast.logsExported", { path }));
+    }, t("toast.exportFailed"));
   }
 
   function handleCreateTypeChange(type) {
@@ -709,13 +756,13 @@ function App() {
   async function handleEnterCompactMode() {
     await runAction(async () => {
       await minimizeToTray();
-    }, "切换悬浮窗失败");
+    }, t("toast.compactSwitchFailed"));
   }
 
   async function handleRestoreMainWindow() {
     await runAction(async () => {
       await restoreMainWindow();
-    }, "恢复主窗口失败");
+    }, t("toast.mainRestoreFailed"));
   }
 
   function handleTitleBarDoubleClick(event) {
@@ -800,6 +847,16 @@ function App() {
     });
   }, [windowMode]);
 
+  // Both windows subscribe so a language change in settings reaches the
+  // compact overlay as well. The payload is already a concrete locale.
+  useEffect(() => {
+    return Events.On(LANGUAGE_CHANGED_EVENT, (event) => {
+      const language = typeof event.data === "string" ? event.data : "";
+      if (!SUPPORTED_LANGUAGES.includes(language)) return;
+      applyLanguage(language);
+    });
+  }, []);
+
   return (
     <div className={`page-shell ${windowMode === "compact" ? "compact-mode" : ""}`}>
       <ThemeIconFilter iconColor={appliedTheme.iconColor} />
@@ -837,7 +894,7 @@ function App() {
               <div className="sidebar-main">
                 <button type="button" className={`nav-item ${activeView === "all" ? "active" : ""}`} onClick={() => setActiveView("all")}>
                   <Icon type="program" className="nav-icon" mono />
-                  <span>服务</span>
+                  <span>{t("nav.services")}</span>
                   {services.length > 0 ? <span className="nav-count">{services.length}</span> : null}
                 </button>
                 <nav className="nav-list">
@@ -877,7 +934,7 @@ function App() {
                       viewMode={serviceView}
                       onViewModeChange={setServiceView}
                       onRefresh={() => {
-                        void refreshAllStatuses({ silent: false, feedbackMessage: "服务状态已刷新" });
+                        void refreshAllStatuses({ silent: false, feedbackMessage: t("app.statusRefreshDone") });
                       }}
                       refreshing={isRefreshing}
                       onAddService={openCreatePanel}
@@ -930,33 +987,38 @@ function App() {
                     {!loading && visibleServices.length === 0 ? (
                       services.length === 0 ? (
                         <div className="empty-state service-empty-state">
-                          <strong>还没有接入任何服务</strong>
-                          <p>可以新增服务手动接入，也可以扫描本地已安装的 Windows 服务或 Docker 容器。</p>
+                          <strong>{t("app.emptyTitle")}</strong>
+                          <p>{t("app.emptyBody")}</p>
                           <div className="service-empty-actions">
                             <button type="button" className="primary-button" onClick={openCreatePanel}>
                               <Icon type="plus" className="button-icon" />
-                              <span>新增服务</span>
+                              <span>{t("app.emptyAdd")}</span>
                             </button>
                             {platform === "windows" ? (
                               <button type="button" className="ghost-button" onClick={openServiceScanPanel}>
                                 <Icon type="windows" className="button-icon" />
-                                <span>扫描 Windows 服务</span>
+                                <span>{t("app.emptyScanWindows")}</span>
                               </button>
                             ) : null}
                             <button type="button" className="ghost-button" onClick={() => openDockerPanel(null)}>
                               <Icon type="docker" className="button-icon" />
-                              <span>扫描 Docker 容器</span>
+                              <span>{t("app.emptyScanDocker")}</span>
                             </button>
                           </div>
                         </div>
                       ) : (
-                        <div className="empty-state">没有符合筛选条件的服务，试试调整筛选或搜索条件。</div>
+                        <div className="empty-state">{t("app.filterEmpty")}</div>
                       )
                     ) : null}
                   </div>
 
                   <p className="service-auto-refresh">
-                    自动刷新：{basicSettings.statusRefreshDelaySeconds > 0 ? `${basicSettings.statusRefreshDelaySeconds} 秒` : "已关闭"} · 最近更新 {lastUpdated || nowLabel()} · 状态检查时间见服务详情
+                    {t("app.autoRefreshLine", {
+                      value: basicSettings.statusRefreshDelaySeconds > 0
+                        ? t("common.seconds", { seconds: basicSettings.statusRefreshDelaySeconds })
+                        : t("app.autoRefreshOff"),
+                      time: lastUpdated || nowLabel(),
+                    })}
                   </p>
                 </div>
               ) : null}
@@ -980,6 +1042,7 @@ function App() {
                   onPickInstallDir={handlePickInstallDir}
                   onBasicSettingsChange={(patch) => setBasicSettingsForm((current) => ({ ...current, ...patch }))}
                   onBasicSettingsSubmit={handleSaveBasicSettings}
+                  onLanguageChange={handleLanguageChange}
                   onThemeChange={handleThemeChange}
                   onThemeSubmit={handleThemeSubmit}
                   onThemeReset={handleThemeReset}
@@ -1049,19 +1112,19 @@ function App() {
       ) : null}
 
       {showDeleteConfirm && selectedService ? (
-        <Modal title="删除服务" onClose={() => setShowDeleteConfirm(false)} showClose={false}>
+        <Modal title={t("app.deleteTitle")} onClose={() => setShowDeleteConfirm(false)} showClose={false}>
           <div className="confirm-dialog-body">
-            <p>确定要删除服务 <strong>{selectedService.name}</strong> 吗？删除后无法恢复。</p>
+            <p>{t("app.deleteConfirmLead")} <strong>{selectedService.name}</strong> {t("app.deleteConfirmTail")}</p>
           </div>
           <div className="form-actions modal-form-actions">
-            <button type="button" className="ghost-button" onClick={() => setShowDeleteConfirm(false)}>取消</button>
-            <button type="button" className="danger-button" onClick={handleDelete}>确认删除</button>
+            <button type="button" className="ghost-button" onClick={() => setShowDeleteConfirm(false)}>{t("common.cancel")}</button>
+            <button type="button" className="danger-button" onClick={handleDelete}>{t("app.confirmDelete")}</button>
           </div>
         </Modal>
       ) : null}
 
       {showLogPanel ? (
-        <Modal title={activeLogItem ? `${activeLogItem.name} 日志` : "服务日志"} onClose={() => setShowLogPanel(false)} wide>
+        <Modal title={activeLogItem ? t("app.logPanelTitle", { name: activeLogItem.name }) : t("app.serviceLogs")} onClose={() => setShowLogPanel(false)} wide>
           <LogViewerPanel
             item={activeLogItem}
             viewer={logViewer}
@@ -1073,21 +1136,21 @@ function App() {
       ) : null}
 
       {showDockerPanel ? (
-        <Modal title={activeDockerItem ? `${activeDockerItem.name} 容器列表` : "Docker 容器"} onClose={() => setShowDockerPanel(false)} wide centered>
+        <Modal title={activeDockerItem ? t("app.dockerPanelTitle", { name: activeDockerItem.name }) : t("app.dockerContainers")} onClose={() => setShowDockerPanel(false)} wide centered>
           <DockerContainersPanel viewer={dockerViewer} onAdd={handleCreateFromDockerContainer} onRetry={loadDockerContainers} />
         </Modal>
       ) : null}
 
       {showServiceScanPanel ? (
         <Modal
-          title="扫描 Windows 服务"
+          title={t("app.scanWindowsTitle")}
           onClose={() => setShowServiceScanPanel(false)}
           wide
           centered
           headerActions={(
             <button type="button" className="ghost-button small-button" onClick={() => loadWindowsServiceCandidates({ keepOpen: true })} disabled={serviceScanViewer.loading}>
               <Icon type="refresh" className="button-icon" />
-              <span>重新扫描</span>
+              <span>{t("app.rescan")}</span>
             </button>
           )}
         >

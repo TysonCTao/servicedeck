@@ -1,6 +1,8 @@
 import { useEffect, useMemo, useRef, useState } from "react";
 import { Clipboard } from "@wailsio/runtime";
 import Select from "./common/Select";
+import { t } from "../i18n";
+import { logActionText, logServiceName, logTypeText } from "../utils/logText";
 
 export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset = null }) {
   const [serviceFilter, setServiceFilter] = useState("all");
@@ -32,7 +34,7 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
       const base = [
         log.time,
         serviceKey,
-        log.action,
+        logActionText(log),
         log.command,
         log.success ? "ok" : "error",
         log.output,
@@ -44,18 +46,19 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
     });
   }, [logs]);
 
-  const serviceOptions = useMemo(() => {
+  // Rebuilt on every render so the fallback label follows the active language.
+  const serviceOptions = (() => {
     const options = new Map();
     entries.forEach(({ log, serviceKey }) => {
       if (!options.has(serviceKey)) {
-        options.set(serviceKey, log.serviceName || log.serviceId || "系统日志");
+        options.set(serviceKey, logServiceName(log));
       }
     });
     if (serviceFilter !== "all" && !options.has(serviceFilter)) {
       options.set(serviceFilter, presetServiceLabel || serviceFilter);
     }
     return Array.from(options, ([value, label]) => ({ value, label }));
-  }, [entries, presetServiceLabel, serviceFilter]);
+  })();
 
   const filteredEntries = useMemo(() => {
     const keyword = query.trim().toLowerCase();
@@ -65,10 +68,10 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
       if (resultFilter === "error" && log.success) return false;
       if (!keyword) return true;
       const haystack = [
-        log.serviceName,
+        logServiceName(log),
         log.serviceId,
-        log.serviceType,
-        log.action,
+        logTypeText(log),
+        logActionText(log),
         log.command,
         log.workdir,
         log.output,
@@ -115,12 +118,12 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
     <section className="panel settings-card log-card">
       <div className="panel-header">
         <div>
-          <h1>执行日志</h1>
-          <p className="toolbar-subtitle">查看本机与服务器的操作、连接和脚本执行日志</p>
+          <h1>{t("logs.title")}</h1>
+          <p className="toolbar-subtitle">{t("logs.subtitle")}</p>
         </div>
         <div className="log-toolbar">
-          <button type="button" className="ghost-button small-button" onClick={onExportLogs}>导出日志</button>
-          <button type="button" className="ghost-button small-button" onClick={onClearLogs}>清空日志</button>
+          <button type="button" className="ghost-button small-button" onClick={onExportLogs}>{t("logs.export")}</button>
+          <button type="button" className="ghost-button small-button" onClick={onClearLogs}>{t("logs.clear")}</button>
         </div>
       </div>
 
@@ -129,9 +132,9 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
           className="log-filter-select"
           value={serviceFilter}
           onChange={(event) => setServiceFilter(event.target.value)}
-          aria-label="按服务筛选"
+          aria-label={t("logs.filter.serviceAria")}
         >
-          <option value="all">全部服务</option>
+          <option value="all">{t("logs.filter.allServices")}</option>
           {serviceOptions.map((option) => (
             <option key={option.value} value={option.value}>{option.label}</option>
           ))}
@@ -140,40 +143,41 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
           className="log-filter-select"
           value={resultFilter}
           onChange={(event) => setResultFilter(event.target.value)}
-          aria-label="按结果筛选"
+          aria-label={t("logs.filter.resultAria")}
         >
-          <option value="all">全部结果</option>
-          <option value="success">仅成功</option>
-          <option value="error">仅失败</option>
+          <option value="all">{t("logs.filter.allResults")}</option>
+          <option value="success">{t("logs.filter.successOnly")}</option>
+          <option value="error">{t("logs.filter.errorOnly")}</option>
         </Select>
         <input
           className="log-filter-input"
           type="text"
           value={query}
           onChange={(event) => setQuery(event.target.value)}
-          placeholder="搜索动作、命令或输出..."
-          aria-label="搜索日志"
+          placeholder={t("logs.searchPlaceholder")}
+          aria-label={t("logs.searchAria")}
         />
-        <span className="log-count">显示 {filteredEntries.length} / {entries.length} 条</span>
+        <span className="log-count">{t("logs.count", { shown: filteredEntries.length, total: entries.length })}</span>
       </div>
 
       <div className="log-list">
         {filteredEntries.length ? filteredEntries.map((entry) => {
           const { log, key } = entry;
           const showDetails = isExpanded(entry);
+          const typeText = logTypeText(log);
           return (
             <article key={key} className="log-item">
               <div className="log-head">
                 <div>
-                  <strong>{log.serviceName || log.serviceId || "系统日志"}</strong>
-                  <span>{log.serviceType ? ` · ${log.serviceType}` : ""}</span>
+                  <strong>{logServiceName(log)}</strong>
+                  <span>{typeText ? ` · ${typeText}` : ""}</span>
                 </div>
-                <span className={`log-status ${log.success ? "success" : "error"}`}>{log.success ? "成功" : "失败"}</span>
+                <span className={`log-status ${log.success ? "success" : "error"}`}>{log.success ? t("common.success") : t("common.failure")}</span>
               </div>
-              <div className="log-meta">{log.time} · {log.action}</div>
+              <div className="log-meta">{log.time} · {logActionText(log)}</div>
               <div className="log-actions">
                 <button type="button" className="mini-action" onClick={() => toggleExpanded(entry)}>
-                  {showDetails ? "收起详情" : "展开详情"}
+                  {showDetails ? t("logs.collapse") : t("logs.expand")}
                 </button>
                 <button
                   type="button"
@@ -181,16 +185,16 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
                   onClick={() => handleCopy(entry)}
                   disabled={!log.command}
                 >
-                  {copiedKey === key ? "已复制" : "复制命令"}
+                  {copiedKey === key ? t("logs.copied") : t("logs.copyCommand")}
                 </button>
                 {!showDetails && log.error ? <span className="log-error-preview">{log.error}</span> : null}
               </div>
               {showDetails ? (
                 <>
-                  <div className="log-block"><label>命令</label><code>{log.command || "-"}</code></div>
-                  <div className="log-block"><label>目录</label><code>{log.workdir || "-"}</code></div>
-                  <div className="log-block"><label>输出</label><pre>{log.output || "-"}</pre></div>
-                  {log.error ? <div className="log-block"><label>错误</label><pre>{log.error}</pre></div> : null}
+                  <div className="log-block"><label>{t("logs.field.command")}</label><code>{log.command || "-"}</code></div>
+                  <div className="log-block"><label>{t("logs.field.workdir")}</label><code>{log.workdir || "-"}</code></div>
+                  <div className="log-block"><label>{t("logs.field.output")}</label><pre>{log.output || "-"}</pre></div>
+                  {log.error ? <div className="log-block"><label>{t("logs.field.error")}</label><pre>{log.error}</pre></div> : null}
                 </>
               ) : null}
             </article>
@@ -198,8 +202,8 @@ export default function LogsView({ logs, onClearLogs, onExportLogs, filterPreset
         }) : (
           <div className="empty-state">
             {hasLogs
-              ? "没有符合筛选条件的日志，试试调整筛选或搜索条件。"
-              : "暂无执行日志。执行启动、停止、刷新状态或连接服务器后，会在这里看到完整记录。"}
+              ? t("logs.emptyFiltered")
+              : t("logs.empty")}
           </div>
         )}
       </div>

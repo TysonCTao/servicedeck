@@ -3,6 +3,8 @@ import Icon from "./Icon";
 import { useResourceUptime } from "../hooks/useResourceUptime";
 import { formatMetricPercent, formatUptime } from "../utils/format";
 import { serviceStatusView } from "../utils/status";
+import { logActionText } from "../utils/logText";
+import { t } from "../i18n";
 
 export default function ServiceDrawer({
   service,
@@ -30,10 +32,10 @@ export default function ServiceDrawer({
   const isUnknown = !view.confirmed;
   const primaryIcon = isUnknown ? "refresh" : canStop ? "stop" : "play";
   const primaryLabel = busy
-    ? "执行中..."
+    ? t("vm.services.action.running")
     : isUnknown
-      ? (view.checkFailed ? "重试检查" : "检查状态")
-      : canStop ? "停止服务" : "启动服务";
+      ? (view.checkFailed ? t("services.action.retryCheck") : t("vm.services.action.checkStatus"))
+      : canStop ? t("services.action.stopService") : t("services.action.startService");
 
   useEffect(() => {
     const previous = document.activeElement;
@@ -108,7 +110,7 @@ export default function ServiceDrawer({
         className="service-drawer"
         role="dialog"
         aria-modal="true"
-        aria-label={`${service.name} 详情`}
+        aria-label={t("services.drawer.titleAria", { name: service.name })}
         tabIndex={-1}
         onClick={(event) => event.stopPropagation()}
       >
@@ -121,7 +123,7 @@ export default function ServiceDrawer({
               <h2 title={service.name}>{service.name}</h2>
             </div>
           </div>
-          <button type="button" className="ghost-button small-button modal-close-button" onClick={onClose} aria-label="关闭" title="关闭">
+          <button type="button" className="ghost-button small-button modal-close-button" onClick={onClose} aria-label={t("common.close")} title={t("common.close")}>
             <Icon type="close" className="button-icon" />
           </button>
         </header>
@@ -132,18 +134,18 @@ export default function ServiceDrawer({
               <span className="status-dot" />
               {view.label}
             </span>
-            <span className="drawer-check-time">{view.checkedAt ? `最近检查 ${view.checkedAt}` : "尚无检查记录"}</span>
+            <span className="drawer-check-time">{view.checkedAt ? t("services.drawer.lastChecked", { time: view.checkedAt }) : t("services.drawer.noCheckRecord")}</span>
           </div>
 
           {view.checkFailed ? (
             <div className="drawer-alert">
-              <strong>状态检查失败</strong>
-              <p>{view.error || "无法确认当前运行状态。"}</p>
+              <strong>{t("services.drawer.checkFailed")}</strong>
+              <p>{view.error || t("services.drawer.checkErrorFallback")}</p>
             </div>
           ) : null}
           {!service.statusCheck ? (
             <div className="drawer-alert subtle">
-              <p>尚未检查运行状态，点击“检查状态”确认当前状态。</p>
+              <p>{t("services.drawer.uncheckedHint")}</p>
             </div>
           ) : null}
 
@@ -159,44 +161,44 @@ export default function ServiceDrawer({
             </button>
             <button type="button" className="ghost-button" onClick={() => onEdit(service)}>
               <Icon type="edit" className="button-icon" />
-              <span>编辑</span>
+              <span>{t("vm.services.action.edit")}</span>
             </button>
             <button type="button" className="ghost-button" disabled={busy} onClick={() => onRefreshStatus(service)}>
               <Icon type="refresh" className="button-icon" />
-              <span>刷新状态</span>
+              <span>{t("services.action.refreshStatus")}</span>
             </button>
             <button
               type="button"
               className="ghost-button"
               disabled={!service.logPath}
-              title={service.logPath ? "查看服务日志文件" : "未配置日志文件"}
+              title={service.logPath ? t("services.drawer.logFileTitle") : t("services.drawer.noLogFile")}
               onClick={() => onShowLogs(service)}
             >
               <Icon type="log" className="button-icon" />
-              <span>查看服务日志</span>
+              <span>{t("services.drawer.viewLogs")}</span>
             </button>
             {service.source !== "docker-container" ? (
               <button type="button" className="ghost-button" disabled={busy} onClick={() => onOpenDirectory(service)}>
                 <Icon type="fileOpen" className="button-icon" />
-                <span>打开目录</span>
+                <span>{t("common.openDirectory")}</span>
               </button>
             ) : null}
           </div>
 
           {service.type === "nginx" || service.type === "docker" ? (
             <section className="drawer-more">
-              <h3>更多操作</h3>
+              <h3>{t("services.drawer.moreActions")}</h3>
               <div className="drawer-more-actions">
                 {service.type === "nginx" ? (
                   <button type="button" className="ghost-button" disabled={busy} onClick={() => onReload(service)}>
                     <Icon type="reload" className="button-icon" />
-                    <span>重载配置</span>
+                    <span>{t("services.drawer.reloadConfig")}</span>
                   </button>
                 ) : null}
                 {service.type === "docker" ? (
                   <button type="button" className="ghost-button" disabled={busy} onClick={() => onShowDocker(service)}>
                     <Icon type="docker" className="button-icon" mono />
-                    <span>容器列表</span>
+                    <span>{t("services.drawer.containerList")}</span>
                   </button>
                 ) : null}
               </div>
@@ -204,72 +206,72 @@ export default function ServiceDrawer({
           ) : null}
 
           <dl className="drawer-facts">
-            <div title={!metricsRunning ? (metrics?.error || "服务未运行，暂无资源数据") : undefined}>
-              <dt>运行时长</dt>
+            <div title={!metricsRunning ? (metrics?.error || t("services.metrics.stopped")) : undefined}>
+              <dt>{t("vm.overview.uptime")}</dt>
               <dd>{metricsRunning ? formatUptime(uptimeSeconds) : "—"}</dd>
             </div>
-            <div title={metricsRunning ? "CPU 占比按整机 CPU 计算" : undefined}>
-              <dt>CPU 占比</dt>
+            <div title={metricsRunning ? t("services.metrics.cpuTooltip") : undefined}>
+              <dt>{t("services.metrics.cpuShare")}</dt>
               <dd>{metricsRunning ? formatMetricPercent(metrics.cpuPercent) : "—"}</dd>
             </div>
-            <div title={!metricsRunning ? (metrics?.error || "服务未运行，暂无资源数据") : undefined}>
-              <dt>内存占比</dt>
+            <div title={!metricsRunning ? (metrics?.error || t("services.metrics.stopped")) : undefined}>
+              <dt>{t("services.metrics.memoryShare")}</dt>
               <dd>{metricsRunning ? formatMetricPercent(metrics.memoryPercent) : "—"}</dd>
             </div>
             <div>
-              <dt>端口</dt>
+              <dt>{t("vm.services.form.ports")}</dt>
               <dd>{service.ports?.length
                 ? service.ports.join(", ")
-                : (service.source === "windows-service" ? "未监听" : "未配置")}</dd>
+                : (service.source === "windows-service" ? t("services.ports.notListening") : t("services.ports.notConfigured"))}</dd>
             </div>
             <div>
-              <dt>版本</dt>
+              <dt>{t("vm.env.form.version")}</dt>
               <dd>{service.version || "—"}</dd>
             </div>
             <div>
-              <dt>安装目录</dt>
+              <dt>{t("settings.defaults.installDir")}</dt>
               <dd title={service.path || service.workingDir || ""}>{service.path || service.workingDir || "—"}</dd>
             </div>
             {service.isService && service.serviceName ? (
               <div>
-                <dt>Windows 服务</dt>
+                <dt>{t("services.drawer.windowsService")}</dt>
                 <dd>{service.serviceName}</dd>
               </div>
             ) : null}
             <div>
-              <dt>日志文件</dt>
+              <dt>{t("settings.defaults.logFile")}</dt>
               <dd title={service.logPath || ""}>{service.logPath || "—"}</dd>
             </div>
             <div>
-              <dt>备注</dt>
+              <dt>{t("settings.defaults.notes")}</dt>
               <dd>{service.notes || "—"}</dd>
             </div>
           </dl>
 
           <section className="drawer-events">
             <div className="drawer-events-head">
-              <h3>最近事件</h3>
+              <h3>{t("services.drawer.recentEvents")}</h3>
               <button type="button" className="link-button" onClick={() => onOpenExecutionLogs(service)}>
-                查看执行日志
+                {t("services.drawer.viewExecutionLogs")}
               </button>
             </div>
             {latestLog ? (
               <div className="drawer-event">
                 <div className="drawer-event-meta">
                   <span>{latestLog.time}</span>
-                  <span>{latestLog.action}</span>
+                  <span>{logActionText(latestLog)}</span>
                   <span className={`log-status ${latestLog.success ? "success" : "error"}`}>
-                    {latestLog.success ? "成功" : "失败"}
+                    {latestLog.success ? t("common.success") : t("common.failure")}
                   </span>
                 </div>
                 {latestLog.error ? (
                   <p className="drawer-event-error">{latestLog.error}</p>
                 ) : (
-                  <p className="drawer-event-output">{latestLog.output || "无输出"}</p>
+                  <p className="drawer-event-output">{latestLog.output || t("services.drawer.noOutput")}</p>
                 )}
               </div>
             ) : (
-              <p className="drawer-event-empty">暂无执行日志</p>
+              <p className="drawer-event-empty">{t("services.drawer.noEvents")}</p>
             )}
           </section>
         </div>

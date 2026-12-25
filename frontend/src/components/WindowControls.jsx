@@ -1,5 +1,6 @@
 import { useEffect, useState } from "react";
 import { Window } from "@wailsio/runtime";
+import { t } from "../i18n";
 
 function MinimiseIcon() {
   return (
@@ -80,8 +81,8 @@ export default function WindowControls({ onShrinkToCompact }) {
       <button
         type="button"
         className="window-control"
-        aria-label="最小化"
-        title="最小化"
+        aria-label={t("window.minimize")}
+        title={t("window.minimize")}
         onClick={() => { void Window.Minimise(); }}
       >
         <MinimiseIcon />
@@ -89,8 +90,8 @@ export default function WindowControls({ onShrinkToCompact }) {
       <button
         type="button"
         className="window-control"
-        aria-label={maximised ? "还原" : "最大化"}
-        title={maximised ? "还原" : "最大化"}
+        aria-label={maximised ? t("window.restore") : t("window.maximize")}
+        title={maximised ? t("window.restore") : t("window.maximize")}
         onClick={toggleMaximise}
       >
         {maximised ? <RestoreIcon /> : <MaximiseIcon />}
@@ -98,8 +99,8 @@ export default function WindowControls({ onShrinkToCompact }) {
       <button
         type="button"
         className="window-control"
-        aria-label="缩小到悬浮窗"
-        title="缩小到悬浮窗"
+        aria-label={t("window.shrinkToCompact")}
+        title={t("window.shrinkToCompact")}
         onClick={onShrinkToCompact}
       >
         <ShrinkIcon />
@@ -107,8 +108,8 @@ export default function WindowControls({ onShrinkToCompact }) {
       <button
         type="button"
         className="window-control close"
-        aria-label="关闭到托盘"
-        title="关闭到托盘"
+        aria-label={t("window.closeToTray")}
+        title={t("window.closeToTray")}
         onClick={() => { void Window.Close(); }}
       >
         <CloseIcon />

@@ -2,6 +2,7 @@ package app
 
 import (
 	"encoding/json"
+	"errors"
 	"fmt"
 	"hash/fnv"
 	"regexp"
@@ -9,6 +10,7 @@ import (
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 )
 
 var vmEnvironmentVersionPattern = regexp.MustCompile(`[0-9]+(?:\.[0-9A-Za-z]+)+`)
@@ -59,16 +61,17 @@ func parseRemoteEnvironmentLines(output string) []domain.EnvironmentEntry {
 		}
 		version := extractVMEnvironmentVersion(versionText)
 		entries = append(entries, domain.EnvironmentEntry{
-			ID:           vmEnvironmentID(kind, executable, version),
-			Name:         prettyLinuxEnvironmentName(kind),
-			Type:         kind,
-			Version:      version,
-			Executable:   executable,
-			InstallPath:  remoteParentDir(executable),
-			Source:       domain.EnvironmentSourceDetected,
-			SourceDetail: "远程检测",
-			Active:       true,
-			Available:    true,
+			ID:               vmEnvironmentID(kind, executable, version),
+			Name:             prettyLinuxEnvironmentName(kind),
+			Type:             kind,
+			Version:          version,
+			Executable:       executable,
+			InstallPath:      remoteParentDir(executable),
+			Source:           domain.EnvironmentSourceDetected,
+			SourceDetail:     "远程检测",
+			SourceDetailKind: domain.SourceDetailRemoteScan,
+			Active:           true,
+			Available:        true,
 		})
 	}
 	return entries
@@ -173,16 +176,17 @@ func parseRemoteEnvironmentJSON(output string) []domain.EnvironmentEntry {
 		}
 		version := extractVMEnvironmentVersion(record.Version)
 		entries = append(entries, domain.EnvironmentEntry{
-			ID:           vmEnvironmentID(kind, executable, version),
-			Name:         domain.EnvironmentTypeLabel(kind),
-			Type:         kind,
-			Version:      version,
-			Executable:   executable,
-			InstallPath:  remoteParentDir(executable),
-			Source:       domain.EnvironmentSourceDetected,
-			SourceDetail: "远程检测",
-			Active:       true,
-			Available:    true,
+			ID:               vmEnvironmentID(kind, executable, version),
+			Name:             domain.EnvironmentTypeLabel(kind),
+			Type:             kind,
+			Version:          version,
+			Executable:       executable,
+			InstallPath:      remoteParentDir(executable),
+			Source:           domain.EnvironmentSourceDetected,
+			SourceDetail:     "远程检测",
+			SourceDetailKind: domain.SourceDetailRemoteScan,
+			Active:           true,
+			Available:        true,
 		})
 	}
 	return entries
@@ -191,13 +195,13 @@ func parseRemoteEnvironmentJSON(output string) []domain.EnvironmentEntry {
 func (a *App) detectRemoteEnvironments(machine domain.VirtualMachine) ([]domain.EnvironmentEntry, error) {
 	guestOS := virtualMachineEffectiveGuestOS(machine)
 	if guestOS == domain.VMGuestWindows {
-		output, err := a.runVMCommandWithLog(machine, "检测服务器环境", "PowerShell · 检测已安装工具链", vmPowerShellCommand(machine, windowsEnvironmentDetectScript), "", 30*time.Second)
+		output, err := a.runVMCommandWithLog(machine, domain.LogActionServerScanEnvs, "", "PowerShell · 检测已安装工具链", vmPowerShellCommand(machine, windowsEnvironmentDetectScript), "", 30*time.Second)
 		if err != nil {
 			return nil, err
 		}
 		return parseRemoteEnvironmentJSON(output), nil
 	}
-	output, err := a.runVMCommandWithLog(machine, "检测服务器环境", "Shell · 检测已安装工具链", linuxEnvironmentDetectScript, "", 30*time.Second)
+	output, err := a.runVMCommandWithLog(machine, domain.LogActionServerScanEnvs, "", "Shell · 检测已安装工具链", linuxEnvironmentDetectScript, "", 30*time.Second)
 	if err != nil {
 		return nil, err
 	}
@@ -253,7 +257,7 @@ func buildVirtualMachineEnvironment(input domain.EnvironmentInput, existingID st
 	}
 	executable := strings.TrimSpace(input.Executable)
 	if executable == "" {
-		return domain.EnvironmentEntry{}, fmt.Errorf("可执行文件路径不能为空")
+		return domain.EnvironmentEntry{}, errors.New(i18n.Tf(i18n.KeyEnvironmentExecutablePathRequired))
 	}
 	installPath := strings.TrimSpace(input.InstallPath)
 	if installPath == "" {
@@ -293,10 +297,10 @@ func (a *App) SaveVirtualMachineEnvironment(vmID string, input domain.Environmen
 			}
 		}
 		if index < 0 {
-			return domain.VirtualMachine{}, fmt.Errorf("服务器环境 %q 不存在", entryID)
+			return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMEnvironmentNotFound, entryID))
 		}
 		if machine.Environments[index].Source != domain.EnvironmentSourceManual {
-			return domain.VirtualMachine{}, fmt.Errorf("自动检测的环境不能编辑")
+			return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMEnvironmentAutoDetectedReadonly))
 		}
 		entry, buildErr := buildVirtualMachineEnvironment(input, entryID, machine.Environments)
 		if buildErr != nil {
@@ -337,7 +341,7 @@ func (a *App) DeleteVirtualMachineEnvironment(vmID, environmentID string) (domai
 	for _, item := range machine.Environments {
 		if item.ID == environmentID {
 			if item.Source != domain.EnvironmentSourceManual {
-				return domain.VirtualMachine{}, fmt.Errorf("自动检测的环境不能删除")
+				return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMEnvironmentAutoDetectedNotDeletable))
 			}
 			found = true
 			continue
@@ -345,7 +349,7 @@ func (a *App) DeleteVirtualMachineEnvironment(vmID, environmentID string) (domai
 		next = append(next, item)
 	}
 	if !found {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器环境 %q 不存在", environmentID)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMEnvironmentNotFound, environmentID))
 	}
 	machine.Environments = next
 	machine.LastUpdated = a.nowTimestamp()

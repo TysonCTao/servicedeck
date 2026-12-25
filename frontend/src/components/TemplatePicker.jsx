@@ -1,5 +1,6 @@
 import Icon from "./Icon";
 import { SERVICE_TEMPLATES, groupServiceTemplates } from "../utils/constants";
+import { t } from "../i18n";
 
 export default function TemplatePicker({ value, onChange, groupKey = "" }) {
   const groups = groupServiceTemplates(SERVICE_TEMPLATES).filter(
@@ -16,7 +17,7 @@ export default function TemplatePicker({ value, onChange, groupKey = "" }) {
               <button key={item.key} type="button" className={`template-chip ${value === item.key ? "selected" : ""} ${item.enabled ? "" : "disabled"}`} onClick={() => item.enabled && onChange(item.key)} disabled={!item.enabled}>
                 <span className={`service-icon compact ${item.key}`}><Icon type={item.icon || item.key} className="service-icon-svg" /></span>
                 <span className="template-chip-label">{item.label}</span>
-                {!item.enabled ? <small>即将支持</small> : null}
+                {!item.enabled ? <small>{t("settings.defaults.soon")}</small> : null}
               </button>
             ))}
           </div>

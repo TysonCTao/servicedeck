@@ -1,12 +1,14 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"sort"
 	"strings"
 	"time"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
 	"servicedeck/internal/platform"
 )
@@ -45,11 +47,11 @@ func (a *App) virtualMachinesSliceLocked() []domain.VirtualMachine {
 func (a *App) requireVirtualMachineLocked(id string) (domain.VirtualMachine, error) {
 	id = strings.TrimSpace(id)
 	if id == "" {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器 id 不能为空")
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMIDRequired))
 	}
 	machine, ok := a.virtualMachines[id]
 	if !ok {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器 %q 不存在", id)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMNotFound, id))
 	}
 	return machine, nil
 }
@@ -73,7 +75,7 @@ func (a *App) GetVirtualMachine(id string) (domain.VirtualMachine, error) {
 func (a *App) SaveVirtualMachine(input domain.VirtualMachineInput) (domain.VirtualMachine, error) {
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器名称不能为空")
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMNameRequired))
 	}
 	provider := domain.NormalizeVMProvider(input.Provider)
 	if provider == "" {
@@ -167,7 +169,7 @@ func (a *App) SaveVirtualMachine(input domain.VirtualMachineInput) (domain.Virtu
 	if input.Password != "" {
 		cipher, err := platform.ProtectSecret(input.Password)
 		if err != nil {
-			return domain.VirtualMachine{}, fmt.Errorf("保存服务器凭据失败: %w", err)
+			return domain.VirtualMachine{}, fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMCredentialSaveFailed), err)
 		}
 		machine.CredentialCipher = cipher
 	}
@@ -202,7 +204,7 @@ func (a *App) DeleteVirtualMachine(id string) error {
 	defer a.mu.Unlock()
 	id = strings.TrimSpace(id)
 	if _, ok := a.virtualMachines[id]; !ok {
-		return fmt.Errorf("服务器 %q 不存在", id)
+		return errors.New(i18n.Tf(i18n.KeyVMNotFound, id))
 	}
 	delete(a.virtualMachines, id)
 	return a.saveLocked()
@@ -212,7 +214,7 @@ func (a *App) ScanVirtualMachines() ([]domain.VirtualMachineScanCandidate, error
 	scanCommand := "Hyper-V / VirtualBox / VMware Workstation / WSL"
 	candidates, err := integration.ScanVirtualMachines(a.runner)
 	if err != nil {
-		a.appendServerSystemLog("扫描本地虚拟服务器", scanCommand, "", err)
+		a.appendServerSystemLog(domain.LogActionServerScanLocal, scanCommand, "", err)
 		return nil, err
 	}
 
@@ -237,7 +239,7 @@ func (a *App) ScanVirtualMachines() ([]domain.VirtualMachineScanCandidate, error
 			summary += " 等"
 		}
 	}
-	a.appendServerSystemLog("扫描本地虚拟服务器", scanCommand, summary, nil)
+	a.appendServerSystemLog(domain.LogActionServerScanLocal, scanCommand, summary, nil)
 	return candidates, nil
 }
 
@@ -250,7 +252,7 @@ func (a *App) updateVirtualMachine(id string, mutate func(*domain.VirtualMachine
 	defer a.mu.Unlock()
 	machine, ok := a.virtualMachines[id]
 	if !ok {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器 %q 不存在", id)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMNotFound, id))
 	}
 	mutate(&machine)
 	machine.LastUpdated = a.nowTimestamp()
@@ -272,21 +274,22 @@ func (a *App) RefreshVirtualMachine(id string) (result domain.VirtualMachine, re
 		return domain.VirtualMachine{}, err
 	}
 	defer func() {
-		a.appendVirtualMachineLog(machine, "刷新服务器状态", "", "", virtualMachineRefreshSummary(result, resultErr), resultErr)
+		a.appendVirtualMachineLog(machine, domain.LogActionServerRefresh, "", "", "", virtualMachineRefreshSummary(result, resultErr), resultErr)
 	}()
 
 	check := &domain.StatusCheck{CheckedAt: a.nowTimestamp(), Result: domain.CheckResultSuccess}
 	if machine.Provider == domain.VMProviderCustom {
 		if strings.TrimSpace(machine.Protocol) == "" || strings.TrimSpace(machine.Host) == "" {
+			missingConnection := i18n.T(a.currentLang(), i18n.KeyVMConnectionNotConfigured)
 			check.Result = domain.CheckResultError
-			check.Error = "尚未配置连接信息"
+			check.Error = missingConnection
 			updated, saveErr := a.updateVirtualMachine(id, func(vm *domain.VirtualMachine) {
 				vm.StatusCheck = check
 			})
 			if saveErr != nil {
 				return updated, saveErr
 			}
-			return updated, fmt.Errorf("尚未配置连接信息")
+			return updated, errors.New(missingConnection)
 		}
 		if _, probeErr := a.testVMConnection(machine); probeErr != nil {
 			check.Result = domain.CheckResultError
@@ -347,7 +350,7 @@ func (a *App) StartVirtualMachine(id string) (result domain.VirtualMachine, resu
 		return domain.VirtualMachine{}, err
 	}
 	defer func() {
-		a.appendVirtualMachineLog(machine, "开机", "", "", virtualMachineRefreshSummary(result, resultErr), resultErr)
+		a.appendVirtualMachineLog(machine, domain.LogActionServerPowerOn, "", "", "", virtualMachineRefreshSummary(result, resultErr), resultErr)
 	}()
 	if err := integration.StartVirtualMachine(a.runner, machine.Provider, machine.ProviderRef); err != nil {
 		return sanitizeVirtualMachine(machine), err
@@ -372,7 +375,7 @@ func (a *App) StopVirtualMachine(id string) (result domain.VirtualMachine, resul
 		return domain.VirtualMachine{}, err
 	}
 	defer func() {
-		a.appendVirtualMachineLog(machine, "关机", "", "", virtualMachineRefreshSummary(result, resultErr), resultErr)
+		a.appendVirtualMachineLog(machine, domain.LogActionServerPowerOff, "", "", "", virtualMachineRefreshSummary(result, resultErr), resultErr)
 	}()
 	if err := integration.StopVirtualMachine(a.runner, machine.Provider, machine.ProviderRef); err != nil {
 		return sanitizeVirtualMachine(machine), err
@@ -403,7 +406,7 @@ func (a *App) OpenVirtualMachineConsole(id string) (resultErr error) {
 		return err
 	}
 	defer func() {
-		a.appendVirtualMachineLog(machine, "打开控制台", "", "", "", resultErr)
+		a.appendVirtualMachineLog(machine, domain.LogActionServerOpenConsole, "", "", "", "", resultErr)
 	}()
 	return integration.OpenVirtualMachineConsole(machine.Provider, machine.ProviderRef)
 }
@@ -412,16 +415,16 @@ func (a *App) testVMConnection(machine domain.VirtualMachine) (string, error) {
 	guestOS := domain.NormalizeVMGuestOS(machine.GuestOS)
 	if guestOS == domain.VMGuestWindows {
 		probeCommand := `powershell -NoProfile -Command "$env:COMPUTERNAME"`
-		output, err := a.runVMCommandWithLog(machine, "连接测试", `$env:COMPUTERNAME`, probeCommand, "", 15*time.Second)
+		output, err := a.runVMCommandWithLog(machine, domain.LogActionServerConnectTest, "", `$env:COMPUTERNAME`, probeCommand, "", 15*time.Second)
 		return strings.TrimSpace(output), err
 	}
-	output, err := a.runVMCommandWithLog(machine, "连接测试", "hostname", "hostname", "", 15*time.Second)
+	output, err := a.runVMCommandWithLog(machine, domain.LogActionServerConnectTest, "", "hostname", "hostname", "", 15*time.Second)
 	if err == nil {
 		return strings.TrimSpace(output), nil
 	}
 	if guestOS == domain.VMGuestUnknown {
 		probeCommand := `powershell -NoProfile -Command "$env:COMPUTERNAME"`
-		windowsOutput, windowsErr := a.runVMCommandWithLog(machine, "连接测试", `$env:COMPUTERNAME`, probeCommand, "", 15*time.Second)
+		windowsOutput, windowsErr := a.runVMCommandWithLog(machine, domain.LogActionServerConnectTest, "", `$env:COMPUTERNAME`, probeCommand, "", 15*time.Second)
 		if windowsErr == nil {
 			return strings.TrimSpace(windowsOutput), nil
 		}
@@ -449,7 +452,7 @@ func (a *App) TestVirtualMachineConnection(id string) (string, error) {
 func buildVirtualMachineService(input domain.ManagedServiceInput, fallbackID string) (domain.ManagedService, error) {
 	name := strings.TrimSpace(input.Name)
 	if name == "" {
-		return domain.ManagedService{}, fmt.Errorf("服务名称不能为空")
+		return domain.ManagedService{}, errors.New(i18n.Tf(i18n.KeyVMServiceNameRequired))
 	}
 	serviceType := domain.NormalizeType(input.Type)
 	if serviceType == "" {
@@ -512,7 +515,7 @@ func (a *App) SaveVirtualMachineService(vmID string, input domain.ManagedService
 			}
 		}
 		if index < 0 {
-			return domain.VirtualMachine{}, fmt.Errorf("服务器服务 %q 不存在", serviceID)
+			return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMServiceNotFound, serviceID))
 		}
 		item, buildErr := buildVirtualMachineService(input, serviceID)
 		if buildErr != nil {
@@ -539,7 +542,7 @@ func (a *App) SaveVirtualMachineService(vmID string, input domain.ManagedService
 		}
 		for _, existing := range machine.Services {
 			if existing.ID == item.ID {
-				return domain.VirtualMachine{}, fmt.Errorf("服务器服务 %q 已存在", item.Name)
+				return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMServiceAlreadyExists, item.Name))
 			}
 		}
 		item.Status = "stopped"
@@ -573,7 +576,7 @@ func (a *App) DeleteVirtualMachineService(vmID, serviceID string) (domain.Virtua
 		next = append(next, item)
 	}
 	if !found {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器服务 %q 不存在", serviceID)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMServiceNotFound, serviceID))
 	}
 	machine.Services = next
 	machine.LastUpdated = a.nowTimestamp()
@@ -613,12 +616,12 @@ func classifyRemoteServiceStatus(output string) string {
 func (a *App) probeVirtualMachineService(machine domain.VirtualMachine, item domain.ManagedService) (string, *domain.StatusCheck, error) {
 	check := &domain.StatusCheck{CheckedAt: a.nowTimestamp(), Result: domain.CheckResultSuccess}
 	if strings.TrimSpace(item.StatusCommand) == "" {
-		err := fmt.Errorf("%s 未配置状态检查命令", item.Name)
+		err := errors.New(i18n.Tf(i18n.KeyVMStatusCommandMissing, item.Name))
 		check.Result = domain.CheckResultError
 		check.Error = err.Error()
 		return item.Status, check, err
 	}
-	output, err := a.runVMCommandWithLog(machine, "检查服务状态 · "+item.Name, item.StatusCommand, item.StatusCommand, item.WorkingDir, 15*time.Second)
+	output, err := a.runVMCommandWithLog(machine, domain.LogActionServerServiceCheck, item.Name, item.StatusCommand, item.StatusCommand, item.WorkingDir, 15*time.Second)
 	if err != nil {
 		if isVMTransportError(err) {
 			check.Result = domain.CheckResultError
@@ -649,7 +652,7 @@ func (a *App) RefreshVirtualMachineServiceStatus(vmID, serviceID string) (domain
 		}
 	}
 	if index < 0 {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器服务 %q 不存在", serviceID)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMServiceNotFound, serviceID))
 	}
 	item := machine.Services[index]
 	status, check, probeErr := a.probeVirtualMachineService(machine, item)
@@ -696,33 +699,37 @@ func (a *App) VirtualMachineServiceAction(vmID, serviceID, action string) (domai
 		}
 	}
 	if index < 0 {
-		return domain.VirtualMachine{}, fmt.Errorf("服务器服务 %q 不存在", serviceID)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMServiceNotFound, serviceID))
 	}
 	item := machine.Services[index]
 
 	var commandText string
 	var timeout time.Duration
 	var nextStatus string
-	actionLabel := ""
+	actionKey := domain.LogActionServerServiceStart
 	switch action {
 	case "start":
 		commandText = strings.TrimSpace(item.StartCommand)
 		timeout = 60 * time.Second
 		nextStatus = "running"
-		actionLabel = "启动远程服务"
+		actionKey = domain.LogActionServerServiceStart
 	case "stop":
 		commandText = strings.TrimSpace(item.StopCommand)
 		timeout = 60 * time.Second
 		nextStatus = "stopped"
-		actionLabel = "停止远程服务"
+		actionKey = domain.LogActionServerServiceStop
 	default:
-		return domain.VirtualMachine{}, fmt.Errorf("不支持的服务操作: %s", action)
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(i18n.KeyVMOperationUnsupported, action))
 	}
 	if commandText == "" {
-		return domain.VirtualMachine{}, fmt.Errorf("%s 未配置%s命令", item.Name, map[string]string{"start": "启动", "stop": "停止"}[action])
+		missingKey := i18n.KeyVMStartCommandMissing
+		if action == "stop" {
+			missingKey = i18n.KeyVMStopCommandMissing
+		}
+		return domain.VirtualMachine{}, errors.New(i18n.Tf(missingKey, item.Name))
 	}
 
-	_, execErr := a.runVMCommandWithLog(machine, actionLabel+" · "+item.Name, commandText, commandText, item.WorkingDir, timeout)
+	_, execErr := a.runVMCommandWithLog(machine, actionKey, item.Name, commandText, commandText, item.WorkingDir, timeout)
 	check := &domain.StatusCheck{CheckedAt: a.nowTimestamp(), Result: domain.CheckResultSuccess}
 	if execErr != nil {
 		check.Result = domain.CheckResultError
@@ -774,7 +781,7 @@ func (a *App) SaveVirtualMachineServiceFromCandidate(vmID string, candidate doma
 		for _, existing := range vm.Services {
 			if strings.EqualFold(strings.TrimSpace(existing.Source), strings.TrimSpace(candidate.Source)) &&
 				strings.EqualFold(strings.TrimSpace(existing.SourceRef), strings.TrimSpace(candidate.SourceRef)) {
-				err = fmt.Errorf("%s 已经在管理列表中", candidate.Name)
+				err = errors.New(i18n.Tf(i18n.KeyVMAlreadyManaged, candidate.Name))
 				break
 			}
 		}

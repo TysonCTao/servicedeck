@@ -6,6 +6,7 @@ import (
 	"context"
 	"crypto/sha1"
 	"encoding/hex"
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -19,6 +20,7 @@ import (
 	"golang.org/x/sys/windows/registry"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 )
 
 const (
@@ -1063,7 +1065,7 @@ func runEnvironmentVersion(kind, executable string) (string, error) {
 				return version, nil
 			}
 		}
-		return "", fmt.Errorf("无法读取 Antigravity 版本文件")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentVersionFileReadFailed))
 	}
 	args, ok := environmentVersionArgs(kind, executable)
 	if !ok {
@@ -1075,14 +1077,14 @@ func runEnvironmentVersion(kind, executable string) (string, error) {
 	cmd := newEnvironmentVersionCommand(ctx, executable, args)
 	output, err := cmd.CombinedOutput()
 	if ctx.Err() == context.DeadlineExceeded {
-		return "", fmt.Errorf("版本检测超时")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentVersionDetectTimeout))
 	}
 	version := extractEnvironmentVersion(kind, string(output))
 	if version == "" {
 		if err != nil {
-			return "", fmt.Errorf("版本检测失败: %w", err)
+			return "", fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyEnvironmentVersionDetectFailed), err)
 		}
-		return "", fmt.Errorf("无法识别版本输出")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentVersionOutputUnrecognized))
 	}
 	return version, nil
 }
@@ -1142,11 +1144,11 @@ func newEnvironmentVersionCommand(ctx context.Context, executable string, args [
 func DetectEnvironmentVersion(kind, executable string) (string, error) {
 	kind = domain.NormalizeEnvironmentType(kind)
 	if kind == domain.EnvironmentTypeOther {
-		return "", fmt.Errorf("该类型不支持自动检测版本")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentVersionDetectUnsupported))
 	}
 	executable = strings.TrimSpace(executable)
 	if executable == "" {
-		return "", fmt.Errorf("可执行文件路径不能为空")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentExecutablePathRequired))
 	}
 	if absolute, err := filepath.Abs(executable); err == nil {
 		executable = absolute
@@ -1157,13 +1159,13 @@ func DetectEnvironmentVersion(kind, executable string) (string, error) {
 		return "", err
 	}
 	if info.IsDir() {
-		return "", fmt.Errorf("选择的是目录，不是可执行文件")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentExecutableIsDirectory))
 	}
 	if !expectedEnvironmentExecutable(kind, strings.ToLower(filepath.Base(executable))) {
-		return "", fmt.Errorf("可执行文件名与所选类型不匹配")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentExecutableNameMismatch))
 	}
 	if kind == domain.EnvironmentTypePython && strings.Contains(strings.ToLower(executable), `\microsoft\windowsapps\`) {
-		return "", fmt.Errorf("Windows 应用执行别名不能检测版本")
+		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentAppAliasDetectUnsupported))
 	}
 	return runEnvironmentVersion(kind, executable)
 }

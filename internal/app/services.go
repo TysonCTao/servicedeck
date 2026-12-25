@@ -1,6 +1,7 @@
 package app
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"path/filepath"
@@ -10,6 +11,7 @@ import (
 
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
+	"servicedeck/internal/i18n"
 	"servicedeck/internal/platform"
 )
 
@@ -31,12 +33,13 @@ func (a *App) GetSettings() domain.SettingsState {
 	defer a.mu.RUnlock()
 
 	return domain.SettingsState{
-		Defaults:      a.defaultsSliceLocked(),
-		BasicSettings: a.basicSettings,
-		Theme:         a.themeSettings,
-		DataFile:      a.dataFile,
-		Logs:          a.logsSliceLocked(),
-		LastUpdated:   a.nowLabel(),
+		Defaults:         a.defaultsSliceLocked(),
+		BasicSettings:    a.basicSettings,
+		Theme:            a.themeSettings,
+		DataFile:         a.dataFile,
+		Logs:             a.logsSliceLocked(),
+		LastUpdated:      a.nowLabel(),
+		ResolvedLanguage: string(a.lang),
 	}
 }
 
@@ -74,12 +77,19 @@ func (a *App) UpdateManagedService(input domain.ManagedServiceInput) (domain.Man
 		return domain.ManagedService{}, fmt.Errorf("service %q not found", input.ID)
 	}
 	if current.Source == domain.SourceDockerContainer {
-		return domain.ManagedService{}, fmt.Errorf("%s 来自 Docker，不能编辑", current.Name)
+		return domain.ManagedService{}, errors.New(i18n.Tf(i18n.KeyServiceDockerReadonly, current.Name))
 	}
 
 	item, err := a.buildManagedService(input, input.ID)
 	if err != nil {
 		return domain.ManagedService{}, err
+	}
+	// Generated notes stay tied to their kind only while the text is untouched.
+	// Editing the note by hand turns it into a plain user note that must not be
+	// refreshed automatically anymore.
+	if strings.TrimSpace(item.Notes) == strings.TrimSpace(current.Notes) {
+		item.NotesKind = current.NotesKind
+		item.NotesArgs = current.NotesArgs
 	}
 	item.ID = current.ID
 	if strings.TrimSpace(item.Source) == "" {
@@ -180,7 +190,22 @@ func (a *App) SaveBasicSettings(input domain.BasicSettings) (domain.BasicSetting
 		a.mu.Unlock()
 		return domain.BasicSettings{}, err
 	}
+	previousLang := a.lang
+	lang := i18n.Resolve(a.basicSettings.Language)
+	a.lang = lang
+	i18n.SetCurrent(lang)
 	a.mu.Unlock()
+
+	// The tray menu and notifications are rendered by the backend, so a
+	// language change has to reach them immediately, and the frontend windows
+	// are told to reload their own catalog. Saving unrelated settings must not
+	// re-render either surface.
+	if lang != previousLang {
+		a.refreshTrayMenu()
+		if a.wailsApp != nil {
+			a.wailsApp.Event.Emit(languageChangedEvent, string(lang))
+		}
+	}
 
 	if settings.AutoCheckUpdates && !wasAutoCheckingUpdates {
 		go a.runScheduledUpdateCheck()
@@ -274,6 +299,7 @@ func (a *App) snapshotLocked() domain.AppState {
 	sort.Strings(suppressedAutoServices)
 
 	return domain.AppState{
+		SchemaVersion:            domain.StateSchemaVersion,
 		Items:                    items,
 		Environments:             append([]domain.EnvironmentEntry(nil), a.environments...),
 		EnvironmentLastScannedAt: a.environmentLastScannedAt,
