@@ -333,7 +333,7 @@ func (a *App) downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL
 		Total:   total,
 	})
 
-	file, err := os.CreateTemp(directory, "servicedeck-update-*"+platform.UpdateArtifactSuffix())
+	file, err := os.CreateTemp(directory, "servicedeck-update-*"+platform.UpdateAssetSuffix())
 	if err != nil {
 		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateWriteProgramDirFailed), err)
 	}

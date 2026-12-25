@@ -2,6 +2,8 @@
 
 package i18n
 
+import "testing"
+
 func TestNormalizeLocaleOutput(t *testing.T) {
 	tests := map[string]string{
 		"zh_CN":        "zh-CN",

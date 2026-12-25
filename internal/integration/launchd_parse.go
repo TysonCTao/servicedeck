@@ -3,7 +3,7 @@ package integration
 import (
 	"encoding/json"
 	"fmt"
-	"path/filepath"
+	"path"
 	"strconv"
 	"strings"
 
@@ -119,7 +119,7 @@ func buildLaunchdCandidate(job launchdJob, definition launchdDefinition, plistPa
 
 	programName := label
 	if program != "" {
-		if base := filepath.Base(program); base != "" && base != "." && base != "/" {
+		if base := path.Base(program); base != "" && base != "." && base != "/" {
 			programName = base
 		}
 	}
@@ -137,7 +137,7 @@ func buildLaunchdCandidate(job launchdJob, definition launchdDefinition, plistPa
 
 	installPath := ""
 	if program != "" {
-		installPath = filepath.Dir(program)
+		installPath = path.Dir(program)
 	}
 
 	return domain.WindowsServiceCandidate{
@@ -158,7 +158,7 @@ func buildLaunchdCandidate(job launchdJob, definition launchdDefinition, plistPa
 
 // launchdLabelFromPath derives a label from a plist file name. It is only used
 // when the plist does not declare its own Label.
-func launchdLabelFromPath(path string) string {
-	base := filepath.Base(strings.TrimSpace(path))
-	return strings.TrimSuffix(base, filepath.Ext(base))
+func launchdLabelFromPath(plistPath string) string {
+	base := path.Base(strings.TrimSpace(plistPath))
+	return strings.TrimSuffix(base, path.Ext(base))
 }
