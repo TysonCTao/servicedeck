@@ -5,10 +5,16 @@
 package syssvc
 
 import (
+	"strings"
 	"time"
 
 	"servicedeck/internal/domain"
 )
+
+// shellSingleQuote wraps a value for safe use inside a POSIX shell command.
+func shellSingleQuote(value string) string {
+	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
+}
 
 // Kind identifies the native service manager a build talks to.
 type Kind string

@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin || linux
 
 package integration
 
@@ -18,23 +18,22 @@ import (
 	"servicedeck/internal/i18n"
 )
 
-const darwinVersionTimeout = 8 * time.Second
+const unixVersionTimeout = 8 * time.Second
 
-// darwinVersionPattern matches the first dotted number in tool output, which is
+// unixVersionPattern matches the first dotted number in tool output, which is
 // the version on every command in the table below.
-var darwinVersionPattern = regexp.MustCompile(`\d+(?:\.\d+){1,3}`)
+var unixVersionPattern = regexp.MustCompile(`\d+(?:\.\d+){1,3}`)
 
-type darwinEnvironmentTool struct {
-	kind string
-	args []string
-	// names are tried in order; the first one on PATH wins.
+type unixEnvironmentTool struct {
+	kind  string
+	args  []string
 	names []string
 }
 
-// darwinEnvironmentTools lists the toolchains a Mac developer usually has.
-// Discovery is PATH based: the login-shell PATH is merged into the runner at
-// startup, so Homebrew and version managers are already included.
-var darwinEnvironmentTools = []darwinEnvironmentTool{
+// unixEnvironmentTools lists the toolchains a Mac or Linux developer usually
+// has. Discovery is PATH based: the login-shell PATH is merged into the runner
+// at startup, so Homebrew, nvm and pyenv are already included.
+var unixEnvironmentTools = []unixEnvironmentTool{
 	{kind: domain.EnvironmentTypeGit, names: []string{"git"}, args: []string{"--version"}},
 	{kind: domain.EnvironmentTypeNode, names: []string{"node"}, args: []string{"--version"}},
 	{kind: domain.EnvironmentTypePython, names: []string{"python3", "python"}, args: []string{"--version"}},
@@ -53,9 +52,9 @@ var darwinEnvironmentTools = []darwinEnvironmentTool{
 	{kind: "elixir", names: []string{"elixir"}, args: []string{"--version"}},
 }
 
-// darwinAgents are the coding agents the Windows build also recognises. Their
+// unixAgents are the coding agents the Windows build also recognises. The
 // variant feeds the icon mapping in the frontend.
-var darwinAgents = []struct {
+var unixAgents = []struct {
 	name        string
 	executables []string
 }{
@@ -70,10 +69,10 @@ var darwinAgents = []struct {
 
 // DetectEnvironments looks up the developer toolchains available on PATH.
 func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
-	entries := make([]domain.EnvironmentEntry, 0, len(darwinEnvironmentTools)+len(darwinAgents))
+	entries := make([]domain.EnvironmentEntry, 0, len(unixEnvironmentTools)+len(unixAgents))
 	seen := make(map[string]struct{}, len(entries))
 
-	for _, tool := range darwinEnvironmentTools {
+	for _, tool := range unixEnvironmentTools {
 		for _, name := range tool.names {
 			path, err := exec.LookPath(name)
 			if err != nil || !isRegularFile(path) {
@@ -84,13 +83,13 @@ func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 				break
 			}
 			seen[path] = struct{}{}
-			version, _ := darwinEnvironmentVersion(path, tool.args)
-			entries = append(entries, darwinEnvironmentEntry(tool.kind, "", path, version))
+			version, _ := unixEnvironmentVersion(path, tool.args)
+			entries = append(entries, unixEnvironmentEntry(tool.kind, "", path, version))
 			break
 		}
 	}
 
-	for _, agent := range darwinAgents {
+	for _, agent := range unixAgents {
 		for _, name := range agent.executables {
 			path, err := exec.LookPath(name)
 			if err != nil || !isRegularFile(path) {
@@ -101,15 +100,15 @@ func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 				break
 			}
 			seen[path] = struct{}{}
-			version, _ := darwinEnvironmentVersion(path, []string{"--version"})
-			entries = append(entries, darwinEnvironmentEntry(domain.EnvironmentTypeAgent, agent.name, path, version))
+			version, _ := unixEnvironmentVersion(path, []string{"--version"})
+			entries = append(entries, unixEnvironmentEntry(domain.EnvironmentTypeAgent, agent.name, path, version))
 			break
 		}
 	}
 
 	sort.SliceStable(entries, func(i, j int) bool {
-		left := darwinEnvironmentKindOrder(entries[i].Type)
-		right := darwinEnvironmentKindOrder(entries[j].Type)
+		left := unixEnvironmentKindOrder(entries[i].Type)
+		right := unixEnvironmentKindOrder(entries[j].Type)
 		if left != right {
 			return left < right
 		}
@@ -134,37 +133,47 @@ func DetectEnvironmentVersion(kind, executable string) (string, error) {
 		}
 		path = resolved
 	}
-	return darwinEnvironmentVersion(path, darwinVersionArgs(kind))
+	return unixEnvironmentVersion(path, unixVersionArgs(kind))
 }
 
-func darwinEnvironmentEntry(kind, variant, path, version string) domain.EnvironmentEntry {
+func unixEnvironmentEntry(kind, variant, path, version string) domain.EnvironmentEntry {
 	name := domain.EnvironmentTypeLabel(kind)
 	if variant != "" {
 		name = variant
 	}
-	detail := "PATH"
-	switch {
-	case strings.Contains(path, "/Cellar/"), strings.Contains(path, "/homebrew/"):
-		detail = "Homebrew"
-	case strings.HasPrefix(path, "/usr/local/"):
-		detail = "Homebrew"
-	}
 	return domain.EnvironmentEntry{
-		ID:           darwinEnvironmentID(kind, variant, path),
+		ID:           unixEnvironmentID(kind, variant, path),
 		Name:         name,
 		Type:         kind,
 		Version:      version,
 		Executable:   path,
 		InstallPath:  filepath.Dir(path),
 		Source:       domain.EnvironmentSourceDetected,
-		SourceDetail: detail,
+		SourceDetail: unixEnvironmentSourceDetail(path),
 		Variant:      variant,
 		Active:       true,
 		Available:    true,
 	}
 }
 
-func darwinEnvironmentID(kind, variant, path string) string {
+// unixEnvironmentSourceDetail names the package source so the row explains where
+// the tool came from.
+func unixEnvironmentSourceDetail(path string) string {
+	switch {
+	case strings.Contains(path, "/Cellar/"), strings.Contains(path, "/homebrew/"):
+		return "Homebrew"
+	case strings.HasPrefix(path, "/opt/homebrew/"), strings.HasPrefix(path, "/usr/local/"):
+		return "Homebrew"
+	case strings.HasPrefix(path, "/snap/"):
+		return "Snap"
+	case strings.HasPrefix(path, "/nix/store/"):
+		return "Nix"
+	default:
+		return "PATH"
+	}
+}
+
+func unixEnvironmentID(kind, variant, path string) string {
 	identity := kind
 	if variant != "" {
 		identity = kind + "-" + variant
@@ -177,19 +186,17 @@ func darwinEnvironmentID(kind, variant, path string) string {
 	return "detected-" + identity
 }
 
-func darwinVersionArgs(kind string) []string {
-	for _, tool := range darwinEnvironmentTools {
-		if tool.kind == domain.NormalizeEnvironmentType(kind) {
+func unixVersionArgs(kind string) []string {
+	normalized := domain.NormalizeEnvironmentType(kind)
+	for _, tool := range unixEnvironmentTools {
+		if tool.kind == normalized {
 			return tool.args
 		}
-	}
-	if domain.NormalizeEnvironmentType(kind) == domain.EnvironmentTypeAgent {
-		return []string{"--version"}
 	}
 	return []string{"--version"}
 }
 
-func darwinEnvironmentKindOrder(kind string) int {
+func unixEnvironmentKindOrder(kind string) int {
 	order := []string{
 		domain.EnvironmentTypeGit,
 		domain.EnvironmentTypeNode,
@@ -208,10 +215,10 @@ func darwinEnvironmentKindOrder(kind string) int {
 	return len(order)
 }
 
-// darwinEnvironmentVersion runs the tool once and extracts the first version.
+// unixEnvironmentVersion runs the tool once and extracts the first version.
 // Output on stderr is included because java and kotlinc report there.
-func darwinEnvironmentVersion(executable string, args []string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), darwinVersionTimeout)
+func unixEnvironmentVersion(executable string, args []string) (string, error) {
+	ctx, cancel := context.WithTimeout(context.Background(), unixVersionTimeout)
 	defer cancel()
 
 	command := exec.CommandContext(ctx, executable, args...)
@@ -220,7 +227,7 @@ func darwinEnvironmentVersion(executable string, args []string) (string, error) 
 	if ctx.Err() == context.DeadlineExceeded {
 		return "", errors.New(i18n.Tf(i18n.KeyEnvironmentVersionDetectTimeout))
 	}
-	if version := darwinVersionPattern.FindString(string(output)); version != "" {
+	if version := unixVersionPattern.FindString(string(output)); version != "" {
 		return version, nil
 	}
 	if err != nil {

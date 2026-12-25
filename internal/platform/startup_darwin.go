@@ -3,6 +3,7 @@
 package platform
 
 import (
+	"errors"
 	"fmt"
 	"os"
 	"os/exec"
@@ -30,6 +31,9 @@ func SyncLaunchAtStartup(enabled bool, launchCompact bool) error {
 func launchAgentPath() (string, error) {
 	home, err := os.UserHomeDir()
 	if err != nil || strings.TrimSpace(home) == "" {
+		if err == nil {
+			err = errors.New("the home directory is not set")
+		}
 		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyStartupReadExecutableFailed), err)
 	}
 	return filepath.Join(home, "Library", "LaunchAgents", AppBundleIdentifier+".plist"), nil

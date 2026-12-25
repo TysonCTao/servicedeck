@@ -112,8 +112,3 @@ func parseLaunchdStatus(output string) (running bool, pid int) {
 	}
 	return running, pid
 }
-
-// shellSingleQuote wraps a value for safe use inside a POSIX shell command.
-func shellSingleQuote(value string) string {
-	return "'" + strings.ReplaceAll(value, "'", `'\''`) + "'"
-}

@@ -950,7 +950,7 @@ function App() {
                       onAddService={openCreatePanel}
                       onScanWindows={nativeServiceScanEnabled ? openServiceScanPanel : undefined}
                       onOpenDocker={() => openDockerPanel(null)}
-                      onAddOllama={platform === "windows" ? handleImportOllama : undefined}
+                      onAddOllama={platform ? handleImportOllama : undefined}
                       platform={platform}
                     />
 

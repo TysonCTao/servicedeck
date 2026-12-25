@@ -24,14 +24,18 @@ func (a *App) StartManagedService(id string) (domain.ManagedService, error) {
 		return domain.ManagedService{}, err
 	}
 
-	startCommand := a.startCommand(item)
-	startDir, err := a.startDirectory(item)
-	if err != nil && item.Source != domain.SourceDockerContainer {
-		a.mu.RUnlock()
-		return domain.ManagedService{}, err
-	}
+	var startCommand, startDir string
 	if manager := syssvc.Current(); manager.Handles(item) {
+		// A native service is started by the service manager, so it needs no
+		// install path. Linux units do not always expose one.
 		startCommand, startDir = manager.StartSpec(item)
+	} else {
+		startCommand = a.startCommand(item)
+		startDir, err = a.startDirectory(item)
+		if err != nil && item.Source != domain.SourceDockerContainer {
+			a.mu.RUnlock()
+			return domain.ManagedService{}, err
+		}
 	}
 	a.mu.RUnlock()
 
@@ -84,14 +88,16 @@ func (a *App) StopManagedService(id string) (domain.ManagedService, error) {
 		return domain.ManagedService{}, err
 	}
 
-	stopCommand := strings.TrimSpace(item.StopCommand)
-	workdir, err := a.startDirectory(item)
-	if err != nil && item.Source != domain.SourceDockerContainer {
-		a.mu.RUnlock()
-		return domain.ManagedService{}, err
-	}
+	var stopCommand, workdir string
 	if manager := syssvc.Current(); manager.Handles(item) {
 		stopCommand, workdir = manager.StopSpec(item)
+	} else {
+		stopCommand = strings.TrimSpace(item.StopCommand)
+		workdir, err = a.startDirectory(item)
+		if err != nil && item.Source != domain.SourceDockerContainer {
+			a.mu.RUnlock()
+			return domain.ManagedService{}, err
+		}
 	}
 	a.mu.RUnlock()
 

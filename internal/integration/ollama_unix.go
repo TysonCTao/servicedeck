@@ -1,4 +1,4 @@
-//go:build darwin
+//go:build darwin || linux
 
 package integration
 
@@ -16,10 +16,11 @@ import (
 	"servicedeck/internal/i18n"
 )
 
-const darwinOllamaCommandTimeout = 15 * time.Second
+const unixOllamaCommandTimeout = 15 * time.Second
 
-// findOllamaExecutable locates the Ollama CLI. The app bundle keeps the binary
-// outside PATH, so its usual install locations are checked as well.
+// findOllamaExecutable locates the Ollama CLI. macOS keeps the binary inside the
+// app bundle and Linux distributions install it under several prefixes, so the
+// usual locations are checked as well.
 func findOllamaExecutable() string {
 	if path, err := exec.LookPath("ollama"); err == nil && isRegularFile(path) {
 		return filepath.Clean(path)
@@ -27,10 +28,15 @@ func findOllamaExecutable() string {
 	candidates := []string{
 		"/opt/homebrew/bin/ollama",
 		"/usr/local/bin/ollama",
+		"/usr/bin/ollama",
+		"/snap/bin/ollama",
 		"/Applications/Ollama.app/Contents/Resources/ollama",
 	}
 	if home, err := os.UserHomeDir(); err == nil && strings.TrimSpace(home) != "" {
-		candidates = append(candidates, filepath.Join(home, "Applications", "Ollama.app", "Contents", "Resources", "ollama"))
+		candidates = append(candidates,
+			filepath.Join(home, ".local", "bin", "ollama"),
+			filepath.Join(home, "Applications", "Ollama.app", "Contents", "Resources", "ollama"),
+		)
 	}
 	for _, candidate := range candidates {
 		if isRegularFile(candidate) {
@@ -40,8 +46,8 @@ func findOllamaExecutable() string {
 	return ""
 }
 
-// isRegularFile reports whether path names an existing file. Shared by the
-// Darwin integrations.
+// isRegularFile reports whether path names an existing file. Shared by the Unix
+// integrations.
 func isRegularFile(path string) bool {
 	info, err := os.Stat(path)
 	return err == nil && !info.IsDir()
@@ -76,7 +82,7 @@ func ListOllamaVersion(executable string) (string, error) {
 	if err != nil {
 		return "", err
 	}
-	version := darwinVersionPattern.FindString(output)
+	version := unixVersionPattern.FindString(output)
 	if version == "" {
 		return "", errors.New(i18n.Tf(i18n.KeyOllamaVersionOutputUnrecognized))
 	}
@@ -122,7 +128,7 @@ func resolveOllamaExecutable(executable string) (string, error) {
 }
 
 func runOllamaCommand(executable string, args ...string) (string, error) {
-	ctx, cancel := context.WithTimeout(context.Background(), darwinOllamaCommandTimeout)
+	ctx, cancel := context.WithTimeout(context.Background(), unixOllamaCommandTimeout)
 	defer cancel()
 
 	command := exec.CommandContext(ctx, executable, args...)

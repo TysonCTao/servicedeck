@@ -17,6 +17,7 @@ const (
 	SourceLaunchdService        = "launchd-service"
 	WindowsServiceNotesPrefix   = "来自 Windows 服务："
 	LaunchdServiceNotesPrefix   = "来自 launchd 服务："
+	SystemdServiceNotesPrefix   = "来自 systemd 服务："
 	TypeDockerApp               = "docker-app"
 	DockerContainerLogPathLabel = "docker logs"
 
@@ -32,6 +33,7 @@ const (
 	NotesKindOllamaModels   = "notes.ollama.models"
 	NotesKindWindowsService = "notes.windowsService"
 	NotesKindLaunchdService = "notes.launchdService"
+	NotesKindSystemdService = "notes.systemdService"
 	NotesKindDockerImport   = "notes.docker.import"
 
 	// Language* are the persisted interface language preferences. Only
@@ -253,6 +255,9 @@ type WindowsServiceCandidate struct {
 	// DefinitionPath points at the file that defines the service, when the
 	// platform has one (a launchd plist, for example). Windows leaves it empty.
 	DefinitionPath string `json:"definitionPath,omitempty"`
+	// Scope names the systemd scope ("system" or "user") when the candidate came
+	// from a Linux service manager.
+	Scope string `json:"scope,omitempty"`
 }
 
 type WindowPlacement struct {

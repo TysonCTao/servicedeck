@@ -188,6 +188,12 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		source = domain.SourceWindowsService
 	}
 	notes, notesKind := nativeServiceNotes(candidate, source)
+	sourceRef := strings.TrimSpace(candidate.DefinitionPath)
+	status := integration.NormalizeWindowsServiceState(candidate.State)
+	if source == domain.SourceSystemdService {
+		sourceRef = strings.TrimSpace(candidate.Scope)
+		status = integration.NormalizeSystemdServiceState(candidate.State, candidate.Status)
+	}
 
 	item := domain.ManagedService{
 		ID:            id,
@@ -196,9 +202,9 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		Version:       domain.InferServiceVersionFromMetadata(candidate.ProgramName, candidate.DisplayName, candidate.InstallPath, candidate.Executable),
 		Icon:          domain.DefaultIconForType(candidate.Type),
 		Source:        source,
-		SourceRef:     strings.TrimSpace(candidate.DefinitionPath),
+		SourceRef:     sourceRef,
 		Ports:         append([]string(nil), candidate.Ports...),
-		Status:        integration.NormalizeWindowsServiceState(candidate.State),
+		Status:        status,
 		Path:          candidate.InstallPath,
 		StartCommand:  "",
 		StatusCommand: "",
@@ -226,8 +232,12 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 // native service. The kind lets a later refresh rewrite the note without
 // matching on localized text.
 func nativeServiceNotes(candidate domain.WindowsServiceCandidate, source string) (string, string) {
-	if source == domain.SourceLaunchdService {
+	switch source {
+	case domain.SourceLaunchdService:
 		return integration.BuildLaunchdServiceNotes(candidate), domain.NotesKindLaunchdService
+	case domain.SourceSystemdService:
+		return integration.BuildSystemdServiceNotes(candidate), domain.NotesKindSystemdService
+	default:
+		return integration.BuildWindowsServiceNotes(candidate), domain.NotesKindWindowsService
 	}
-	return integration.BuildWindowsServiceNotes(candidate), domain.NotesKindWindowsService
 }
