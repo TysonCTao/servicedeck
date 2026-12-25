@@ -18,6 +18,10 @@ import (
 // other windows (notably the compact overlay) can follow the new language.
 const languageChangedEvent = "servicedeck:language-changed"
 
+// navigateViewEvent tells the main window to switch to a view. It uses the
+// same event name as the compact overlay's "open settings/environments" action.
+const navigateViewEvent = "servicedeck:navigate-view"
+
 // App is the Wails service exposed to the frontend and the owner of all
 // ServiceDeck state.
 type App struct {
@@ -41,6 +45,8 @@ type App struct {
 	updateStatus                     domain.UpdateStatus
 	updateCheckMu                    sync.Mutex
 	updateInstallMu                  sync.Mutex
+	updateProgress                   domain.UpdateProgress
+	updateProgressMu                 sync.Mutex
 	updateCheckerOnce                sync.Once
 	notifiedUpdateVersion            string
 	managedServices                  map[string]domain.ManagedService
@@ -91,6 +97,10 @@ func New(compactBounds domain.CompactWindowBounds) *App {
 
 	app.dataFile = app.storagePath()
 	app.runner = command.NewRunner(tempDir, app.appendLog)
+	// Desktop launchers do not read the user's shell rc files, so PATH entries
+	// added by Homebrew or version managers are missing until we ask the login
+	// shell for its PATH.
+	app.runner.SetEnv(platform.LoginShellEnv())
 	app.loadSeeds(domain.SeedManagedServices(), domain.SeedDefaults())
 	app.lang = i18n.Resolve(app.basicSettings.Language)
 	i18n.SetCurrent(app.lang)
@@ -120,11 +130,21 @@ func (a *App) AttachNotifications(notifier *wailsnotifications.NotificationServi
 			return
 		}
 		go func() {
+			a.showUpdateProgress()
 			if err := a.DownloadAndInstallUpdate(); err != nil {
 				a.notifyUpdateInstallFailure(err)
 			}
 		}()
 	})
+}
+
+// showUpdateProgress opens the main window on Settings > About so the user can
+// see the download progress after clicking the system update notification.
+func (a *App) showUpdateProgress() {
+	a.switchWindowMode(domain.LaunchModeMain)
+	if a.wailsApp != nil {
+		a.wailsApp.Event.Emit(navigateViewEvent, "settings:about")
+	}
 }
 
 // SetupTray creates the native system tray and its menu.
@@ -137,7 +157,7 @@ func (a *App) SetupTray(icon []byte) {
 
 	tray := a.wailsApp.SystemTray.New()
 	if len(icon) > 0 {
-		tray.SetIcon(icon)
+		tray.SetIcon(platform.PrepareTrayIcon(icon))
 	}
 
 	lang := a.currentLang()
@@ -182,6 +202,13 @@ func (a *App) quitApplication() {
 	if a.wailsApp != nil {
 		a.wailsApp.Quit()
 	}
+}
+
+// QuitServiceDeck exits the application from the compact overlay context menu,
+// using the same clean-shutdown path as the tray menu.
+func (a *App) QuitServiceDeck() error {
+	a.quitApplication()
+	return nil
 }
 
 func (a *App) MinimizeToTray() error {

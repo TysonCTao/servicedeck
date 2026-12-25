@@ -1554,6 +1554,80 @@ export class ThemeSettings {
 }
 
 /**
+ * UpdateProgress describes the currently running update download or the
+ * result of the most recent failed install attempt.
+ */
+export class UpdateProgress {
+    /**
+     * Creates a new UpdateProgress instance.
+     * @param {Partial<UpdateProgress>} [$$source = {}] - The source object to create the UpdateProgress.
+     */
+    constructor($$source = {}) {
+        if (!("active" in $$source)) {
+            /**
+             * @member
+             * @type {boolean}
+             */
+            this["active"] = false;
+        }
+        if (!("phase" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["phase"] = "";
+        }
+        if (!("version" in $$source)) {
+            /**
+             * @member
+             * @type {string}
+             */
+            this["version"] = "";
+        }
+        if (!("downloaded" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["downloaded"] = 0;
+        }
+        if (!("total" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["total"] = 0;
+        }
+        if (!("percent" in $$source)) {
+            /**
+             * @member
+             * @type {number}
+             */
+            this["percent"] = 0;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * @member
+             * @type {string | undefined}
+             */
+            this["error"] = undefined;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new UpdateProgress instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {UpdateProgress}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new UpdateProgress(/** @type {Partial<UpdateProgress>} */($$parsedSource));
+    }
+}
+
+/**
  * UpdateStatus describes the most recent GitHub version check.
  */
 export class UpdateStatus {

@@ -21,6 +21,7 @@ export default function SettingsView({
   form,
   settingsUpdated,
   platform,
+  capabilities,
   about,
   autoCheckUpdates,
   onAutoCheckUpdatesChange,
@@ -37,6 +38,9 @@ export default function SettingsView({
   onSubmit,
 }) {
   const dockerLocked = isDockerCommandLocked(platform, selectedType);
+  // Missing capabilities means an older backend, which only ships Windows; keep
+  // the switches enabled instead of hiding features that work.
+  const autoStartSupported = capabilities ? capabilities.autoStart !== false : true;
   const serviceLocked = Boolean(form.isService);
   const [showUnavailableTemplates, setShowUnavailableTemplates] = useState(false);
   const enabledDefaults = defaults.filter((item) => item.enabled);
@@ -95,11 +99,15 @@ export default function SettingsView({
                     <input
                       type="checkbox"
                       checked={Boolean(basicSettingsForm.launchAtStartup)}
+                      disabled={!autoStartSupported}
                       onChange={(event) => onBasicSettingsChange({ launchAtStartup: event.target.checked })}
                     />
                     <span className="settings-switch-slider" aria-hidden="true" />
                   </label>
                 </FormField>
+                {autoStartSupported ? null : (
+                  <p className="template-hint">{t("settings.basic.launchAtStartupUnsupported")}</p>
+                )}
                 <FormField label={t("settings.basic.launchCompact")} settingsAligned>
                   <label className="settings-switch" aria-label={t("settings.basic.launchCompact")}>
                     <input
@@ -236,6 +244,7 @@ export default function SettingsView({
         ) : activeSection === "theme" ? (
           <ThemeSettingsPanel
             form={themeForm}
+            capabilities={capabilities}
             onChange={onThemeChange}
             onSubmit={onThemeSubmit}
             onReset={onThemeReset}
@@ -246,6 +255,7 @@ export default function SettingsView({
               total={about?.total ?? 0}
               running={about?.running ?? 0}
               pinned={about?.pinned ?? 0}
+              capabilities={capabilities}
               autoCheckUpdates={Boolean(autoCheckUpdates)}
               onAutoCheckUpdatesChange={onAutoCheckUpdatesChange}
             />

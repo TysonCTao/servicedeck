@@ -12,7 +12,11 @@ const (
 
 	SourceDockerContainer       = "docker-container"
 	SourceWindowsService        = "windows-service"
+	// SourceLaunchdService marks a macOS launchd job imported from the local
+	// user agent or daemon directories.
+	SourceLaunchdService        = "launchd-service"
 	WindowsServiceNotesPrefix   = "来自 Windows 服务："
+	LaunchdServiceNotesPrefix   = "来自 launchd 服务："
 	TypeDockerApp               = "docker-app"
 	DockerContainerLogPathLabel = "docker logs"
 
@@ -27,6 +31,7 @@ const (
 	// service can replace them without matching on localized text.
 	NotesKindOllamaModels   = "notes.ollama.models"
 	NotesKindWindowsService = "notes.windowsService"
+	NotesKindLaunchdService = "notes.launchdService"
 	NotesKindDockerImport   = "notes.docker.import"
 
 	// Language* are the persisted interface language preferences. Only
@@ -187,6 +192,26 @@ type SettingsState struct {
 	// window without a cached preference can start in the right language
 	// instead of guessing what "system" resolves to.
 	ResolvedLanguage string `json:"resolvedLanguage,omitempty"`
+	// Capabilities tells the interface which platform features this build can
+	// actually deliver. Entries are hidden or disabled instead of failing when
+	// the user clicks them.
+	Capabilities Capabilities `json:"capabilities"`
+}
+
+// Capabilities names the platform features a build provides. A false value
+// means the interface must hide or disable the entry point.
+type Capabilities struct {
+	// NativeServiceControl means services are started and stopped through the
+	// platform service manager instead of their configured commands.
+	NativeServiceControl bool `json:"nativeServiceControl"`
+	// AutoStart means the app can register itself to launch at login.
+	AutoStart bool `json:"autoStart"`
+	// SelfUpdate means the app can replace itself with a downloaded build.
+	SelfUpdate bool `json:"selfUpdate"`
+	// Glass means the window can show the native translucent backdrop.
+	Glass bool `json:"glass"`
+	// NativeServiceScan means scanning the local service manager is available.
+	NativeServiceScan bool `json:"nativeServiceScan"`
 }
 
 type ManagedServiceLogSnapshot struct {
@@ -222,6 +247,12 @@ type WindowsServiceCandidate struct {
 	Added       bool     `json:"added"`
 	Description string   `json:"description"`
 	ServiceMode bool     `json:"serviceMode"`
+	// Source names the service manager that produced the candidate. An empty
+	// value keeps the original Windows-only behavior.
+	Source string `json:"source,omitempty"`
+	// DefinitionPath points at the file that defines the service, when the
+	// platform has one (a launchd plist, for example). Windows leaves it empty.
+	DefinitionPath string `json:"definitionPath,omitempty"`
 }
 
 type WindowPlacement struct {

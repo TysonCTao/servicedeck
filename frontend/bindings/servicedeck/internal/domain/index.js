@@ -19,6 +19,7 @@ export {
     SettingsState,
     StatusCheck,
     ThemeSettings,
+    UpdateProgress,
     UpdateStatus,
     VMServiceCandidate,
     VirtualMachine,

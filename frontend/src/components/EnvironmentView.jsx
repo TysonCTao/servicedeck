@@ -1,4 +1,4 @@
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import Icon from "./Icon";
 import Modal from "./common/Modal";
 import EnvironmentCard from "./EnvironmentCard";
@@ -7,6 +7,33 @@ import { deleteEnvironment, detectEnvironments, getEnvironmentState, openEnviron
 import { ENVIRONMENT_TYPES } from "../utils/constants";
 import { t } from "../i18n";
 import "./EnvironmentView.css";
+
+const ENVIRONMENT_CARD_MIN_WIDTH = 300;
+const ENVIRONMENT_GRID_GAP = 14;
+
+function environmentGridStyle(itemCount, containerWidth) {
+  if (itemCount === 1) return { gridTemplateColumns: `minmax(0, ${ENVIRONMENT_CARD_MIN_WIDTH}px)` };
+  const availableWidth = Math.max(0, Number(containerWidth) || 0);
+  if (availableWidth <= 0) return undefined;
+  const maxColumns = Math.max(
+    1,
+    Math.floor((availableWidth + ENVIRONMENT_GRID_GAP) / (ENVIRONMENT_CARD_MIN_WIDTH + ENVIRONMENT_GRID_GAP)),
+  );
+  // Prefer a column count that divides the item count so every row is full.
+  // Counts with no such layout (e.g. 5 or 7) fall back to balanced rows.
+  let columns = 0;
+  for (let candidate = maxColumns; candidate >= 2; candidate -= 1) {
+    if (itemCount % candidate === 0) {
+      columns = candidate;
+      break;
+    }
+  }
+  if (!columns) {
+    const rows = Math.ceil(itemCount / maxColumns);
+    columns = Math.max(1, Math.min(maxColumns, Math.ceil(itemCount / rows)));
+  }
+  return { gridTemplateColumns: `repeat(${columns}, minmax(0, 1fr))` };
+}
 
 function normalizeEnvironmentState(value) {
   return {
@@ -25,6 +52,22 @@ export default function EnvironmentView() {
   const [deleting, setDeleting] = useState(null);
   const [deleteBusy, setDeleteBusy] = useState(false);
   const [deleteError, setDeleteError] = useState("");
+  const [gridWidth, setGridWidth] = useState(0);
+  const scrollRef = useRef(null);
+
+  useEffect(() => {
+    const node = scrollRef.current;
+    if (!node) return undefined;
+    const measure = () => setGridWidth(Math.max(0, node.clientWidth - 4));
+    measure();
+    if (typeof ResizeObserver === "undefined") {
+      window.addEventListener("resize", measure);
+      return () => window.removeEventListener("resize", measure);
+    }
+    const observer = new ResizeObserver(measure);
+    observer.observe(node);
+    return () => observer.disconnect();
+  }, []);
 
   useEffect(() => {
     let active = true;
@@ -163,7 +206,7 @@ export default function EnvironmentView() {
 
       {error ? <div className="environment-error" role="alert">{error}</div> : null}
 
-      <div className="environment-scroll">
+      <div className="environment-scroll" ref={scrollRef}>
       {loading ? (
         <div className="environment-empty-state">{t("environment.loading")}</div>
       ) : groups.length === 0 ? (
@@ -180,7 +223,7 @@ export default function EnvironmentView() {
                 <h2>{group.label}</h2>
                 <span className="environment-group-count">{group.items.length}</span>
               </div>
-              <div className="environment-grid">
+              <div className="environment-grid" style={environmentGridStyle(group.items.length, gridWidth)}>
                 {group.items.map((item) => (
                   <EnvironmentCard
                     key={item.id}

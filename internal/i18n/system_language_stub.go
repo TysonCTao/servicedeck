@@ -1,9 +1,9 @@
-//go:build !windows
+//go:build !windows && !darwin && !linux
 
 package i18n
 
-// systemLanguage reports the interface language for non-Windows builds. The
-// application ships for Windows only, so the stub is a fixed value.
+// systemLanguage reports the interface language for builds without a
+// platform-specific implementation.
 func systemLanguage() string {
 	return "en-US"
 }

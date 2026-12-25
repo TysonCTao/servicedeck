@@ -513,6 +513,10 @@ var catalog = map[Key]map[Lang]string{
 		LangZhCN: "服务器凭据解密仅在 Windows 上可用",
 		LangEnUS: "Server credential decryption is only available on Windows",
 	},
+	KeySecretAccountRequired: {
+		LangZhCN: "保存凭据失败：缺少凭据标识",
+		LangEnUS: "Could not save the credential: the credential key is missing",
+	},
 
 	// Launch-at-startup errors.
 	KeyStartupOpenRegistryFailed: {
@@ -531,6 +535,18 @@ var catalog = map[Key]map[Lang]string{
 		LangZhCN: "保存开机自启失败: ",
 		LangEnUS: "Could not save the launch-at-startup setting: ",
 	},
+	KeyStartupPlatformUnsupported: {
+		LangZhCN: "当前平台暂不支持开机自启。",
+		LangEnUS: "Launch at startup is not supported on this platform yet.",
+	},
+	KeyServiceControlUnsupported: {
+		LangZhCN: "当前平台暂不支持系统服务控制。",
+		LangEnUS: "Native service control is not available on this platform yet.",
+	},
+	KeyNativeServiceNotFound: {
+		LangZhCN: "未找到系统服务 %s",
+		LangEnUS: "Service %s was not found",
+	},
 
 	// Update replacement errors.
 	KeyUpdateCreateScriptFailed: {
@@ -548,5 +564,13 @@ var catalog = map[Key]map[Lang]string{
 	KeyUpdatePlatformUnsupported: {
 		LangZhCN: "当前平台不支持自动更新",
 		LangEnUS: "Automatic updates are not supported on this platform",
+	},
+	KeyUpdateNotInBundle: {
+		LangZhCN: "只有打包后的 .app 才能自动更新，请手动安装新版本。",
+		LangEnUS: "Automatic updates need the packaged .app. Please install the new version manually.",
+	},
+	KeyUpdateTranslocated: {
+		LangZhCN: "程序正从“下载”位置以只读方式运行，请先把 ServiceDeck 拖到“应用程序”文件夹再更新。",
+		LangEnUS: "ServiceDeck is running read-only from the location it was downloaded to. Move it to Applications before updating.",
 	},
 }

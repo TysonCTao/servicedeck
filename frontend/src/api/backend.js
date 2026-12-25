@@ -104,6 +104,10 @@ export async function minimizeCompactToTray() {
   return Backend.MinimizeCompactToTray();
 }
 
+export async function quitServiceDeck() {
+  return Backend.QuitServiceDeck();
+}
+
 export async function refreshCompactWindowLayout() {
   return Backend.RefreshCompactWindowLayout();
 }
@@ -118,6 +122,10 @@ export async function getAppVersion() {
 
 export async function getUpdateStatus() {
   return Backend.GetUpdateStatus();
+}
+
+export async function getUpdateProgress() {
+  return Backend.GetUpdateProgress();
 }
 
 export async function checkForUpdates() {

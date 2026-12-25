@@ -8,3 +8,6 @@ import "unsafe"
 func ApplyWindowThemeIcon(_ unsafe.Pointer, _ []byte) error {
 	return nil
 }
+
+// RefreshTaskbarIcon is a no-op outside Windows.
+func RefreshTaskbarIcon(_ unsafe.Pointer) {}

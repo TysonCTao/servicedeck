@@ -165,6 +165,7 @@ function App() {
   const [serviceScanViewer, setServiceScanViewer] = useState({ items: [], loading: false, error: "", adding: "" });
   const windowMode = useWindowMode();
   const [platform, setPlatform] = useState("");
+  const [capabilities, setCapabilities] = useState(null);
   const [basicSettings, setBasicSettings] = useState(getInitialBasicSettings());
   const servicesRef = useRef(services);
   const lastHydratedBasicSettingsRef = useRef("");
@@ -216,6 +217,11 @@ function App() {
   const compactLayoutSignature = `${compactRunningServiceCount}:${compactEnvironmentGroupCount}`;
   const pinnedCount = services.filter((item) => item.pinned).length;
   const statusRefreshDelayMs = Math.max(Number(basicSettings.statusRefreshDelaySeconds) || 0, 0) * 1000;
+  // Backend capabilities name what this build can actually do; fall back to the
+  // OS name for an older backend that does not report them yet.
+  const nativeServiceScanEnabled = capabilities
+    ? capabilities.nativeServiceScan !== false
+    : platform === "windows";
 
   useEffect(() => {
     hydrate();
@@ -288,6 +294,7 @@ function App() {
         persistThemeSettings(nextThemeSettings);
       }
       setSettingsDataFile(settings.dataFile || "");
+      setCapabilities(settings.capabilities ?? null);
       // The backend resolves "system" to a concrete language, so a window
       // without a cached preference still starts in the right language.
       if (settings.resolvedLanguage) applyLanguage(settings.resolvedLanguage);
@@ -843,6 +850,9 @@ function App() {
       const view = typeof event.data === "string" ? event.data : "";
       if (view === "settings" || view === "environments") {
         setActiveView(view);
+      } else if (view === "settings:about") {
+        setActiveView("settings");
+        setActiveSettingsSection("about");
       }
     });
   }, [windowMode]);
@@ -938,9 +948,10 @@ function App() {
                       }}
                       refreshing={isRefreshing}
                       onAddService={openCreatePanel}
-                      onScanWindows={platform === "windows" ? openServiceScanPanel : undefined}
+                      onScanWindows={nativeServiceScanEnabled ? openServiceScanPanel : undefined}
                       onOpenDocker={() => openDockerPanel(null)}
                       onAddOllama={platform === "windows" ? handleImportOllama : undefined}
+                      platform={platform}
                     />
 
                     {services.length ? (
@@ -997,7 +1008,7 @@ function App() {
                             {platform === "windows" ? (
                               <button type="button" className="ghost-button" onClick={openServiceScanPanel}>
                                 <Icon type="windows" className="button-icon" />
-                                <span>{t("app.emptyScanWindows")}</span>
+                <span>{platform === "windows" ? t("app.emptyScanWindows") : t("app.emptyScanSystem")}</span>
                               </button>
                             ) : null}
                             <button type="button" className="ghost-button" onClick={() => openDockerPanel(null)}>
@@ -1035,6 +1046,7 @@ function App() {
                   settingsUpdated={settingsUpdated}
                   themeForm={themeForm}
                   platform={platform}
+                  capabilities={capabilities}
                   about={{ total: services.length, running: statusCounts.running, pinned: pinnedCount }}
                   autoCheckUpdates={Boolean(basicSettings.autoCheckUpdates)}
                   onAutoCheckUpdatesChange={handleAutoCheckUpdatesChange}
@@ -1143,7 +1155,7 @@ function App() {
 
       {showServiceScanPanel ? (
         <Modal
-          title={t("app.scanWindowsTitle")}
+      title={platform === "windows" ? t("app.scanWindowsTitle") : t("app.scanSystemTitle")}
           onClose={() => setShowServiceScanPanel(false)}
           wide
           centered

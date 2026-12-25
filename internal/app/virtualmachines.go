@@ -167,7 +167,7 @@ func (a *App) SaveVirtualMachine(input domain.VirtualMachineInput) (domain.Virtu
 		machine.CredentialCipher = ""
 	}
 	if input.Password != "" {
-		cipher, err := platform.ProtectSecret(input.Password)
+		cipher, err := platform.ProtectSecret("vm:"+id, input.Password)
 		if err != nil {
 			return domain.VirtualMachine{}, fmt.Errorf("%s: %w", i18n.Tf(i18n.KeyVMCredentialSaveFailed), err)
 		}

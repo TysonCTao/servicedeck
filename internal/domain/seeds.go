@@ -22,21 +22,32 @@ func DockerStartCommand() string {
 	if runtime.GOOS == "windows" {
 		return `powershell -Command "Start-Process 'Docker Desktop.exe'"`
 	}
-	return "Docker Desktop.exe"
+	if runtime.GOOS == "darwin" {
+		return "open -a Docker"
+	}
+	return `systemctl --user start docker-desktop 2>/dev/null || sudo -n systemctl start docker`
 }
 
 func DockerStatusCommand() string {
 	if runtime.GOOS == "windows" {
 		return `docker info >nul 2>&1 && echo RUNNING || (tasklist /FI "IMAGENAME eq Docker Desktop.exe" 2>nul | findstr /I "Docker Desktop.exe" >nul && echo STARTING || echo NOT RUNNING)`
 	}
-	return "docker info"
+	if runtime.GOOS == "darwin" {
+		// The probe has to print the markers the detector understands; docker
+		// info alone prints a report that would read as an unknown state.
+		return `docker info >/dev/null 2>&1 && echo RUNNING || (pgrep -xq Docker && echo STARTING || echo "NOT RUNNING")`
+	}
+	return `docker info >/dev/null 2>&1 && echo RUNNING || echo "NOT RUNNING"`
 }
 
 func DockerStopCommand() string {
 	if runtime.GOOS == "windows" {
 		return "DockerCli.exe -Shutdown\r\ntimeout /t 3 >nul\r\n\r\ntaskkill /F /IM \"Docker Desktop.exe\" >nul 2>&1\r\ntaskkill /F /IM \"com.docker.backend.exe\" >nul 2>&1\r\ntaskkill /F /IM \"com.docker.build.exe\" >nul 2>&1\r\ntaskkill /F /IM \"com.docker.extensions.exe\" >nul 2>&1\r\ntaskkill /F /IM \"vpnkit.exe\" >nul 2>&1"
 	}
-	return "DockerCli.exe -Shutdown"
+	if runtime.GOOS == "darwin" {
+		return `osascript -e 'quit app "Docker"'`
+	}
+	return `systemctl --user stop docker-desktop 2>/dev/null || sudo -n systemctl stop docker`
 }
 
 func dockerContainerStatusCommand(container string) string {
@@ -66,7 +77,7 @@ func SeedManagedServices() []ManagedService {
 }
 
 func SeedDefaults() []ManagedServiceDefaults {
-	return []ManagedServiceDefaults{
+	defaults := []ManagedServiceDefaults{
 		{
 			Type:          "nginx",
 			Label:         "Nginx",
@@ -569,4 +580,29 @@ func SeedDefaults() []ManagedServiceDefaults {
 			Enabled:       true,
 		},
 	}
+
+	// The templates below describe Windows layouts. Other platforms keep the
+	// label, icon, ports and version as guidance but start from an empty path and
+	// empty command lines, because a C:\ path or a tasklist probe would silently
+	// produce a service that never works.
+	if runtime.GOOS != "windows" {
+		for index := range defaults {
+			if defaults[index].Type == "docker" {
+				// Docker's commands are generated per platform by DockerStartCommand
+				// and friends, so they stay usable. The Windows install path and
+				// working directory are not, and an invalid working directory makes
+				// the start command fail.
+				defaults[index].Path = ""
+				defaults[index].WorkingDir = ""
+				continue
+			}
+			defaults[index].Path = ""
+			defaults[index].StartCommand = ""
+			defaults[index].StatusCommand = ""
+			defaults[index].StopCommand = ""
+			defaults[index].WorkingDir = ""
+			defaults[index].Args = ""
+		}
+	}
+	return defaults
 }

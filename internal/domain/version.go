@@ -8,7 +8,7 @@ import (
 // AppVersion is the application version shown in the UI and compared with the
 // latest GitHub Release. Keep it in sync with build/config.yml and
 // build/windows/info.json when releasing a new version.
-const AppVersion = "0.3.1"
+const AppVersion = "0.3.2"
 
 // UpdateStatus describes the most recent GitHub version check.
 type UpdateStatus struct {
@@ -19,6 +19,21 @@ type UpdateStatus struct {
 	ReleaseUrl     string `json:"releaseUrl"`
 	PublishedAt    string `json:"publishedAt"`
 	CheckedAt      string `json:"checkedAt"`
+	// CanSelfInstall reports whether this build can download and install an
+	// update in place. Builds that cannot still show the release page.
+	CanSelfInstall bool `json:"canSelfInstall"`
+}
+
+// UpdateProgress describes the currently running update download or the
+// result of the most recent failed install attempt.
+type UpdateProgress struct {
+	Active     bool   `json:"active"`
+	Phase      string `json:"phase"`
+	Version    string `json:"version"`
+	Downloaded int64  `json:"downloaded"`
+	Total      int64  `json:"total"`
+	Percent    int    `json:"percent"`
+	Error      string `json:"error,omitempty"`
 }
 
 // IsNewerVersion reports whether latest is a higher numeric version than

@@ -17,9 +17,12 @@ function themeFields() {
   ];
 }
 
-export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }) {
+export default function ThemeSettingsPanel({ form, capabilities, onChange, onSubmit, onReset }) {
   const theme = normalizeThemeSettings(form);
   const previewStyle = deriveThemeCssVariables(theme);
+  // The native translucent backdrop only exists on Windows today; elsewhere the
+  // glass switch would produce a flat, misleading result.
+  const glassSupported = capabilities ? capabilities.glass !== false : true;
 
   return (
     <section className="panel settings-card">
@@ -55,12 +58,16 @@ export default function ThemeSettingsPanel({ form, onChange, onSubmit, onReset }
               <input
                 type="checkbox"
                 checked={theme.style === "glass"}
+                disabled={!glassSupported}
                 onChange={(event) => onChange({ style: event.target.checked ? "glass" : "classic" })}
               />
               <span className="settings-switch-slider" aria-hidden="true" />
             </label>
           </FormField>
           <p className="template-hint theme-effect-hint">{t("theme.glassHint")}</p>
+          {glassSupported ? null : (
+            <p className="template-hint theme-effect-hint">{t("theme.glassUnsupported")}</p>
+          )}
         </section>
 
         <section className="form-section">

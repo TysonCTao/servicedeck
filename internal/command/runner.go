@@ -53,10 +53,27 @@ func IsSetupError(err error) bool { return errors.Is(err, ErrCommandSetup) }
 type Runner struct {
 	TempDir   func() string
 	AppendLog func(domain.ExecutionLog)
+	env       []string
 }
 
 func NewRunner(tempDir func() string, appendLog func(domain.ExecutionLog)) *Runner {
 	return &Runner{TempDir: tempDir, AppendLog: appendLog}
+}
+
+// SetEnv records extra environment entries for every command this runner
+// starts, after the inherited ones. It is meant to be called once during
+// startup, before any command has run.
+func (r *Runner) SetEnv(env []string) {
+	r.env = env
+}
+
+// applyEnv lets the recorded entries win over the environment inherited from
+// the desktop launcher.
+func (r *Runner) applyEnv(cmd *exec.Cmd) {
+	if cmd == nil || len(r.env) == 0 {
+		return
+	}
+	cmd.Env = append(os.Environ(), r.env...)
 }
 
 func (r *Runner) log(entry domain.ExecutionLog) {
@@ -292,10 +309,12 @@ func (r *Runner) newShellCommand(ctx context.Context, command string) (*exec.Cmd
 		}
 		cmd := exec.CommandContext(ctx, "cmd", "/D", "/C", scriptFile.Name())
 		platform.ApplyHiddenCommandAttrs(cmd)
+		r.applyEnv(cmd)
 		return cmd, cleanup, nil
 	}
 	cmd := exec.CommandContext(ctx, "sh", "-lc", command)
 	platform.ApplyHiddenCommandAttrs(cmd)
+	r.applyEnv(cmd)
 	return cmd, func() {}, nil
 }
 

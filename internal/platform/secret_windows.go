@@ -32,7 +32,7 @@ const cryptProtectUIForbidden = 0x1
 
 // ProtectSecret encrypts a VM password or private-key passphrase with Windows
 // DPAPI (current-user scope). The returned base64 value is safe to persist.
-func ProtectSecret(value string) (string, error) {
+func ProtectSecret(_ string, value string) (string, error) {
 	if value == "" {
 		return "", nil
 	}

@@ -9,6 +9,7 @@ import (
 
 	"servicedeck/internal/domain"
 	"servicedeck/internal/platform"
+	"servicedeck/internal/syssvc"
 )
 
 // DetectStatus probes the current state of a managed service. It returns
@@ -17,8 +18,8 @@ func (r *Runner) DetectStatus(item domain.ManagedService, writeLog bool) (string
 	if item.Source == domain.SourceDockerContainer {
 		return r.detectDockerStatus(item, writeLog)
 	}
-	if domain.UsesWindowsServiceControl(item) {
-		return r.detectWindowsServiceStatus(item, writeLog)
+	if manager := syssvc.Current(); manager.Handles(item) {
+		return manager.Status(r, item, writeLog, 10*time.Second)
 	}
 
 	switch domain.NormalizeType(item.Type) {
@@ -28,33 +29,6 @@ func (r *Runner) DetectStatus(item domain.ManagedService, writeLog bool) (string
 		return r.detectDockerStatus(item, writeLog)
 	default:
 		return r.detectCommandStatus(item, writeLog)
-	}
-}
-
-func (r *Runner) detectWindowsServiceStatus(item domain.ManagedService, writeLog bool) (string, error) {
-	command := fmt.Sprintf(`powershell -NoProfile -Command "$svc = Get-Service -Name '%s' -ErrorAction Stop; $svc.Status"`, platform.ServiceShellName(item.ServiceName))
-	var (
-		statusOutput string
-		err          error
-	)
-	if writeLog {
-		statusOutput, err = r.Run(item, command, "", 10*time.Second)
-	} else {
-		statusOutput, err = r.RunSilent(item, command, "", 10*time.Second)
-	}
-	if err != nil {
-		return "stopped", err
-	}
-
-	switch strings.ToLower(strings.TrimSpace(statusOutput)) {
-	case "running":
-		return "running", nil
-	case "startpending", "stoppending", "continuepending", "pausepending":
-		return "starting", nil
-	case "stopped", "paused":
-		return "stopped", nil
-	default:
-		return "stopped", fmt.Errorf("%s service status output unexpected: %s", item.Name, statusOutput)
 	}
 }
 
@@ -199,7 +173,7 @@ func (r *Runner) checkListeningPorts(item domain.ManagedService, writeLog bool) 
 	listening := make([]string, 0, len(ports))
 	details := make([]string, 0, len(ports))
 	for _, port := range ports {
-		command := fmt.Sprintf(`netstat -ano | findstr /R /C:":%s .*LISTENING"`, port)
+		command := platform.PortListeningCheckCommand(port)
 		var (
 			output string
 			err    error

@@ -9,6 +9,7 @@ import (
 	"servicedeck/internal/domain"
 	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
+	"servicedeck/internal/syssvc"
 )
 
 func (a *App) ListDockerContainers() ([]domain.DockerContainer, error) {
@@ -161,7 +162,11 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		}
 	}
 	if !found {
-		return domain.ManagedService{}, fmt.Errorf("windows service %q not found", name)
+		// Keep the original Windows wording; other platforms use the neutral key.
+		if syssvc.Current().Kind() == syssvc.KindWindowsService {
+			return domain.ManagedService{}, fmt.Errorf("windows service %q not found", name)
+		}
+		return domain.ManagedService{}, errors.New(i18n.Tf(i18n.KeyNativeServiceNotFound, name))
 	}
 
 	a.mu.Lock()
@@ -178,13 +183,20 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		id = domain.Slugify("service-" + candidate.Name + "-" + time.Now().Format("150405"))
 	}
 
+	source := strings.TrimSpace(candidate.Source)
+	if source == "" {
+		source = domain.SourceWindowsService
+	}
+	notes, notesKind := nativeServiceNotes(candidate, source)
+
 	item := domain.ManagedService{
 		ID:            id,
 		Type:          domain.NormalizeType(candidate.Type),
 		Name:          candidate.ProgramName,
 		Version:       domain.InferServiceVersionFromMetadata(candidate.ProgramName, candidate.DisplayName, candidate.InstallPath, candidate.Executable),
 		Icon:          domain.DefaultIconForType(candidate.Type),
-		Source:        domain.SourceWindowsService,
+		Source:        source,
+		SourceRef:     strings.TrimSpace(candidate.DefinitionPath),
 		Ports:         append([]string(nil), candidate.Ports...),
 		Status:        integration.NormalizeWindowsServiceState(candidate.State),
 		Path:          candidate.InstallPath,
@@ -195,8 +207,8 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		LogPath:       "",
 		IsService:     true,
 		ServiceName:   candidate.Name,
-		Notes:         integration.BuildWindowsServiceNotes(candidate),
-		NotesKind:     domain.NotesKindWindowsService,
+		Notes:         notes,
+		NotesKind:     notesKind,
 		NotesArgs:     []string{candidate.Name},
 		LastUpdated:   a.nowLabel(),
 	}
@@ -208,4 +220,14 @@ func (a *App) CreateManagedServiceFromWindowsService(name string) (domain.Manage
 		return domain.ManagedService{}, err
 	}
 	return item, nil
+}
+
+// nativeServiceNotes renders the generated note and its kind for an imported
+// native service. The kind lets a later refresh rewrite the note without
+// matching on localized text.
+func nativeServiceNotes(candidate domain.WindowsServiceCandidate, source string) (string, string) {
+	if source == domain.SourceLaunchdService {
+		return integration.BuildLaunchdServiceNotes(candidate), domain.NotesKindLaunchdService
+	}
+	return integration.BuildWindowsServiceNotes(candidate), domain.NotesKindWindowsService
 }

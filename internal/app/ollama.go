@@ -9,11 +9,7 @@ import (
 	"servicedeck/internal/domain"
 	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
-)
-
-const (
-	ollamaStatusCommand = `curl.exe -fsS http://127.0.0.1:11434/api/tags >nul 2>&1`
-	ollamaStopCommand   = "taskkill /F /IM \"ollama app.exe\" >nul 2>&1\r\ntaskkill /F /IM ollama.exe >nul 2>&1\r\nexit /b 0"
+	"servicedeck/internal/platform"
 )
 
 func ollamaManagedServiceFromInstallation(info integration.OllamaInstallation, id, updatedAt string) domain.ManagedService {
@@ -33,8 +29,8 @@ func ollamaManagedServiceFromInstallation(info integration.OllamaInstallation, i
 		Status:        "stopped",
 		Path:          info.Executable,
 		StartCommand:  `"` + info.Executable + `" serve`,
-		StatusCommand: ollamaStatusCommand,
-		StopCommand:   ollamaStopCommand,
+		StatusCommand: platform.OllamaStatusCommand(),
+		StopCommand:   platform.OllamaStopCommand(),
 		WorkingDir:    installDir,
 		LastUpdated:   updatedAt,
 	}

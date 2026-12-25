@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package platform
 
@@ -10,7 +10,7 @@ import (
 
 // ProtectSecret is only available on Windows, where DPAPI provides the
 // per-user encryption used for virtual machine credentials.
-func ProtectSecret(value string) (string, error) {
+func ProtectSecret(_ string, value string) (string, error) {
 	if value == "" {
 		return "", nil
 	}

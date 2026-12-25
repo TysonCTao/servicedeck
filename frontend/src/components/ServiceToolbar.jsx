@@ -16,6 +16,7 @@ export default function ServiceToolbar({
   onScanWindows,
   onOpenDocker,
   onAddOllama,
+  platform,
 }) {
   const [addMenuOpen, setAddMenuOpen] = useState(false);
 
@@ -91,7 +92,7 @@ export default function ServiceToolbar({
                 {onScanWindows ? (
                   <button type="button" role="menuitem" className="add-menu-item" onClick={runAddAction(onScanWindows)}>
                     <Icon type="windows" className="add-menu-icon" mono />
-                    <span>{t("services.menu.scanWindows")}</span>
+                      <span>{platform === "windows" ? t("services.menu.scanWindows") : t("services.menu.scanSystem")}</span>
                   </button>
                 ) : null}
                 {onOpenDocker ? (

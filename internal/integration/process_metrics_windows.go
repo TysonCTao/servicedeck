@@ -13,6 +13,10 @@ import (
 	"servicedeck/internal/command"
 )
 
+// windowsCPUTickSeconds converts KernelModeTime/UserModeTime, which Windows
+// reports in 100ns units, into seconds.
+const windowsCPUTickSeconds = 1e-7
+
 const processSnapshotScript = `
 $ErrorActionPreference = 'Stop'
 $ProgressPreference = 'SilentlyContinue'
@@ -113,6 +117,7 @@ func CollectProcessSnapshot(r *command.Runner) (ProcessSnapshot, error) {
 		ElapsedSeconds:    payload.ElapsedSeconds,
 		TotalMemoryBytes:  payload.TotalMemoryBytes,
 		LogicalProcessors: payload.LogicalProcessors,
+		CPUTickSeconds:    windowsCPUTickSeconds,
 	}
 
 	for _, record := range payload.Processes {

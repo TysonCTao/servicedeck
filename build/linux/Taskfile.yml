@@ -1,0 +1,46 @@
+version: '3'
+
+includes:
+  common: ../Taskfile.yml
+
+tasks:
+  build:
+    summary: Builds the application for Linux
+    cmds:
+      - task: build:native
+        vars:
+          ARCH: '{{.ARCH}}'
+          DEV: '{{.DEV}}'
+
+  build:native:
+    summary: Builds the application natively
+    internal: true
+    deps:
+      - task: common:go:mod:tidy
+      - task: common:build:frontend
+        vars:
+          DEV: '{{.DEV}}'
+    cmds:
+      - 'go build {{.BUILD_FLAGS}} -o "{{.BIN_DIR}}/{{.APP_NAME}}" .'
+    vars:
+      # The purego backend links GTK/WebKit at run time instead of build time,
+      # so the Linux build needs neither a C toolchain nor the dev headers.
+      BUILD_FLAGS: '{{if eq .DEV "true"}}-tags purego -buildvcs=false -gcflags=all="-l"{{else}}-tags "production,purego" -trimpath -buildvcs=false -ldflags="-w -s"{{end}}'
+    env:
+      GOOS: linux
+      CGO_ENABLED: '0'
+      GOARCH: '{{.ARCH | default ARCH}}'
+
+  package:
+    summary: Packs the binary and documents into a tar.gz
+    deps:
+      - task: build
+    cmds:
+      - mkdir -p "{{.BIN_DIR}}/stage-linux"
+      - cp "{{.BIN_DIR}}/{{.APP_NAME}}" README.md README.en.md LICENSE THIRD_PARTY_NOTICES.md "{{.BIN_DIR}}/stage-linux/"
+      - tar -czf "{{.BIN_DIR}}/{{.APP_NAME}}-linux-{{.ARCH | default ARCH}}.tar.gz" -C "{{.BIN_DIR}}" stage-linux
+
+  run:
+    summary: Runs the application
+    cmds:
+      - '{{.BIN_DIR}}/{{.APP_NAME}}'

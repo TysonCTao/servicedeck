@@ -234,6 +234,17 @@ export function GetSettings() {
 }
 
 /**
+ * GetUpdateProgress returns the current background update download state for
+ * the About page. It is polled while the page is visible.
+ * @returns {$CancellablePromise<domain$0.UpdateProgress>}
+ */
+export function GetUpdateProgress() {
+    return $Call.ByID(3733948790).then(/** @type {($result: any) => any} */(($result) => {
+        return $$createType10($result);
+    }));
+}
+
+/**
  * GetUpdateStatus returns the result of the most recent successful update
  * check without making a new network request.
  * @returns {$CancellablePromise<domain$0.UpdateStatus>}
@@ -264,7 +275,7 @@ export function GetVirtualMachine(id) {
  */
 export function GetVirtualMachineLiveOverview(id) {
     return $Call.ByID(607689517, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType11($result);
     }));
 }
 
@@ -276,7 +287,7 @@ export function GetVirtualMachineLiveOverview(id) {
  */
 export function GetVirtualMachineOverview(id) {
     return $Call.ByID(853179319, id).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType10($result);
+        return $$createType11($result);
     }));
 }
 
@@ -297,7 +308,7 @@ export function ImportOllamaManagedService() {
  */
 export function ListDockerContainers() {
     return $Call.ByID(1973162856).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType12($result);
+        return $$createType13($result);
     }));
 }
 
@@ -306,7 +317,7 @@ export function ListDockerContainers() {
  */
 export function ListManagedServices() {
     return $Call.ByID(446066913).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType13($result);
+        return $$createType14($result);
     }));
 }
 
@@ -315,7 +326,7 @@ export function ListManagedServices() {
  */
 export function ListVirtualMachines() {
     return $Call.ByID(317749537).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType14($result);
+        return $$createType15($result);
     }));
 }
 
@@ -324,7 +335,7 @@ export function ListVirtualMachines() {
  */
 export function ListWindowsServiceCandidates() {
     return $Call.ByID(3227329198).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType16($result);
+        return $$createType17($result);
     }));
 }
 
@@ -373,6 +384,15 @@ export function OpenVirtualMachineConsole(id) {
  */
 export function PersistCompactWindowBounds() {
     return $Call.ByID(743804872);
+}
+
+/**
+ * QuitServiceDeck exits the application from the compact overlay context menu,
+ * using the same clean-shutdown path as the tray menu.
+ * @returns {$CancellablePromise<void>}
+ */
+export function QuitServiceDeck() {
+    return $Call.ByID(1902823571);
 }
 
 /**
@@ -471,7 +491,7 @@ export function RestoreMainWindow() {
  */
 export function SaveBasicSettings(input) {
     return $Call.ByID(2821932352, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType17($result);
+        return $$createType18($result);
     }));
 }
 
@@ -481,7 +501,7 @@ export function SaveBasicSettings(input) {
  */
 export function SaveDefaults(input) {
     return $Call.ByID(603440599, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType18($result);
+        return $$createType19($result);
     }));
 }
 
@@ -491,7 +511,7 @@ export function SaveDefaults(input) {
  */
 export function SaveThemeSettings(input) {
     return $Call.ByID(3522008759, input).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType19($result);
+        return $$createType20($result);
     }));
 }
 
@@ -554,7 +574,7 @@ export function ScanVirtualMachineEnvironments(vmID) {
  */
 export function ScanVirtualMachineServices(vmID) {
     return $Call.ByID(4262211845, vmID).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType21($result);
+        return $$createType22($result);
     }));
 }
 
@@ -563,7 +583,7 @@ export function ScanVirtualMachineServices(vmID) {
  */
 export function ScanVirtualMachines() {
     return $Call.ByID(563575986).then(/** @type {($result: any) => any} */(($result) => {
-        return $$createType23($result);
+        return $$createType24($result);
     }));
 }
 
@@ -690,17 +710,18 @@ const $$createType6 = domain$0.ManagedServiceLogSnapshot.createFrom;
 const $$createType7 = domain$0.ServiceResourceMetrics.createFrom;
 const $$createType8 = $Create.Array($$createType7);
 const $$createType9 = domain$0.SettingsState.createFrom;
-const $$createType10 = domain$0.VirtualMachineOverview.createFrom;
-const $$createType11 = domain$0.DockerContainer.createFrom;
-const $$createType12 = $Create.Array($$createType11);
-const $$createType13 = domain$0.AppState.createFrom;
-const $$createType14 = $Create.Array($$createType3);
-const $$createType15 = domain$0.WindowsServiceCandidate.createFrom;
-const $$createType16 = $Create.Array($$createType15);
-const $$createType17 = domain$0.BasicSettings.createFrom;
-const $$createType18 = domain$0.ManagedServiceDefaults.createFrom;
-const $$createType19 = domain$0.ThemeSettings.createFrom;
-const $$createType20 = domain$0.VMServiceCandidate.createFrom;
-const $$createType21 = $Create.Array($$createType20);
-const $$createType22 = domain$0.VirtualMachineScanCandidate.createFrom;
-const $$createType23 = $Create.Array($$createType22);
+const $$createType10 = domain$0.UpdateProgress.createFrom;
+const $$createType11 = domain$0.VirtualMachineOverview.createFrom;
+const $$createType12 = domain$0.DockerContainer.createFrom;
+const $$createType13 = $Create.Array($$createType12);
+const $$createType14 = domain$0.AppState.createFrom;
+const $$createType15 = $Create.Array($$createType3);
+const $$createType16 = domain$0.WindowsServiceCandidate.createFrom;
+const $$createType17 = $Create.Array($$createType16);
+const $$createType18 = domain$0.BasicSettings.createFrom;
+const $$createType19 = domain$0.ManagedServiceDefaults.createFrom;
+const $$createType20 = domain$0.ThemeSettings.createFrom;
+const $$createType21 = domain$0.VMServiceCandidate.createFrom;
+const $$createType22 = $Create.Array($$createType21);
+const $$createType23 = domain$0.VirtualMachineScanCandidate.createFrom;
+const $$createType24 = $Create.Array($$createType23);

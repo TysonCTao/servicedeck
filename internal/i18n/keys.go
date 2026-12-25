@@ -74,9 +74,11 @@ const (
 	KeyEnvironmentAppAliasDetectUnsupported Key = "errors.environment.appAliasDetectUnsupported"
 
 	// Service errors.
-	KeyServiceReloadUnsupported Key = "errors.service.reloadUnsupported"
-	KeyServiceAlreadyImported   Key = "errors.service.alreadyImported"
-	KeyServiceDockerReadonly    Key = "errors.service.dockerReadonly"
+	KeyServiceReloadUnsupported  Key = "errors.service.reloadUnsupported"
+	KeyServiceAlreadyImported    Key = "errors.service.alreadyImported"
+	KeyServiceDockerReadonly     Key = "errors.service.dockerReadonly"
+	KeyServiceControlUnsupported Key = "errors.service.controlUnsupported"
+	KeyNativeServiceNotFound      Key = "errors.service.nativeNotFound"
 
 	// Virtual machine errors.
 	KeyVMIDRequired                          Key = "errors.vm.idRequired"
@@ -155,16 +157,20 @@ const (
 	KeySecretDecryptFailedNoDetail      Key = "errors.secret.decryptFailedNoDetail"
 	KeySecretEncryptPlatformUnsupported Key = "errors.secret.encryptPlatformUnsupported"
 	KeySecretDecryptPlatformUnsupported Key = "errors.secret.decryptPlatformUnsupported"
+	KeySecretAccountRequired            Key = "errors.secret.accountRequired"
 
 	// Launch-at-startup errors.
 	KeyStartupOpenRegistryFailed   Key = "errors.startup.openRegistryFailed"
 	KeyStartupDisableFailed        Key = "errors.startup.disableFailed"
 	KeyStartupReadExecutableFailed Key = "errors.startup.readExecutableFailed"
 	KeyStartupSaveFailed           Key = "errors.startup.saveFailed"
+	KeyStartupPlatformUnsupported  Key = "errors.startup.platformUnsupported"
 
 	// Update replacement errors.
 	KeyUpdateCreateScriptFailed  Key = "errors.update.createScriptFailed"
 	KeyUpdateWriteScriptFailed   Key = "errors.update.writeScriptFailed"
 	KeyUpdateStartHelperFailed   Key = "errors.update.startHelperFailed"
 	KeyUpdatePlatformUnsupported Key = "errors.update.platformUnsupported"
+	KeyUpdateNotInBundle         Key = "errors.update.notInBundle"
+	KeyUpdateTranslocated        Key = "errors.update.translocated"
 )

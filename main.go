@@ -18,15 +18,6 @@ import (
 //go:embed all:frontend/dist
 var assets embed.FS
 
-//go:embed build/windows/icon.ico
-var appIcon []byte
-
-const (
-	wmDisplayChange = 0x007e
-	wmSettingChange = 0x001a
-	spiSetWorkArea  = 0x002f
-)
-
 func main() {
 	launchMode, compactBounds := parseLaunchArgs(os.Args[1:])
 	if err := platform.EnsureRunAsAdministrator(os.Args[1:]); err != nil {
@@ -42,6 +33,16 @@ func main() {
 	}
 	defer platform.ReleaseSingleInstance()
 
+	// On platforms without a named mutex the lock lives in the data directory,
+	// which also keeps two instances from writing the same state file. Windows
+	// resolves the data root the same way it did before; the lock call is a
+	// no-op there.
+	if platform.AcquireInstanceLock(appservice.PrepareDataDir()) {
+		platform.FocusExistingWindow()
+		return
+	}
+	defer platform.ReleaseInstanceLock()
+
 	appService := appservice.New(compactBounds)
 	notifier := notifications.New()
 
@@ -56,16 +57,7 @@ func main() {
 		Assets: application.AssetOptions{
 			Handler: application.AssetFileServerFS(assets),
 		},
-		Windows: application.WindowsOptions{
-			WebviewUserDataPath:           appservice.WebviewDataDir(),
-			DisableQuitOnLastWindowClosed: true,
-			WndProcInterceptor: func(_ uintptr, msg uint32, wParam, _ uintptr) (uintptr, bool) {
-				if msg == wmDisplayChange || (msg == wmSettingChange && wParam == spiSetWorkArea) {
-					appService.ScheduleCompactWindowBoundsRecovery()
-				}
-				return 0, false
-			},
-		},
+		Windows: windowsAppOptions(appService),
 		Linux: application.LinuxOptions{
 			DisableQuitOnLastWindowClosed: true,
 		},
@@ -78,6 +70,7 @@ func main() {
 
 	startInCompact := launchMode == domain.LaunchModeCompact || appService.BasicSettingsSnapshot().LaunchCompactOnStartup
 	compactBounds = appService.PrepareCompactBounds()
+	backgroundType, backgroundColour := windowBackground()
 	mainWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
 		Title:            platform.InstanceName(),
@@ -90,14 +83,11 @@ func main() {
 		InitialPosition:  application.WindowXY,
 		X:                120,
 		Y:                80,
-		BackgroundType:   application.BackgroundTypeTranslucent,
-		BackgroundColour: application.NewRGBA(0, 0, 0, 0),
+		BackgroundType:   backgroundType,
+		BackgroundColour: backgroundColour,
 		Hidden:           startInCompact,
-		Windows: application.WindowsWindow{
-			// Acrylic supplies the real desktop blur; classic themes keep an
-			// opaque CSS canvas on top of it, while the glass theme lets it show.
-			BackdropType: application.Acrylic,
-		},
+		Windows:          mainWindowChrome(),
+		Mac:              macMainWindowChrome(),
 	})
 	compactWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:        "compact",
@@ -120,15 +110,11 @@ func main() {
 		InitialPosition:  application.WindowXY,
 		X:                compactBounds.X,
 		Y:                compactBounds.Y,
-		BackgroundType:   application.BackgroundTypeTranslucent,
-		BackgroundColour: application.NewRGBA(0, 0, 0, 0),
+		BackgroundType:   backgroundType,
+		BackgroundColour: backgroundColour,
 		Hidden:           !startInCompact,
-		Windows: application.WindowsWindow{
-			BackdropType:            application.Acrylic,
-			DisableIcon:             true,
-			HiddenOnTaskbar:         true,
-			WindowDidMoveDebounceMS: 60,
-		},
+		Windows:          compactWindowChrome(),
+		Mac:              macCompactWindowChrome(),
 	})
 
 	appService.AttachWindows(mainWindow, compactWindow)

@@ -1,10 +1,11 @@
 import { useEffect, useLayoutEffect, useRef, useState } from "react";
-import { Events, Window as WailsWindow } from "@wailsio/runtime";
+import { Clipboard, Events, Window as WailsWindow } from "@wailsio/runtime";
 import Icon from "./Icon";
+import CompactContextMenu from "./CompactContextMenu";
 import Select from "./common/Select";
 import ThemedAppIcon from "./ThemedAppIcon";
 import ServiceResourceLine from "./ServiceResourceLine";
-import { minimizeCompactToTray, persistCompactWindowBounds, setCompactViewCounts } from "../api/backend";
+import { minimizeCompactToTray, persistCompactWindowBounds, quitServiceDeck, setCompactViewCounts } from "../api/backend";
 import { isRunningService, serviceStatusView } from "../utils/status";
 import { splitDisplayName } from "../utils/format";
 import { ENVIRONMENT_TYPES, NAVIGATE_VIEW_EVENT } from "../utils/constants";
@@ -84,6 +85,24 @@ function ChevronDownIcon() {
   );
 }
 
+function CopyIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <rect x="5.5" y="5.5" width="8" height="8" rx="1.8" />
+      <path d="M3.5 10.5H3A1.5 1.5 0 0 1 1.5 9V3A1.5 1.5 0 0 1 3 1.5h6A1.5 1.5 0 0 1 10.5 3v.5" />
+    </svg>
+  );
+}
+
+function PowerIcon() {
+  return (
+    <svg viewBox="0 0 16 16" aria-hidden="true">
+      <path d="M8 1.8v5.4" />
+      <path d="M4.4 4.3a5 5 0 1 0 7.2 0" />
+    </svg>
+  );
+}
+
 function readCompactTarget() {
   if (typeof window === "undefined") return "local";
   try {
@@ -103,6 +122,7 @@ export default function CompactOverlay({ services, metrics, environments = [], s
   const [unlockHintKey, setUnlockHintKey] = useState(0);
   const [unlockPulse, setUnlockPulse] = useState(false);
   const [openEnvironmentGroup, setOpenEnvironmentGroup] = useState("");
+  const [contextMenu, setContextMenu] = useState(null);
   const [popoverLayout, setPopoverLayout] = useState({ key: "", above: false, maxHeight: VERSION_POPOVER_MAX_HEIGHT });
   const [resizingSide, setResizingSide] = useState("");
   const popoverRef = useRef(null);
@@ -219,6 +239,22 @@ export default function CompactOverlay({ services, metrics, environments = [], s
     } catch (error) {
       // Ignore local persistence failures.
     }
+  }
+
+  function handleContextMenu(event) {
+    event.preventDefault();
+    event.stopPropagation();
+    const selection = window.getSelection?.()?.toString().trim() || "";
+    setOpenEnvironmentGroup("");
+    setContextMenu({ x: event.clientX, y: event.clientY, selection });
+  }
+
+  function toggleLockFromMenu() {
+    clearUnlockPulse();
+    clearUnlockHint();
+    cancelUnlockHold();
+    setOpenEnvironmentGroup("");
+    setLocked((value) => !value);
   }
 
   const sortedItems = activeServices
@@ -506,9 +542,64 @@ export default function CompactOverlay({ services, metrics, environments = [], s
   }
 
   const environmentCount = environmentGroups.length;
+  const contextMenuItems = [];
+  if (contextMenu?.selection) {
+    contextMenuItems.push(
+      {
+        key: "copy",
+        label: t("compact.copySelection"),
+        icon: <CopyIcon />,
+        onSelect: () => { void Clipboard.SetText(contextMenu.selection).catch(() => {}); },
+      },
+      { key: "copy-separator", separator: true },
+    );
+  }
+  contextMenuItems.push(
+    {
+      key: "restore",
+      label: t("compact.restoreToMain"),
+      icon: <ExpandIcon />,
+      onSelect: () => { void onRestore?.(); },
+    },
+    {
+      key: "settings",
+      label: t("compact.openSettings"),
+      icon: <Icon type="gear" className="compact-context-menu-image" />,
+      onSelect: () => { void openMainView("settings"); },
+    },
+    { key: "window-separator", separator: true },
+    {
+      key: "always-on-top",
+      label: t("compact.alwaysOnTop"),
+      icon: <Icon type="pin" className="compact-context-menu-image" />,
+      checked: alwaysOnTop,
+      onSelect: () => { void toggleAlwaysOnTop(); },
+    },
+    {
+      key: "lock",
+      label: t("compact.lockAria"),
+      icon: <LockIcon unlocked={!locked} />,
+      checked: locked,
+      onSelect: toggleLockFromMenu,
+    },
+    {
+      key: "minimize",
+      label: t("compact.minimizeToTray"),
+      icon: <MinimiseIcon />,
+      onSelect: () => { void minimizeCompactToTray().catch(() => {}); },
+    },
+    { key: "exit-separator", separator: true },
+    {
+      key: "quit",
+      label: t("compact.quitApp"),
+      icon: <PowerIcon />,
+      danger: true,
+      onSelect: () => { void quitServiceDeck().catch(() => {}); },
+    },
+  );
 
   return (
-    <main className="compact-shell">
+    <main className="compact-shell" onContextMenu={handleContextMenu}>
       <section className={`compact-card${selectionMode ? " selecting" : ""}${locked ? " locked" : ""}`}>
         <header className="compact-header">
           <div className="compact-identity">
@@ -737,6 +828,15 @@ export default function CompactOverlay({ services, metrics, environments = [], s
           </div>
         </section>
       </section>
+      {contextMenu ? (
+        <CompactContextMenu
+          x={contextMenu.x}
+          y={contextMenu.y}
+          items={contextMenuItems}
+          ariaLabel={t("compact.contextMenuAria")}
+          onClose={() => setContextMenu(null)}
+        />
+      ) : null}
     </main>
   );
 }

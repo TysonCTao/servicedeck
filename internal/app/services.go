@@ -40,6 +40,7 @@ func (a *App) GetSettings() domain.SettingsState {
 		Logs:             a.logsSliceLocked(),
 		LastUpdated:      a.nowLabel(),
 		ResolvedLanguage: string(a.lang),
+		Capabilities:     capabilities(),
 	}
 }
 
@@ -184,6 +185,9 @@ func (a *App) SaveBasicSettings(input domain.BasicSettings) (domain.BasicSetting
 	settings := a.basicSettings
 	if err := platform.SyncLaunchAtStartup(a.basicSettings.LaunchAtStartup, a.basicSettings.LaunchCompactOnStartup); err != nil {
 		a.mu.Unlock()
+		if errors.Is(err, platform.ErrAutostartUnsupported) {
+			return domain.BasicSettings{}, errors.New(i18n.Tf(i18n.KeyStartupPlatformUnsupported))
+		}
 		return domain.BasicSettings{}, err
 	}
 	if err := a.saveLocked(); err != nil {

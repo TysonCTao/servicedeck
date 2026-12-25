@@ -35,4 +35,8 @@ type ProcessSnapshot struct {
 	ElapsedSeconds    float64
 	TotalMemoryBytes  uint64
 	LogicalProcessors int
+	// CPUTickSeconds converts CPUTicks into seconds. Windows reports 100ns
+	// units; a zero value keeps that default so snapshots built without the
+	// field stay valid.
+	CPUTickSeconds float64
 }

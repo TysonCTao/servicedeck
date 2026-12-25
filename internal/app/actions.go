@@ -13,7 +13,7 @@ import (
 	"servicedeck/internal/command"
 	"servicedeck/internal/domain"
 	"servicedeck/internal/i18n"
-	"servicedeck/internal/platform"
+	"servicedeck/internal/syssvc"
 )
 
 func (a *App) StartManagedService(id string) (domain.ManagedService, error) {
@@ -30,14 +30,8 @@ func (a *App) StartManagedService(id string) (domain.ManagedService, error) {
 		a.mu.RUnlock()
 		return domain.ManagedService{}, err
 	}
-	if domain.UsesWindowsServiceControl(item) {
-		script := fmt.Sprintf(`Start-Service -Name '%s' -ErrorAction Stop`, platform.ServiceShellName(item.ServiceName))
-		if platform.ShouldElevateServiceCommand() {
-			startCommand = platform.BuildElevatedPowerShellCommand(script)
-		} else {
-			startCommand = fmt.Sprintf(`powershell -NoProfile -Command "%s"`, script)
-		}
-		startDir = ""
+	if manager := syssvc.Current(); manager.Handles(item) {
+		startCommand, startDir = manager.StartSpec(item)
 	}
 	a.mu.RUnlock()
 
@@ -96,14 +90,8 @@ func (a *App) StopManagedService(id string) (domain.ManagedService, error) {
 		a.mu.RUnlock()
 		return domain.ManagedService{}, err
 	}
-	if domain.UsesWindowsServiceControl(item) {
-		script := fmt.Sprintf(`Stop-Service -Name '%s' -ErrorAction Stop`, platform.ServiceShellName(item.ServiceName))
-		if platform.ShouldElevateServiceCommand() {
-			stopCommand = platform.BuildElevatedPowerShellCommand(script)
-		} else {
-			stopCommand = fmt.Sprintf(`powershell -NoProfile -Command "%s"`, script)
-		}
-		workdir = ""
+	if manager := syssvc.Current(); manager.Handles(item) {
+		stopCommand, workdir = manager.StopSpec(item)
 	}
 	a.mu.RUnlock()
 
@@ -251,7 +239,7 @@ func (a *App) startDirectory(item domain.ManagedService) (string, error) {
 }
 
 func shouldDetachStartCommand(item domain.ManagedService, commandText string) bool {
-	if domain.UsesWindowsServiceControl(item) {
+	if syssvc.Current().Handles(item) {
 		return false
 	}
 	if runtime.GOOS != "windows" || !shouldWrapWindowsStartCommand(item) {

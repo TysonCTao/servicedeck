@@ -9,6 +9,7 @@ import (
 	"sync"
 
 	"servicedeck/internal/domain"
+	"servicedeck/internal/platform"
 )
 
 const (
@@ -199,7 +200,7 @@ func migrateStoredState(stored *domain.AppState) bool {
 
 func (a *App) saveLocked() error {
 	state := a.snapshotLocked()
-	if err := os.MkdirAll(filepath.Dir(a.dataFile), 0o755); err != nil {
+	if err := os.MkdirAll(filepath.Dir(a.dataFile), platform.DataDirMode); err != nil {
 		return err
 	}
 
@@ -207,21 +208,34 @@ func (a *App) saveLocked() error {
 	if err != nil {
 		return err
 	}
-	return os.WriteFile(a.dataFile, payload, 0o644)
+	return os.WriteFile(a.dataFile, payload, platform.DataFileMode)
 }
 
 func (a *App) storagePath() string {
 	return filepath.Join(dataRootDir(), dataFileName)
 }
 
+// PrepareDataDir resolves the data root before the app state exists. main uses
+// it to take the single-instance lock inside the directory that both the
+// current and a second instance resolve to.
+func PrepareDataDir() string {
+	return dataRootDir()
+}
+
 // dataRootDir returns the root that holds every persisted artifact. It is
 // resolved exactly once per process: an installation whose own directory is
 // writable keeps the existing layout next to the executable, while an install
 // in a read-only location (C:\Program Files, for example) moves its data to
-// the per-user directory.
+// the per-user directory. Only Windows prefers the portable layout; macOS and
+// Linux always use the per-user directory because writing next to the
+// executable would land inside the .app bundle or a root-owned prefix.
 func dataRootDir() string {
 	dataRootOnce.Do(func() {
-		dataRootPath = resolveDataRootDir(executableDataDir(), fallbackDataRootDirs())
+		primary := ""
+		if platform.PreferPortableDataDir() {
+			primary = executableDataDir()
+		}
+		dataRootPath = resolveDataRootDir(primary, fallbackDataRootDirs())
 	})
 	return dataRootPath
 }
@@ -235,9 +249,14 @@ func executableDataDir() string {
 // file of a read-only installation is copied over once; a failed copy keeps the
 // executable-relative path so that readable data is not lost.
 func resolveDataRootDir(primary string, fallbacks []string) string {
-	primaryErr := ensureWritableDir(primary)
-	if primaryErr == nil {
-		return primary
+	var primaryErr error
+	if strings.TrimSpace(primary) != "" {
+		primaryErr = ensureWritableDir(primary)
+		if primaryErr == nil {
+			return primary
+		}
+	} else {
+		primaryErr = fmt.Errorf("portable data directory is disabled on this platform")
 	}
 
 	var lastErr error
@@ -249,16 +268,23 @@ func resolveDataRootDir(primary string, fallbacks []string) string {
 			lastErr = err
 			continue
 		}
-		if err := copyLegacyStateFile(primary, candidate); err != nil {
-			recordStorageWarning(fmt.Errorf("copy %s to %s: %w", primary, candidate, err))
-			// Reading the user's services from the installed location still
-			// works, and a later save reports its own permission error.
-			return primary
+		if strings.TrimSpace(primary) != "" {
+			if err := copyLegacyStateFile(primary, candidate); err != nil {
+				recordStorageWarning(fmt.Errorf("copy %s to %s: %w", primary, candidate, err))
+				// Reading the user's services from the installed location still
+				// works, and a later save reports its own permission error.
+				return primary
+			}
 		}
 		return candidate
 	}
 
 	recordStorageWarning(fmt.Errorf("no writable data directory (primary %s: %v, fallback: %v)", primary, primaryErr, lastErr))
+	if strings.TrimSpace(primary) == "" && len(fallbacks) > 0 {
+		// Keep the most likely location so a failed save names a meaningful
+		// path instead of a file relative to the working directory.
+		return fallbacks[0]
+	}
 	return primary
 }
 
@@ -281,12 +307,11 @@ func fallbackDataRootDirs() []string {
 		dirs = append(dirs, dir)
 	}
 
-	add(os.Getenv("LOCALAPPDATA"))
-	if dir, err := os.UserConfigDir(); err == nil {
-		add(dir)
-	}
-	if dir, err := os.UserCacheDir(); err == nil {
-		add(dir)
+	// The platform list keeps the Windows order (%LOCALAPPDATA%, roaming
+	// profile, local cache) and uses ~/Library/Application Support or
+	// $XDG_DATA_HOME elsewhere.
+	for _, base := range platform.UserDataBaseDirs() {
+		add(base)
 	}
 	return dirs
 }
@@ -295,7 +320,7 @@ func fallbackDataRootDirs() []string {
 // files. Stat cannot do that on Windows, where a directory may be readable but
 // owned by another account.
 func ensureWritableDir(dir string) error {
-	if err := os.MkdirAll(dir, 0o755); err != nil {
+	if err := os.MkdirAll(dir, platform.DataDirMode); err != nil {
 		return err
 	}
 	probe, err := os.CreateTemp(dir, storageProbePattern)
@@ -344,10 +369,10 @@ func copyLegacyStateFile(legacyDir, targetDir string) error {
 	if err != nil {
 		return err
 	}
-	if err := os.MkdirAll(targetDir, 0o755); err != nil {
+	if err := os.MkdirAll(targetDir, platform.DataDirMode); err != nil {
 		return err
 	}
-	return os.WriteFile(target, payload, 0o644)
+	return os.WriteFile(target, payload, platform.DataFileMode)
 }
 
 func recordStorageWarning(err error) {

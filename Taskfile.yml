@@ -9,6 +9,8 @@ vars:
 includes:
   common: ./build/Taskfile.yml
   windows: ./build/windows/Taskfile.yml
+  darwin: ./build/darwin/Taskfile.yml
+  linux: ./build/linux/Taskfile.yml
 
 tasks:
   build:
@@ -29,3 +31,19 @@ tasks:
     summary: Runs the application in development mode
     cmds:
       - wails3 dev -config ./build/config.yml -port {{.VITE_PORT}}
+
+  build:mac:
+    summary: Builds the application for macOS
+    cmds:
+      - task: darwin:build
+        vars:
+          DEV: '{{.DEV}}'
+          ARCH: '{{.ARCH}}'
+
+  build:linux:
+    summary: Builds the application for Linux
+    cmds:
+      - task: linux:build
+        vars:
+          DEV: '{{.DEV}}'
+          ARCH: '{{.ARCH}}'

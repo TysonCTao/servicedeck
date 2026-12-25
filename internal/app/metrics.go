@@ -1,6 +1,7 @@
 package app
 
 import (
+	"os"
 	"runtime"
 	"strings"
 	"time"
@@ -8,6 +9,7 @@ import (
 	"servicedeck/internal/domain"
 	"servicedeck/internal/i18n"
 	"servicedeck/internal/integration"
+	"servicedeck/internal/platform"
 )
 
 const resourceMetricsCacheTTL = 4 * time.Second
@@ -220,6 +222,12 @@ func applyProcessResourceMetrics(
 	if logicalProcessors <= 0 {
 		logicalProcessors = runtime.NumCPU()
 	}
+	tickSeconds := snapshot.CPUTickSeconds
+	if tickSeconds <= 0 {
+		// Snapshots built before the unit was reported carried Windows 100ns
+		// ticks, which is what earlier builds always assumed.
+		tickSeconds = 1e-7
+	}
 	now := time.Now()
 
 	for _, target := range targets {
@@ -286,7 +294,7 @@ func applyProcessResourceMetrics(
 			}
 		}
 		if snapshot.ElapsedSeconds > 0 && logicalProcessors > 0 {
-			cpuSeconds := float64(cpuTicks) / 1e7
+			cpuSeconds := float64(cpuTicks) * tickSeconds
 			entry.CPUPercent = clampPercent(cpuSeconds / snapshot.ElapsedSeconds / float64(logicalProcessors) * 100)
 		}
 		if snapshot.TotalMemoryBytes > 0 {
@@ -313,23 +321,21 @@ func collectProcessTree(roots []int, children map[int][]int) []int {
 }
 
 func processPathMatches(processPath, servicePath string) bool {
-	processPath = canonicalWindowsPath(processPath)
-	servicePath = canonicalWindowsPath(servicePath)
-	if processPath == "" || servicePath == "" {
+	processKey := platform.PathKey(processPath)
+	serviceKey := platform.PathKey(servicePath)
+	if processKey == "" || serviceKey == "" {
 		return false
 	}
-	if strings.HasSuffix(servicePath, ".exe") {
-		return processPath == servicePath
+	if processKey == serviceKey {
+		return true
 	}
-	return processPath == servicePath || strings.HasPrefix(processPath, servicePath+`\`)
-}
-
-func canonicalWindowsPath(value string) string {
-	value = strings.TrimSpace(value)
-	value = strings.Trim(value, `"`)
-	value = strings.ReplaceAll(value, "/", `\`)
-	value = strings.TrimRight(value, `\`)
-	return strings.ToLower(value)
+	// A configured directory matches every process started from inside it. An
+	// executable path has to match exactly, because a sibling executable is a
+	// different program.
+	if strings.HasSuffix(serviceKey, ".exe") {
+		return false
+	}
+	return strings.HasPrefix(processKey, serviceKey+string(os.PathSeparator))
 }
 
 func clampPercent(value float64) float64 {

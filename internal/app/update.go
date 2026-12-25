@@ -149,9 +149,20 @@ func (a *App) notifyUpdateAvailable(status domain.UpdateStatus) {
 // DownloadAndInstallUpdate downloads the Windows executable from the latest
 // GitHub Release, verifies it when GitHub provides a digest, and starts a
 // helper that replaces this executable and relaunches it after the app exits.
-func (a *App) DownloadAndInstallUpdate() error {
+func (a *App) DownloadAndInstallUpdate() (err error) {
 	a.updateInstallMu.Lock()
 	defer a.updateInstallMu.Unlock()
+
+	if !platform.SelfUpdateSupported() {
+		return errors.New(i18n.Tf(i18n.KeyUpdatePlatformUnsupported))
+	}
+
+	a.setUpdateProgress(domain.UpdateProgress{Active: true, Phase: updatePhasePreparing})
+	defer func() {
+		if err != nil {
+			a.failUpdateProgress(err)
+		}
+	}()
 
 	release, err := fetchLatestRelease()
 	if err != nil {
@@ -174,6 +185,10 @@ func (a *App) DownloadAndInstallUpdate() error {
 		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateLocateProgramFailed), err)
 	}
 	executableDir := filepath.Dir(executablePath)
+	downloadDir, err := platform.UpdateDownloadDir(executableDir)
+	if err != nil {
+		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateWriteProgramDirFailed), err)
+	}
 
 	// Offer the release page as a manual fallback when the app cannot reach the
 	// asset itself, which is common behind a proxy that only allows browsers.
@@ -181,10 +196,17 @@ func (a *App) DownloadAndInstallUpdate() error {
 	if manualURL == "" {
 		manualURL = asset.BrowserDownloadURL
 	}
-	downloadedFile, err := downloadUpdateAsset(asset, executableDir, manualURL)
+	downloadedFile, err := a.downloadUpdateAsset(asset, downloadDir, manualURL, latestVersion)
 	if err != nil {
 		return err
 	}
+	progress := a.GetUpdateProgress()
+	progress.Active = true
+	progress.Phase = updatePhasePreparing
+	progress.Version = latestVersion
+	progress.Error = ""
+	a.setUpdateProgress(progress)
+
 	status := buildUpdateStatus(release)
 	if err := platform.LaunchUpdateReplacement(os.Getpid(), downloadedFile, executablePath, executableDir); err != nil {
 		_ = os.Remove(downloadedFile)
@@ -194,10 +216,21 @@ func (a *App) DownloadAndInstallUpdate() error {
 	a.mu.Lock()
 	a.updateStatus = status
 	a.mu.Unlock()
+	progress = a.GetUpdateProgress()
+	progress.Active = true
+	progress.Phase = updatePhaseRestarting
+	progress.Version = latestVersion
+	a.setUpdateProgress(progress)
 	go func() {
 		time.Sleep(900 * time.Millisecond)
 		a.quitApplication()
 	}()
+	// If Wails' main loop cannot finish quitting (for example while the webview
+	// is still handling the update RPC), the old executable must still exit so
+	// the replacement helper can unlock and replace it. The helper waits for
+	// this process first, so this watchdog only runs after the update has been
+	// handed off.
+	time.AfterFunc(5*time.Second, func() { os.Exit(0) })
 	return nil
 }
 
@@ -223,29 +256,47 @@ func buildUpdateStatus(release githubRelease) domain.UpdateStatus {
 		ReleaseUrl:     strings.TrimSpace(release.HtmlURL),
 		PublishedAt:    strings.TrimSpace(release.PublishedAt),
 		CheckedAt:      time.Now().Format("2006-01-02 15:04:05"),
+		CanSelfInstall: platform.SelfUpdateSupported(),
 	}
 }
 
 func selectUpdateAsset(assets []githubReleaseAsset) (githubReleaseAsset, error) {
-	supportsURL := func(asset githubReleaseAsset) bool {
-		return strings.HasPrefix(strings.ToLower(asset.BrowserDownloadURL), "https://")
-	}
-	for _, asset := range assets {
+	suffix := platform.UpdateAssetSuffix()
+	keywords := platform.UpdateAssetKeywords()
+	matches := func(asset githubReleaseAsset, requireArch bool) bool {
+		if !strings.HasPrefix(strings.ToLower(asset.BrowserDownloadURL), "https://") {
+			return false
+		}
 		name := strings.ToLower(asset.Name)
-		if strings.HasSuffix(name, ".exe") && strings.Contains(name, "windows") && strings.Contains(name, runtime.GOARCH) && supportsURL(asset) {
+		if !strings.HasSuffix(name, suffix) {
+			return false
+		}
+		if requireArch && !strings.Contains(name, strings.ToLower(runtime.GOARCH)) {
+			return false
+		}
+		for _, keyword := range keywords {
+			if strings.Contains(name, keyword) {
+				return true
+			}
+		}
+		return false
+	}
+	// Prefer the asset built for this architecture, then accept any asset for
+	// this platform: some releases ship a single universal package.
+	for _, asset := range assets {
+		if matches(asset, true) {
 			return asset, nil
 		}
 	}
 	for _, asset := range assets {
-		name := strings.ToLower(asset.Name)
-		if strings.HasSuffix(name, ".exe") && strings.Contains(name, "windows") && supportsURL(asset) {
+		if matches(asset, false) {
 			return asset, nil
 		}
 	}
 	return githubReleaseAsset{}, errors.New(i18n.Tf(i18n.KeyUpdateAssetMissing))
 }
 
-func downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL string) (string, error) {
+func (a *App) downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL, version string) (string, error) {
 	if !strings.HasPrefix(strings.ToLower(asset.BrowserDownloadURL), "https://") {
 		return "", errors.New(i18n.Tf(i18n.KeyUpdateDownloadURLInvalid))
 	}
@@ -271,8 +322,18 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL string) 
 		// would read as a stutter.
 		return "", errors.New(i18n.Tf(i18n.KeyUpdateDownloadHTTPStatus, response.StatusCode))
 	}
+	total := asset.Size
+	if total <= 0 {
+		total = response.ContentLength
+	}
+	a.setUpdateProgress(domain.UpdateProgress{
+		Active:  true,
+		Phase:   updatePhaseDownloading,
+		Version: version,
+		Total:   total,
+	})
 
-	file, err := os.CreateTemp(directory, "servicedeck-update-*.exe")
+	file, err := os.CreateTemp(directory, "servicedeck-update-*"+platform.UpdateArtifactSuffix())
 	if err != nil {
 		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateWriteProgramDirFailed), err)
 	}
@@ -282,7 +343,20 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL string) 
 		_ = os.Remove(path)
 	}
 	hasher := sha256.New()
-	written, err := io.Copy(io.MultiWriter(file, hasher), response.Body)
+	progressWriter := &updateDownloadProgressWriter{
+		writer: io.MultiWriter(file, hasher),
+		total:  total,
+		report: func(downloaded int64) {
+			a.setUpdateProgress(domain.UpdateProgress{
+				Active:     true,
+				Phase:      updatePhaseDownloading,
+				Version:    version,
+				Downloaded: downloaded,
+				Total:      total,
+			})
+		},
+	}
+	written, err := io.Copy(progressWriter, response.Body)
 	if err != nil {
 		cleanup()
 		return "", updateDownloadError(err, manualURL)
@@ -291,6 +365,13 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL string) 
 		cleanup()
 		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateSaveFileFailed), err)
 	}
+	a.setUpdateProgress(domain.UpdateProgress{
+		Active:     true,
+		Phase:      updatePhaseVerifying,
+		Version:    version,
+		Downloaded: written,
+		Total:      total,
+	})
 	if asset.Size > 0 && written != asset.Size {
 		_ = os.Remove(path)
 		return "", errors.New(i18n.Tf(i18n.KeyUpdateSizeCheckFailed))
@@ -307,7 +388,7 @@ func downloadUpdateAsset(asset githubReleaseAsset, directory, manualURL string) 
 			return "", errors.New(i18n.Tf(i18n.KeyUpdateChecksumMismatch))
 		}
 	}
-	if err := validateWindowsExecutable(path); err != nil {
+	if err := platform.ValidateUpdateArtifact(path); err != nil {
 		_ = os.Remove(path)
 		return "", err
 	}
@@ -335,19 +416,6 @@ func normalizeSHA256Digest(value string) string {
 		return ""
 	}
 	return digest
-}
-
-func validateWindowsExecutable(path string) error {
-	file, err := os.Open(path)
-	if err != nil {
-		return fmt.Errorf("%s%w", i18n.Tf(i18n.KeyUpdateReadFileFailed), err)
-	}
-	defer file.Close()
-	header := make([]byte, 2)
-	if _, err := io.ReadFull(file, header); err != nil || header[0] != 'M' || header[1] != 'Z' {
-		return errors.New(i18n.Tf(i18n.KeyUpdateInvalidExecutable))
-	}
-	return nil
 }
 
 func fetchLatestRelease() (githubRelease, error) {

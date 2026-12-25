@@ -1,15 +1,22 @@
 import { useEffect, useState } from "react";
 import { Browser } from "@wailsio/runtime";
 import Icon from "./Icon";
-import { checkForUpdates, downloadAndInstallUpdate, getAppVersion, getUpdateStatus } from "../api/backend";
+import { checkForUpdates, downloadAndInstallUpdate, getAppVersion, getUpdateProgress, getUpdateStatus } from "../api/backend";
 import { t } from "../i18n";
 
 const UPDATE_STATUS_POLL_MS = 10000;
+const UPDATE_PROGRESS_POLL_MS = 250;
 const FEEDBACK_EMAIL = "soyocan.china@outlook.com";
 
 function displayVersion(value) {
   const version = String(value || "").trim().replace(/^v/i, "");
   return version ? `v${version}` : "—";
+}
+
+function formatMegabytes(bytes) {
+  const value = Number(bytes);
+  if (!Number.isFinite(value) || value <= 0) return "0.0 MB";
+  return `${(value / (1024 * 1024)).toFixed(1)} MB`;
 }
 
 function buildFeedbackMailto(version) {
@@ -30,6 +37,7 @@ export default function AboutView({
   total,
   running,
   pinned,
+  capabilities,
   autoCheckUpdates = false,
   onAutoCheckUpdatesChange,
 }) {
@@ -39,6 +47,7 @@ export default function AboutView({
   const [checkError, setCheckError] = useState("");
   const [installPhase, setInstallPhase] = useState("");
   const [installError, setInstallError] = useState("");
+  const [updateProgress, setUpdateProgress] = useState(null);
   const [feedbackError, setFeedbackError] = useState("");
 
   useEffect(() => {
@@ -64,8 +73,26 @@ export default function AboutView({
     };
   }, []);
 
+  useEffect(() => {
+    let active = true;
+    async function refreshUpdateProgress() {
+      try {
+        const progress = await getUpdateProgress();
+        if (active) setUpdateProgress(progress || null);
+      } catch {
+        // Progress is best-effort; update errors are surfaced by the install call.
+      }
+    }
+    void refreshUpdateProgress();
+    const timer = window.setInterval(refreshUpdateProgress, UPDATE_PROGRESS_POLL_MS);
+    return () => {
+      active = false;
+      window.clearInterval(timer);
+    };
+  }, []);
+
   async function handleCheckUpdates() {
-    if (checking || installPhase) return;
+    if (checking || updating) return;
     setChecking(true);
     setCheckError("");
     setInstallError("");
@@ -80,7 +107,7 @@ export default function AboutView({
   }
 
   async function handleInstallUpdate() {
-    if (installPhase) return;
+    if (updating) return;
     setInstallError("");
     setCheckError("");
     setInstallPhase("downloading");
@@ -108,11 +135,67 @@ export default function AboutView({
   }
 
   const hasChecked = Boolean(updateStatus?.checkedAt);
-  const installLabel = installPhase === "downloading"
-    ? t("about.installing")
+  const progressActive = Boolean(updateProgress?.active);
+  const progressPhase = updateProgress?.phase || "";
+  const updating = Boolean(installPhase) || progressActive;
+  const backendProgressError = !progressActive && progressPhase === "failed" ? updateProgress?.error || "" : "";
+  const updateError = installError || backendProgressError;
+  const progressTotal = Math.max(0, Number(updateProgress?.total) || 0);
+  const progressDownloaded = Math.max(0, Number(updateProgress?.downloaded) || 0);
+  const progressPercent = progressActive
+    ? Math.max(0, Math.min(100, Math.round(Number(updateProgress?.percent) || 0)))
     : installPhase === "restarting"
-      ? t("about.restarting")
-      : t("about.installNow");
+      ? 100
+      : 0;
+  const showProgress = Boolean(installPhase) || progressActive;
+  // A build without an in-place updater still shows the release page, so the
+  // install button would only produce an error.
+  const canSelfInstall = updateStatus?.canSelfInstall ?? (capabilities ? capabilities.selfUpdate !== false : true);
+
+  let progressCaption = "";
+  if (progressActive) {
+    if (progressPhase === "downloading") {
+      progressCaption = progressTotal > 0
+        ? t("about.downloadProgress", {
+            downloaded: formatMegabytes(progressDownloaded),
+            total: formatMegabytes(progressTotal),
+            percent: progressPercent,
+          })
+        : t("about.installing");
+    } else if (progressPhase === "verifying") {
+      progressCaption = t("about.verifying");
+    } else if (progressPhase === "preparing") {
+      progressCaption = t("about.preparing");
+    } else if (progressPhase === "restarting") {
+      progressCaption = t("about.restarting");
+    } else {
+      progressCaption = t("about.installing");
+    }
+  } else if (installPhase === "restarting") {
+    progressCaption = t("about.restarting");
+  } else if (installPhase === "downloading") {
+    progressCaption = t("about.installing");
+  }
+
+  let installLabel = t("about.installNow");
+  if (progressActive) {
+    if (progressPhase === "downloading" && progressTotal > 0) {
+      installLabel = t("about.installingProgress", { percent: progressPercent });
+    } else if (progressPhase === "verifying") {
+      installLabel = t("about.verifying");
+    } else if (progressPhase === "preparing") {
+      installLabel = t("about.preparing");
+    } else if (progressPhase === "restarting") {
+      installLabel = t("about.restarting");
+    } else {
+      installLabel = t("about.installing");
+    }
+  } else if (installPhase === "downloading") {
+    installLabel = t("about.installing");
+  } else if (installPhase === "restarting") {
+    installLabel = t("about.restarting");
+  }
+
   let statusContent = null;
   if (checking) {
     statusContent = null;
@@ -123,25 +206,28 @@ export default function AboutView({
       <>
         <span className="about-update-dot has-update" aria-hidden="true" />
         <span>{t("about.updateAvailable", { version: displayVersion(updateStatus.latestVersion) })}</span>
-        <button
-          type="button"
-          className="primary-button small-button about-update-install"
-          onClick={handleInstallUpdate}
-          disabled={Boolean(installPhase)}
-        >
-          {installLabel}
-        </button>
+        {canSelfInstall ? (
+          <button
+            type="button"
+            className="primary-button small-button about-update-install"
+            onClick={handleInstallUpdate}
+            disabled={updating}
+          >
+            {installLabel}
+          </button>
+        ) : null}
         {updateStatus.releaseUrl ? (
           <button
             type="button"
             className="ghost-button small-button about-release-button"
             onClick={handleOpenRelease}
-            disabled={Boolean(installPhase)}
+            disabled={updating}
           >
             {t("about.releasePage")}
           </button>
         ) : null}
-        {installError ? <span className="about-update-error">{installError}</span> : null}
+        {canSelfInstall ? null : <span className="about-update-hint">{t("about.manualUpdateHint")}</span>}
+        {updateError ? <span className="about-update-error" role="alert">{updateError}</span> : null}
       </>
     );
   } else if (hasChecked) {
@@ -174,7 +260,7 @@ export default function AboutView({
               type="button"
               className="ghost-button small-button"
               onClick={handleCheckUpdates}
-              disabled={checking || Boolean(installPhase)}
+              disabled={checking || updating}
               aria-busy={checking}
             >
               <Icon type="refresh" className={`button-icon${checking ? " about-update-spinner" : ""}`} />
@@ -186,7 +272,7 @@ export default function AboutView({
                 <input
                   type="checkbox"
                   checked={Boolean(autoCheckUpdates)}
-                  disabled={Boolean(installPhase)}
+                  disabled={updating}
                   onChange={(event) => onAutoCheckUpdatesChange?.(event.target.checked)}
                 />
                 <span className="settings-switch-slider" aria-hidden="true" />
@@ -194,6 +280,27 @@ export default function AboutView({
             </div>
           </div>
         </div>
+        {showProgress ? (
+          <div className="about-update-progress" aria-live="polite">
+            <div className="about-update-progress-head">
+              <span>{progressCaption}</span>
+              {progressTotal > 0 ? <strong>{progressPercent}%</strong> : null}
+            </div>
+            <div
+              className="about-update-progress-track"
+              role="progressbar"
+              aria-valuemin={0}
+              aria-valuemax={100}
+              aria-valuenow={progressTotal > 0 ? progressPercent : undefined}
+              aria-valuetext={progressCaption}
+            >
+              <span
+                className={`about-update-progress-fill${progressTotal > 0 ? "" : " indeterminate"}`}
+                style={progressTotal > 0 ? { width: `${progressPercent}%` } : undefined}
+              />
+            </div>
+          </div>
+        ) : null}
         {statusContent ? (
           <div className={`about-update-status${checkError ? " error" : ""}`} role="status" aria-live="polite">
             {statusContent}

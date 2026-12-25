@@ -58,7 +58,7 @@ The project participates in and supports the [LINUX DO community](https://linux.
 - **Two windows**: the main window for full management; a compact overlay that stays on the desktop, supports dragging, edge snapping, position locking and always-on-top, and remembers its position and width.
 - **Themes**: 13 colour presets plus custom accent, page background and icon colours; the glass effect is an independent switch that pairs with any preset. Tray and taskbar icons follow the accent colour.
 - **Multi-language**: Simplified Chinese and English, switchable in Settings › Basic › Language, following the system language by default.
-- **Updates**: the About page shows the current version and checks GitHub Releases; a new release can be downloaded, installed and restarted in one step, and an automatic check can run at startup and daily.
+- **Updates**: the About page shows the current version and checks GitHub Releases; a new release can be downloaded, installed and restarted in one step, with a progress bar, downloaded size and current stage. Errors stay visible on the About page, and an automatic check can run at startup and daily.
 - **Mail feedback**: the About page has an Email feedback button that opens the default mail client with the recipient, version and subject prefilled.
 - **Service versions**: recorded when creating or editing a service and in templates; inferred for Windows services, Docker containers and Ollama, and shown on cards, list rows and the detail drawer.
 - **Servers**: a dedicated Servers tab split into local virtual machines and cloud servers. Local virtual machines can be scanned from Hyper-V, VirtualBox, VMware Workstation and WSL and started, stopped, restarted or opened in their console; cloud servers can be added with SSH / WinRM credentials to view a system overview and to scan and manage systemd services, Windows services, Docker containers and development environments over the remote connection. Remote log files and remote file browsing are not read yet.
@@ -108,6 +108,7 @@ Running the app needs no Go, Node.js or database installation.
 - Drag its left or right edge to resize between 360 and 720px; width and position are remembered.
 - Supports dragging, edge snapping and locking (while locked, the other header buttons are hidden, edge resizing is blocked, but the window and the multi-version buttons can still be used); the height follows the content and is capped to the available screen area.
 - The pin button in the header keeps the overlay always on top; click it again to release.
+- Right-clicking the overlay opens a themed menu for copying selected text, opening the main window or settings, toggling always-on-top or locking, minimizing to tray or quitting ServiceDeck.
 - Bring it back from the tray icon, or quit the app completely from the tray.
 
 ### Themes

@@ -26,17 +26,26 @@ func (a *App) applyThemeIcons() {
 	if len(source) == 0 {
 		return
 	}
-	icon, err := tintThemeICO(source, theme.AccentColor)
-	if err != nil {
-		return
+	// macOS carries a PNG, which the ICO tinting path cannot recolor. Falling
+	// back to the original artwork keeps the tray icon visible instead of
+	// leaving the theme change without any effect.
+	icon := source
+	if tinted, err := tintThemeICO(source, theme.AccentColor); err == nil {
+		icon = tinted
 	}
 	if tray != nil {
-		tray.SetIcon(icon)
+		tray.SetIcon(platform.PrepareTrayIcon(icon))
 	}
 	if mainWindow != nil {
 		_ = platform.ApplyWindowThemeIcon(mainWindow.NativeWindow(), icon)
 	}
 	if compactWindow != nil {
 		_ = platform.ApplyWindowThemeIcon(compactWindow.NativeWindow(), icon)
+	}
+	// Refresh after both windows have updated the shared Wails window class.
+	// This makes Explorer discard a cached taskbar-button image and re-read the
+	// new icon; only the main window is shown on the taskbar.
+	if mainWindow != nil {
+		platform.RefreshTaskbarIcon(mainWindow.NativeWindow())
 	}
 }
