@@ -41,7 +41,9 @@ tasks:
     generates:
       - "darwin/icons.icns"
     cmds:
-      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns
+      # wails3 always writes a Windows .ico as well; point it at the ignored
+      # build directory so the checked-in Windows icon stays byte-identical.
+      - wails3 generate icons -input appicon.png -macfilename darwin/icons.icns -windowsfilename ../build/bin/generated-windows-icon.ico
 
   package:
     summary: Builds the .app bundle
@@ -79,6 +81,15 @@ tasks:
       # The asset name must contain "macos" and the architecture: the in-app
       # updater picks the macOS asset by those two markers.
       - ditto -c -k --keepParent "{{.BIN_DIR}}/{{.APP_NAME}}.app" "{{.BIN_DIR}}/ServiceDeck-v{{.VERSION | default "0.0.0"}}-macos-{{.ARCH | default ARCH}}.zip"
+
+  # The DMG is the first-install experience (drag the app into Applications).
+  # The in-app updater still downloads the zip above, so a release needs both.
+  package:dmg:
+    summary: Packages the .app into a DMG (macOS only, uses hdiutil)
+    deps:
+      - task: package
+    cmds:
+      - 'wails3 tool package --format dmg --name "{{.APP_NAME}}" --out "{{.BIN_DIR}}"'
 
   run:
     summary: Runs the packaged application
