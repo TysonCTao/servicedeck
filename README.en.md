@@ -1,10 +1,10 @@
 <div align="center">
   <img src="build/appicon.png" alt="ServiceDeck icon" width="112" height="112" />
   <h1>ServiceDeck</h1>
-  <p>A lightweight local service manager for Windows.<br />Databases, middleware, Docker containers, Windows services and local apps, managed from one window.</p>
+<p>A lightweight local service manager for Windows, macOS and Linux.<br />Databases, middleware, Docker containers, system services and local apps, managed from one window.</p>
 
   [![Latest release](https://img.shields.io/github/v/release/TysonCTao/servicedeck?display_name=tag&sort=semver)](https://github.com/TysonCTao/servicedeck/releases)
-  [![Platform](https://img.shields.io/badge/platform-Windows%2010%20%7C%2011%20x64-0078D6?logo=windows11&logoColor=white)](#requirements)
+  [![Platform](https://img.shields.io/badge/platform-Windows%20%7C%20macOS%20%7C%20Linux-0078D6?logo=linux&logoColor=white)](#requirements)
   [![License](https://img.shields.io/badge/license-PolyForm%20Noncommercial%201.0.0-blue)](LICENSE)
   ![LINUX DO](https://ld.xh.do/ld-badge.svg)
 
@@ -13,7 +13,7 @@
 
 ## Overview
 
-ServiceDeck is a lightweight Windows desktop tool for the services running on your machine. It brings local databases, middleware, Docker containers, Windows services and plain programs into a single window: check status, start and stop them, watch resource usage, read logs and manage templates.
+ServiceDeck is a lightweight cross-platform desktop tool for the services running on your machine. It brings local databases, middleware, Docker containers, system services and plain programs into a single window: check status, start and stop them, watch resource usage, read logs and manage templates.
 
 No account and no cloud dependency — configuration and service data stay on your machine.
 
@@ -48,12 +48,12 @@ The project participates in and supports the [LINUX DO community](https://linux.
 
 ## Features
 
-- **Unified management**: local programs, Windows services, Docker containers and Ollama, plus 45 common templates.
+- **Unified management**: local programs, Windows services / systemd units / launchd agents, Docker containers and Ollama, plus 45 common templates.
 - **Status and control**: start, stop and refresh a service; a failed probe shows “Needs review” instead of a false “stopped”.
 - **Resource usage**: uptime, CPU share and memory usage.
 - **Logs**: execution logs with auto refresh and export.
 - **Development environments**: detects Git, NVM, Node.js (including versions managed by nvm-windows), AI agents (Claude Code, Codex, Hermes Agent, Qoder, Cursor, Antigravity and more, each with its own icon), Python, Java, Go, Rust, .NET and other common toolchains; shows every detected version and supports manual entries.
-- **Service discovery**: scan and import Docker containers and Windows services, or add a service from scratch.
+- **Service discovery**: scan and import local system services (Windows services, systemd units, launchd agents) and Docker containers, or add a service from scratch.
 - **Ollama**: discovered and managed at startup, or imported from the add menu; start, stop and refresh, with notes that list installed models and update on refresh.
 - **Two windows**: the main window for full management; a compact overlay that stays on the desktop, supports dragging, edge snapping, position locking and always-on-top, and remembers its position and width.
 - **Themes**: 13 colour presets plus custom accent, page background and icon colours; the glass effect is an independent switch that pairs with any preset. Tray and taskbar icons follow the accent colour.
@@ -67,14 +67,28 @@ The project participates in and supports the [LINUX DO community](https://linux.
 
 Get the latest version from [Releases](https://github.com/TysonCTao/servicedeck/releases):
 
-- **zip (recommended)**: extract and run `servicedeck.exe`
-- **single file**: run the `.exe` directly
+- **Windows**: `ServiceDeck-vX.Y.Z-windows-amd64.zip` (recommended, extract and run `servicedeck.exe`) or the single-file `.exe`
+- **macOS**: `ServiceDeck-vX.Y.Z-macos-arm64.zip`; extract and move `ServiceDeck.app` into Applications
+- **Linux**: `ServiceDeck-linux-x64.tar.gz`; extract and run `servicedeck`
 
 ## Requirements
+
+**Windows**
 
 - Windows 10 / 11 x64
 - Microsoft Edge WebView2 Runtime (included with Windows 11; on Windows 10 it usually ships with Edge)
 - Administrator rights on first launch, needed to manage Windows services and system-level processes
+
+**macOS**
+
+- macOS 12 or later (Apple Silicon or Intel)
+- The current build is unsigned: move `ServiceDeck.app` into Applications first, then allow it from System Settings › Privacy & Security › “Open Anyway”; launching it from Downloads runs it read-only, which prevents self-updates from replacing the app
+
+**Linux**
+
+- A distribution with systemd (service scanning and control depend on it)
+- GTK3 and WebKitGTK 4.1 runtime libraries (Ubuntu 24.04+, Fedora 39+ and newer ship them)
+- User services need no root; system services are authorised by polkit
 
 Running the app needs no Go, Node.js or database installation.
 
@@ -82,7 +96,7 @@ Running the app needs no Go, Node.js or database installation.
 
 1. Download and extract the archive (or open the single-file build).
 2. Allow the administrator request on first launch.
-3. On the Services page, use the add button in the top right and choose “New service”, “Scan Windows services”, “Docker containers” or “Ollama”.
+3. On the Services page, use the add button in the top right and choose “New service”, “Scan system services”, “Docker containers” or “Ollama”.
 4. Start or stop a service from its card, or open the detail drawer for logs, the install directory and more.
 5. The Environments page detects local toolchains automatically; Settings holds the theme and basic preferences.
 
@@ -115,14 +129,14 @@ Running the app needs no Go, Node.js or database installation.
 
 - The default theme is “Olive” — 13 presets are included.
 - Accent, page background and icon colours are customisable and shared live between the main window and the overlay.
-- The glass effect can be toggled separately; with any preset it uses the native Windows 11 Acrylic blur and translucent layers.
+- The glass effect can be toggled separately; on Windows it uses the native Windows 11 Acrylic blur and translucent layers. macOS and Linux have no native blurred backdrop yet, so the window stays opaque there.
 - Tray and taskbar icons are recoloured to match the current accent colour.
 
 ## Data and privacy
 
-- Configuration and service data live in `servicedeck/service-state.json` next to the executable.
+- Configuration and service data live in the per-user data directory: `servicedeck/service-state.json` next to the executable on Windows (falling back to `%LOCALAPPDATA%\ServiceDeck` when that directory is read-only), `~/Library/Application Support/ServiceDeck/servicedeck` on macOS, and `$XDG_DATA_HOME/ServiceDeck/servicedeck` (default `~/.local/share`) on Linux.
 - Service data stays on the machine and is never uploaded. Update checks call the public GitHub API and downloads come from GitHub Releases; those requests only happen when you check manually, install an update, or enable automatic checks.
-- The remote features of the Servers tab connect only to the SSH / WinRM hosts you configured. Passwords and key passphrases are encrypted with Windows DPAPI in the local data file; SSH private keys stay at the path you specified and are never copied.
+- The remote features of the Servers tab connect only to the SSH / WinRM hosts you configured. Passwords and key passphrases are encrypted before they reach the local data file: DPAPI on Windows, the login keychain on macOS, and on Linux the desktop keyring through secret-tool with a per-user key file as fallback. SSH private keys stay at the path you specified and are never copied.
 - To remove the app completely, quit it from the tray menu first, then delete the program files and the `servicedeck` data directory beside them.
 
 ## Feedback

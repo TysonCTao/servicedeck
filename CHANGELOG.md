@@ -1,5 +1,27 @@
 # 更新日志
 
+## [0.4.0] - 未发布
+
+### 新增
+
+- **macOS 支持**：系统服务改为通过 launchd 扫描与启停（`~/Library/LaunchAgents`、`/Library/LaunchAgents`），资源占用改读 `ps` 并映射 launchd 作业；服务器密码存入登录钥匙串；开机自启写入 LaunchAgent；支持 `.app` 形式的自更新（解包、清除隔离属性、ad-hoc 重签、整包替换后重启）。
+- **Linux 支持**：系统服务改用 systemd（区分 system 与 `--user` 作用域），资源占用读取 `/proc` 并通过 cgroup 关联服务进程；开机自启写入 `~/.config/autostart`；凭据优先使用桌面密钥环（secret-tool），无密钥环时退化为本机密钥文件加密。
+- **跨平台开发环境与 Ollama 检测**：Git、Node.js、Python、Java、Go、Rust、.NET、Ruby、PHP、Deno、Bun、Kotlin、Maven、Gradle、Dart、Elixir 以及 Claude Code、Codex、Hermes Agent、Qoder、Cursor Agent、Antigravity 等 Agent 在 macOS / Linux 上按 PATH 检测；Ollama 在 macOS / Linux 上同样支持自动纳管。
+- **构建与 CI**：新增 `build/darwin`、`build/linux` 构建任务与三平台 CI（vet / test / build / i18n 检查）。
+
+### 改进
+
+- **平台能力位**：界面按平台隐藏或置灰暂不支持的入口（玻璃质感、开机自启、一键更新、系统服务扫描），不再出现“点了没反应”或假装成功。
+- **数据目录**：macOS 固定使用 `~/Library/Application Support/ServiceDeck`，Linux 使用 `$XDG_DATA_HOME/ServiceDeck`，避免写入 `.app` 包内或只读的系统目录。
+- **单实例与文件权限**：macOS / Linux 使用数据目录内的文件锁，状态文件与目录权限收紧为 `0600/0700`。
+- **启动 PATH 补全**：从 Dock / 应用菜单启动时读取登录 shell 的 PATH，Homebrew、nvm、pyenv 安装的命令可以被找到。
+- **原生服务启动**：没有安装路径的服务不再被提前拦截（Windows 行为不变）。
+
+### 兼容
+
+- Windows 现有行为保持不变：服务控制命令、数据目录回退顺序、开机自启、DPAPI 凭据、自更新流程与发布产物均与 0.3.2 一致。
+- macOS / Linux 版本的玻璃质感、系统级提权、本地虚拟化平台扫描尚未实现。
+
 ## [0.3.2] - 2026-12-25
 
 ### 改进
