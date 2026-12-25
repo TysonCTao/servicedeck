@@ -23,6 +23,7 @@ func ollamaManagedServiceFromInstallation(info integration.OllamaInstallation, i
 		ID:            id,
 		Type:          domain.TypeOllama,
 		Name:          "Ollama",
+		Version:       info.Version,
 		Icon:          "ollama",
 		Source:        domain.SourceOllamaAuto,
 		SourceRef:     info.Executable,
@@ -61,13 +62,20 @@ func (a *App) autoImportOllamaService() {
 		a.mu.RUnlock()
 		return
 	}
+	hasOllama := false
+	needsVersion := false
 	for _, item := range a.managedServices {
 		if domain.NormalizeType(item.Type) == domain.TypeOllama {
-			a.mu.RUnlock()
-			return
+			hasOllama = true
+			if strings.TrimSpace(item.Version) == "" {
+				needsVersion = true
+			}
 		}
 	}
 	a.mu.RUnlock()
+	if hasOllama && !needsVersion {
+		return
+	}
 
 	info, err := integration.DetectOllamaInstallation()
 	if err != nil || strings.TrimSpace(info.Executable) == "" {
@@ -78,6 +86,14 @@ func (a *App) autoImportOllamaService() {
 	defer a.mu.Unlock()
 	if _, suppressed := a.suppressedAutoServices[domain.TypeOllama]; suppressed {
 		return
+	}
+	for id, item := range a.managedServices {
+		if domain.NormalizeType(item.Type) == domain.TypeOllama && strings.TrimSpace(item.Version) == "" && strings.TrimSpace(info.Version) != "" {
+			item.Version = info.Version
+			item.LastUpdated = a.nowLabel()
+			a.managedServices[id] = item
+			_ = a.saveLocked()
+		}
 	}
 	for _, item := range a.managedServices {
 		if domain.NormalizeType(item.Type) == domain.TypeOllama {
@@ -116,6 +132,9 @@ func (a *App) ImportOllamaManagedService() (domain.ManagedService, error) {
 			continue
 		}
 		item.Notes = domain.FormatOllamaModelsNotes(info.Models)
+		if strings.TrimSpace(info.Version) != "" {
+			item.Version = info.Version
+		}
 		if strings.TrimSpace(item.Path) == "" {
 			item.Path = info.Executable
 			item.WorkingDir = info.InstallDirectory

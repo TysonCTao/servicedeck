@@ -268,6 +268,7 @@ func NormalizeDefaults(input ManagedServiceDefaults) (ManagedServiceDefaults, er
 	defaults := ManagedServiceDefaults{
 		Type:          serviceType,
 		Label:         label,
+		Version:       strings.TrimSpace(input.Version),
 		Icon:          icon,
 		Ports:         CleanPorts(input.Ports),
 		Path:          strings.TrimSpace(input.Path),

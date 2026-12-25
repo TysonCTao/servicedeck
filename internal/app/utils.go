@@ -65,6 +65,7 @@ func (a *App) buildManagedService(input domain.ManagedServiceInput, fallbackID s
 	logPath := strings.TrimSpace(input.LogPath)
 	serviceName := strings.TrimSpace(input.ServiceName)
 	notes := strings.TrimSpace(input.Notes)
+	version := strings.TrimSpace(input.Version)
 
 	if !isUpdate {
 		path = domain.FirstNonEmpty(path, defaults.Path)
@@ -76,6 +77,7 @@ func (a *App) buildManagedService(input domain.ManagedServiceInput, fallbackID s
 		logPath = domain.FirstNonEmpty(logPath, defaults.LogPath)
 		serviceName = domain.FirstNonEmpty(serviceName, defaults.ServiceName)
 		notes = domain.FirstNonEmpty(notes, defaults.Notes)
+		version = domain.FirstNonEmpty(version, defaults.Version)
 	}
 
 	if input.IsService && serviceName == "" {
@@ -86,6 +88,7 @@ func (a *App) buildManagedService(input domain.ManagedServiceInput, fallbackID s
 		ID:            id,
 		Type:          serviceType,
 		Name:          name,
+		Version:       version,
 		Icon:          icon,
 		Source:        strings.TrimSpace(input.Source),
 		SourceRef:     strings.TrimSpace(input.SourceRef),

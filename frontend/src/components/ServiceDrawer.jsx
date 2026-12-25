@@ -97,7 +97,10 @@ export default function ServiceDrawer({
     <div
       className="drawer-shell"
       onMouseDown={(event) => {
-        if (event.target === event.currentTarget) event.preventDefault();
+        if (event.button === 0 && event.target === event.currentTarget) {
+          event.preventDefault();
+          onCloseRef.current?.();
+        }
       }}
     >
       <aside
@@ -147,7 +150,7 @@ export default function ServiceDrawer({
           <div className="drawer-actions">
             <button
               type="button"
-              className={`primary-button${primaryIcon === "stop" ? " stop-button" : ""}`}
+              className={`primary-button${primaryIcon === "stop" ? " stop-button" : primaryIcon === "play" ? " start-button" : ""}`}
               disabled={busy}
               onClick={handlePrimary}
             >
@@ -218,6 +221,10 @@ export default function ServiceDrawer({
               <dd>{service.ports?.length
                 ? service.ports.join(", ")
                 : (service.source === "windows-service" ? "未监听" : "未配置")}</dd>
+            </div>
+            <div>
+              <dt>版本</dt>
+              <dd>{service.version || "—"}</dd>
             </div>
             <div>
               <dt>安装目录</dt>

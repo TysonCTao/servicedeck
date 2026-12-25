@@ -20,6 +20,7 @@ import serverIcon from "../assets/icons/ui/server.svg";
 import arrowRightIcon from "../assets/icons/ui/arrow-right.svg";
 import arrowLeftIcon from "../assets/icons/ui/arrow-left.svg";
 import scanIcon from "../assets/icons/ui/scan.svg";
+import mailIcon from "../assets/icons/ui/mail.svg";
 import providerHypervIcon from "../assets/icons/providers/provider-hyperv.svg";
 import providerVirtualboxIcon from "../assets/icons/providers/provider-virtualbox.svg";
 import providerVmwareIcon from "../assets/icons/providers/provider-vmware.svg";
@@ -143,6 +144,7 @@ const IMAGE_ICONS = {
   arrowRight: arrowRightIcon,
   arrowLeft: arrowLeftIcon,
   scan: scanIcon,
+  mail: mailIcon,
   hyperv: providerHypervIcon,
   virtualbox: providerVirtualboxIcon,
   vmware: providerVmwareIcon,
@@ -258,6 +260,7 @@ const IMAGE_ICONS = {
 
 const BRAND_ICON_TYPES = new Set([
   "windows",
+  "claude", "codex", "hermes", "qoder", "cursor", "antigravity",
   "git", "node", "nodejs", "nvm", "python", "python3", "java", "jdk", "jre",
   "go", "rust", "dotnet", "ruby", "php", "deno", "bun", "kotlin", "scala", "cpp",
   "r", "dart", "lua", "perl", "elixir", "maven", "gradle",

@@ -250,7 +250,7 @@ func TestRunEnvironmentVersionReadsAntigravityVersionFile(t *testing.T) {
 	}
 }
 
-func TestCollectAgentEnvironmentCandidatesFindsNVMInstalls(t *testing.T) {
+func TestCollectAgentEnvironmentCandidatesSkipsNVMInstalls(t *testing.T) {
 	root := t.TempDir()
 	t.Setenv("NVM_HOME", root)
 	versionDirectory := filepath.Join(root, "v99.4.0")
@@ -264,13 +264,9 @@ func TestCollectAgentEnvironmentCandidatesFindsNVMInstalls(t *testing.T) {
 	}
 	collector := &environmentCollector{seen: make(map[string]struct{})}
 	collectAgentEnvironmentCandidates(collector)
-	found := make(map[string]string)
 	for _, item := range collector.items {
 		if item.Kind == domain.EnvironmentTypeAgent && filepath.Base(filepath.Dir(item.Executable)) == "v99.4.0" {
-			found[item.Name] = item.Variant
+			t.Fatalf("Agent CLI inside an nvm version directory should not be collected: %+v", item)
 		}
-	}
-	if found["Claude Code"] != "Claude Code" || found["Codex"] != "Codex" {
-		t.Fatalf("Agent candidates under nvm version = %#v, want Claude Code and Codex", found)
 	}
 }

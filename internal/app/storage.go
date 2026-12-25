@@ -72,6 +72,12 @@ func (a *App) loadFromDisk() error {
 			item = normalizedItem
 			changed = true
 		}
+		if strings.TrimSpace(item.Version) == "" && item.Source == domain.SourceWindowsService {
+			if inferred := domain.InferServiceVersionFromMetadata(item.Name, item.Path); inferred != "" {
+				item.Version = inferred
+				changed = true
+			}
+		}
 		a.managedServices[item.ID] = item
 		a.order = append(a.order, item.ID)
 	}

@@ -5,6 +5,7 @@ export function emptyServiceForm() {
     id: "",
     type: "nginx",
     name: "",
+    version: "",
     icon: "nginx",
     portsText: "",
     path: "",
@@ -24,6 +25,7 @@ export function emptyDefaultsForm(type) {
   return {
     type,
     label: "",
+    version: "",
     icon: type,
     portsText: "",
     path: "",
@@ -44,6 +46,7 @@ export function createDefaultsRecord(type) {
   return {
     type,
     label: template?.label || type,
+    version: "",
     icon: template?.icon || type,
     ports: [],
     path: "",
@@ -65,6 +68,7 @@ export function makeServiceFormFromDefaults(defaults) {
   return {
     ...emptyServiceForm(),
     type: record.type,
+    version: record.version || "",
     icon: record.icon || record.type,
     portsText: (record.ports || []).join(", "),
     path: installDirValue(record),
@@ -95,6 +99,7 @@ export function toServiceForm(item) {
     id: item.id || "",
     type: item.type || item.icon || "nginx",
     name: item.name || "",
+    version: item.version || "",
     icon: item.icon || item.type || "nginx",
     portsText: (item.ports || []).join(", "),
     path: installDirValue(item),
@@ -115,6 +120,7 @@ export function toServicePayload(form) {
     id: form.id,
     type: form.type,
     name: form.name.trim(),
+    version: String(form.version || "").trim(),
     icon: form.icon,
     ports: splitPorts(form.portsText),
     path: form.path.trim(),
@@ -134,6 +140,7 @@ export function toDefaultsForm(item) {
   return {
     type: item.type,
     label: item.label || "",
+    version: item.version || "",
     icon: item.icon || item.type,
     portsText: (item.ports || []).join(", "),
     path: installDirValue(item),
@@ -153,6 +160,7 @@ export function toDefaultsPayload(form, enabled) {
   return {
     type: form.type,
     label: form.label.trim(),
+    version: String(form.version || "").trim(),
     icon: form.icon.trim(),
     ports: splitPorts(form.portsText),
     path: form.path.trim(),

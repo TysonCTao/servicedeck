@@ -563,30 +563,14 @@ func allAgentExecutableNames() []string {
 	return names
 }
 
-// collectAgentEnvironmentCandidates discovers coding-agent CLIs from PATH,
-// nvm-managed Node.js versions and common local/global install directories.
+// collectAgentEnvironmentCandidates discovers coding-agent CLIs from PATH and
+// common local/global install directories. Agent CLIs installed by npm inside
+// nvm's per-version folders are intentionally not enumerated: those folders
+// retain stale CLIs for every historical Node.js version. The currently active
+// nvm CLI is still found through PATH (nvm's symlink resolves to its version).
 // All of them share the "agent" environment type, so they are grouped under
 // the Agent category while keeping their own names, versions and icons.
 func collectAgentEnvironmentCandidates(collector *environmentCollector) {
-	for _, root := range nvmRootCandidates() {
-		entries, err := os.ReadDir(root)
-		if err != nil {
-			continue
-		}
-		for _, entry := range entries {
-			if !isNVMVersionDirectoryName(entry.Name()) {
-				continue
-			}
-			nodeDirectory := filepath.Join(root, entry.Name())
-			for _, name := range agentExecutableNames {
-				executable := filepath.Join(nodeDirectory, name)
-				if environmentFileExists(executable) {
-					addAgentEnvironmentCandidate(collector, executable, "nvm-windows "+entry.Name())
-				}
-			}
-		}
-	}
-
 	for _, name := range agentExecutableNames {
 		if path, err := exec.LookPath(name); err == nil && path != "" {
 			addAgentEnvironmentCandidate(collector, path, "环境变量 PATH")

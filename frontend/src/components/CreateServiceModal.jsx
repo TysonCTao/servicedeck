@@ -111,6 +111,7 @@ export default function CreateServiceModal({
                 <FormField label={<>名称<span className="required-mark" aria-hidden="true">*</span></>}><input type="text" value={form.name} onChange={(event) => setForm((state) => ({ ...state, name: event.target.value }))} placeholder="请输入服务名称" aria-required="true" /></FormField>
                 <FormField label="图标"><SelectedIcon type={form.icon} /></FormField>
                 <FormField label={form.type === "docker" ? "端口" : <>端口<span className="required-mark" aria-hidden="true">*</span></>}><input type="text" value={form.portsText} onChange={(event) => setForm((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? "默认无，可按需填写" : "例如：80, 443"} aria-required={form.type !== "docker" ? "true" : undefined} /></FormField>
+                <FormField label="版本"><input type="text" value={form.version || ""} onChange={(event) => setForm((state) => ({ ...state, version: event.target.value }))} placeholder="可选：例如 8.0.36" /></FormField>
               </section>
               <section className="form-section">
                 <h3>启动设置</h3>

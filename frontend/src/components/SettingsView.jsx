@@ -183,6 +183,7 @@ export default function SettingsView({
                     </div>
                   </FormField>
                   <FormField label="默认端口"><input type="text" value={form.portsText} onChange={(event) => onChange((state) => ({ ...state, portsText: event.target.value }))} placeholder={form.type === "docker" ? "默认无，可按需填写" : "例如：80, 443"} /></FormField>
+                  <FormField label="默认版本"><input type="text" value={form.version || ""} onChange={(event) => onChange((state) => ({ ...state, version: event.target.value }))} placeholder="可选：新服务默认填入的版本号" /></FormField>
                 </section>
                 <section className="form-section">
                   <h3>命令模板</h3>

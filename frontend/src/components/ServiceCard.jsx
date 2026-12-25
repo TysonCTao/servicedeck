@@ -47,6 +47,9 @@ export default function ServiceCard({
               {view.label}
             </span>
             <span className="card-ports">{ports}</span>
+            {service.version ? (
+              <span className="card-version" title={`版本 ${service.version}`}>{service.version}</span>
+            ) : null}
           </div>
         </div>
         <button

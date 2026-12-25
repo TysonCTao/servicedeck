@@ -63,7 +63,49 @@ func DetectOllamaInstallation() (OllamaInstallation, error) {
 	if err == nil {
 		installation.Models = models
 	}
+	if version, versionErr := ListOllamaVersion(executable); versionErr == nil {
+		installation.Version = version
+	}
 	return installation, nil
+}
+
+// ListOllamaVersion reads the version printed by `ollama --version`.
+func ListOllamaVersion(executable string) (string, error) {
+	executable = strings.TrimSpace(executable)
+	if executable == "" {
+		executable = findOllamaExecutable()
+	}
+	if executable == "" {
+		return "", fmt.Errorf("Ollama executable is missing")
+	}
+	if info, err := os.Stat(executable); err == nil && info.IsDir() {
+		executable = filepath.Join(executable, "ollama.exe")
+	} else if err != nil {
+		if resolved, lookErr := exec.LookPath(filepath.Base(executable)); lookErr == nil {
+			executable = resolved
+		}
+	}
+	if !isRegularFile(executable) {
+		return "", fmt.Errorf("Ollama executable not found: %s", executable)
+	}
+
+	ctx, cancel := context.WithTimeout(context.Background(), ollamaCommandTimeout)
+	defer cancel()
+	cmd := exec.CommandContext(ctx, executable, "--version")
+	cmd.Dir = filepath.Dir(executable)
+	platform.ApplyHiddenCommandAttrs(cmd)
+	output, err := cmd.Output()
+	if ctx.Err() == context.DeadlineExceeded {
+		return "", fmt.Errorf("Ollama version detection timed out")
+	}
+	if err != nil {
+		return "", fmt.Errorf("detect Ollama version: %w", err)
+	}
+	matches := environmentVersionPattern.FindStringSubmatch(string(output))
+	if len(matches) < 2 {
+		return "", fmt.Errorf("无法识别 Ollama 版本输出")
+	}
+	return matches[1], nil
 }
 
 // ListOllamaModels returns the model names currently installed for the given

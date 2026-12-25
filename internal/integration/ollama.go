@@ -10,6 +10,7 @@ import (
 type OllamaInstallation struct {
 	Executable       string
 	InstallDirectory string
+	Version          string
 	Models           []string
 }
 

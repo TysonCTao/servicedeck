@@ -4,26 +4,32 @@ package platform
 
 import (
 	"errors"
-	"sync"
 	"unsafe"
 
 	"github.com/wailsapp/wails/v3/pkg/w32"
+	"golang.org/x/sys/windows"
 )
-
-type windowThemeIcon struct {
-	big   w32.HICON
-	small w32.HICON
-}
 
 var (
-	windowThemeIconMu      sync.Mutex
-	windowThemeIconHandles = make(map[uintptr]windowThemeIcon)
+	user32DLL            = windows.NewLazySystemDLL("user32.dll")
+	procSetClassLongPtrW = user32DLL.NewProc("SetClassLongPtrW")
 )
 
+const (
+	gclpHIcon   = -14 // GCLP_HICON
+	gclpHIconSm = -34 // GCLP_HICONSM
+)
+
+func setWindowClassIcon(hwnd uintptr, index int32, icon w32.HICON) {
+	procSetClassLongPtrW.Call(hwnd, uintptr(index), uintptr(icon))
+}
+
 // ApplyWindowThemeIcon replaces a native window's large icon (used by the
-// taskbar and Alt-Tab) and small icon (used by the title bar). Handles created
-// by an earlier call for the same window are released, so changing the theme
-// repeatedly does not leak icon handles.
+// taskbar and Alt-Tab) and small icon (used by the title bar). It also updates
+// the window class icon slots: on Windows 11 25H2 the taskbar reads those class
+// slots for runtime icon changes and ignores WM_SETICON alone. Older HICON
+// handles are intentionally kept alive for the process lifetime because the
+// taskbar/Explorer may still hold a reference to them.
 func ApplyWindowThemeIcon(nativeWindow unsafe.Pointer, iconData []byte) error {
 	hwnd := uintptr(nativeWindow)
 	if hwnd == 0 {
@@ -43,20 +49,9 @@ func ApplyWindowThemeIcon(nativeWindow unsafe.Pointer, iconData []byte) error {
 		return err
 	}
 
-	windowThemeIconMu.Lock()
-	defer windowThemeIconMu.Unlock()
-
+	setWindowClassIcon(hwnd, gclpHIcon, big)
+	setWindowClassIcon(hwnd, gclpHIconSm, small)
 	w32.SendMessage(w32.HWND(hwnd), w32.WM_SETICON, w32.ICON_BIG, uintptr(big))
 	w32.SendMessage(w32.HWND(hwnd), w32.WM_SETICON, w32.ICON_SMALL, uintptr(small))
-
-	if previous, ok := windowThemeIconHandles[hwnd]; ok {
-		if previous.big != 0 {
-			w32.DestroyIcon(previous.big)
-		}
-		if previous.small != 0 {
-			w32.DestroyIcon(previous.small)
-		}
-	}
-	windowThemeIconHandles[hwnd] = windowThemeIcon{big: big, small: small}
 	return nil
 }

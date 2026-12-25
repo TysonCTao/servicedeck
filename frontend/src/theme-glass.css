@@ -206,6 +206,12 @@
     linear-gradient(135deg, #C2544A, var(--danger));
   box-shadow: 0 12px 26px rgba(168, 63, 55, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.42);
 }
+:root[data-theme-style="glass"] .primary-button.start-button {
+  background:
+    linear-gradient(180deg, rgba(255, 255, 255, 0.22), rgba(255, 255, 255, 0) 50%),
+    linear-gradient(135deg, #2E9B69, var(--success));
+  box-shadow: 0 12px 26px rgba(32, 113, 79, 0.26), inset 0 1px 0 rgba(255, 255, 255, 0.42);
+}
 
 /* ---- Inputs and settings surfaces ---- */
 

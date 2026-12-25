@@ -34,6 +34,7 @@ type ManagedService struct {
 	ID            string       `json:"id"`
 	Type          string       `json:"type"`
 	Name          string       `json:"name"`
+	Version       string       `json:"version,omitempty"`
 	Icon          string       `json:"icon"`
 	Source        string       `json:"source"`
 	SourceRef     string       `json:"sourceRef"`
@@ -58,6 +59,7 @@ type ManagedServiceInput struct {
 	ID            string   `json:"id"`
 	Type          string   `json:"type"`
 	Name          string   `json:"name"`
+	Version       string   `json:"version,omitempty"`
 	Icon          string   `json:"icon"`
 	Source        string   `json:"source"`
 	SourceRef     string   `json:"sourceRef"`
@@ -77,6 +79,7 @@ type ManagedServiceInput struct {
 type ManagedServiceDefaults struct {
 	Type          string   `json:"type"`
 	Label         string   `json:"label"`
+	Version       string   `json:"version,omitempty"`
 	Icon          string   `json:"icon"`
 	Ports         []string `json:"ports"`
 	Path          string   `json:"path"`

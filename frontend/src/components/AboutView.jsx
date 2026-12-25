@@ -4,10 +4,25 @@ import Icon from "./Icon";
 import { checkForUpdates, downloadAndInstallUpdate, getAppVersion, getUpdateStatus } from "../api/backend";
 
 const UPDATE_STATUS_POLL_MS = 10000;
+const FEEDBACK_EMAIL = "soyocan.china@outlook.com";
 
 function displayVersion(value) {
   const version = String(value || "").trim().replace(/^v/i, "");
   return version ? `v${version}` : "—";
+}
+
+function buildFeedbackMailto(version) {
+  const label = displayVersion(version);
+  const subject = `ServiceDeck ${label} 反馈`;
+  const body = [
+    "请描述遇到的问题或建议：",
+    "",
+    "",
+    "---- 可选的诊断信息（发送前可删除）----",
+    `版本：${label}`,
+    `系统：${navigator.userAgent}`,
+  ].join("\r\n");
+  return `mailto:${FEEDBACK_EMAIL}?subject=${encodeURIComponent(subject)}&body=${encodeURIComponent(body)}`;
 }
 
 export default function AboutView({
@@ -23,6 +38,7 @@ export default function AboutView({
   const [checkError, setCheckError] = useState("");
   const [installPhase, setInstallPhase] = useState("");
   const [installError, setInstallError] = useState("");
+  const [feedbackError, setFeedbackError] = useState("");
 
   useEffect(() => {
     let active = true;
@@ -79,6 +95,15 @@ export default function AboutView({
   function handleOpenRelease() {
     if (!updateStatus?.releaseUrl) return;
     void Browser.OpenURL(updateStatus.releaseUrl).catch(() => {});
+  }
+
+  async function handleFeedback() {
+    setFeedbackError("");
+    try {
+      await Browser.OpenURL(buildFeedbackMailto(appVersion));
+    } catch {
+      setFeedbackError(`无法打开默认邮箱，请手动发送至 ${FEEDBACK_EMAIL}`);
+    }
   }
 
   const hasChecked = Boolean(updateStatus?.checkedAt);
@@ -172,6 +197,23 @@ export default function AboutView({
           <div className={`about-update-status${checkError ? " error" : ""}`} role="status" aria-live="polite">
             {statusContent}
           </div>
+        ) : null}
+      </section>
+      <section className="about-feedback">
+        <div className="about-feedback-copy">
+          <strong>反馈与建议</strong>
+          <p>点击邮件反馈会打开系统默认邮箱，收件人为 {FEEDBACK_EMAIL}。</p>
+        </div>
+        <button
+          type="button"
+          className="ghost-button small-button about-feedback-button"
+          onClick={handleFeedback}
+        >
+          <Icon type="mail" className="button-icon" />
+          <span>邮件反馈</span>
+        </button>
+        {feedbackError ? (
+          <p className="about-feedback-error" role="alert">{feedbackError}</p>
         ) : null}
       </section>
       <div className="about-copy">

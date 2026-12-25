@@ -47,6 +47,9 @@ export default function ServiceListView({
                   <Icon type={service.icon} className="service-icon-svg" />
                 </span>
                 <span className="service-row-title" title={service.name}>{identity.title}</span>
+                {service.version ? (
+                  <span className="service-row-version" title={`版本 ${service.version}`}>{service.version}</span>
+                ) : null}
                 {service.pinned ? <img className="row-pin-img" src={pinFillIcon} alt="" aria-label="已置顶" title="已置顶" /> : null}
               </div>
               {identity.detail ? (
