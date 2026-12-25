@@ -40,6 +40,19 @@ tasks:
       - cp "{{.BIN_DIR}}/{{.APP_NAME}}" README.md README.en.md LICENSE THIRD_PARTY_NOTICES.md "{{.BIN_DIR}}/stage-linux/"
       - tar -czf "{{.BIN_DIR}}/{{.APP_NAME}}-linux-{{.ARCH | default ARCH}}.tar.gz" -C "{{.BIN_DIR}}" stage-linux
 
+  package:appimage:
+    summary: Packs the binary into a single-file AppImage
+    deps:
+      - task: build
+    cmds:
+      - bash build/linux/appimage/build.sh
+    env:
+      APP_NAME: '{{.APP_NAME}}'
+      APP_BINARY: '{{.BIN_DIR}}/{{.APP_NAME}}'
+      ICON_PATH: 'build/appicon.png'
+      DESKTOP_FILE: 'build/linux/appimage/servicedeck.desktop'
+      ARCH: '{{.ARCH | default ARCH}}'
+
   run:
     summary: Runs the application
     cmds:

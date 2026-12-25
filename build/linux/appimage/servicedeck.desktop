@@ -1,0 +1,8 @@
+[Desktop Entry]
+Type=Application
+Name=ServiceDeck
+Comment=Local service desk for databases, Docker containers and system services
+Exec=servicedeck
+Icon=servicedeck
+Terminal=false
+Categories=Development;Utility;
