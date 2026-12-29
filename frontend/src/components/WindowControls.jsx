@@ -44,7 +44,7 @@ function CloseIcon() {
   );
 }
 
-export default function WindowControls({ onShrinkToCompact }) {
+export default function WindowControls({ onShrinkToCompact, nativeFrame = false }) {
   const [maximised, setMaximised] = useState(false);
 
   useEffect(() => {
@@ -78,24 +78,28 @@ export default function WindowControls({ onShrinkToCompact }) {
 
   return (
     <div className="window-controls">
-      <button
-        type="button"
-        className="window-control"
-        aria-label={t("window.minimize")}
-        title={t("window.minimize")}
-        onClick={() => { void Window.Minimise(); }}
-      >
-        <MinimiseIcon />
-      </button>
-      <button
-        type="button"
-        className="window-control"
-        aria-label={maximised ? t("window.restore") : t("window.maximize")}
-        title={maximised ? t("window.restore") : t("window.maximize")}
-        onClick={toggleMaximise}
-      >
-        {maximised ? <RestoreIcon /> : <MaximiseIcon />}
-      </button>
+      {nativeFrame ? null : (
+        <>
+          <button
+            type="button"
+            className="window-control"
+            aria-label={t("window.minimize")}
+            title={t("window.minimize")}
+            onClick={() => { void Window.Minimise(); }}
+          >
+            <MinimiseIcon />
+          </button>
+          <button
+            type="button"
+            className="window-control"
+            aria-label={maximised ? t("window.restore") : t("window.maximize")}
+            title={maximised ? t("window.restore") : t("window.maximize")}
+            onClick={toggleMaximise}
+          >
+            {maximised ? <RestoreIcon /> : <MaximiseIcon />}
+          </button>
+        </>
+      )}
       <button
         type="button"
         className="window-control"
@@ -105,15 +109,17 @@ export default function WindowControls({ onShrinkToCompact }) {
       >
         <ShrinkIcon />
       </button>
-      <button
-        type="button"
-        className="window-control close"
-        aria-label={t("window.closeToTray")}
-        title={t("window.closeToTray")}
-        onClick={() => { void Window.Close(); }}
-      >
-        <CloseIcon />
-      </button>
+      {nativeFrame ? null : (
+        <button
+          type="button"
+          className="window-control close"
+          aria-label={t("window.closeToTray")}
+          title={t("window.closeToTray")}
+          onClick={() => { void Window.Close(); }}
+        >
+          <CloseIcon />
+        </button>
+      )}
     </div>
   );
 }

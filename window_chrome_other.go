@@ -1,8 +1,12 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package main
 
 import "github.com/wailsapp/wails/v3/pkg/application"
+
+// mainWindowFrameless lets the app draw its own title bar, which is what the
+// Windows and Linux builds expect.
+func mainWindowFrameless() bool { return true }
 
 // mainWindowChrome has no Windows-specific behavior to carry on other
 // platforms; the macOS and Linux options cover their own chrome.

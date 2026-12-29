@@ -59,6 +59,38 @@
   user-select: none;
 }
 
+/* macOS keeps the native traffic lights, so the header starts after them. */
+.panel-header.app-titlebar.app-titlebar--mac {
+  position: relative;
+  padding-left: 86px;
+}
+
+/* macOS centres the window title, so the brand sits in the middle of the
+   header and the remaining controls stay on the trailing edge. */
+.panel-header.app-titlebar.app-titlebar--mac .brand {
+  position: absolute;
+  left: 50%;
+  top: 50%;
+  transform: translate(-50%, -50%);
+  pointer-events: none;
+}
+.panel-header.app-titlebar.app-titlebar--mac .no-drag {
+  margin-left: auto;
+}
+
+/* Native title bars use a small icon, so keep the brand mark close to the
+   system size instead of the 28px used in the Windows title bar. */
+.panel-header.app-titlebar.app-titlebar--mac .brand {
+  gap: 8px;
+  font-size: 13px;
+}
+.panel-header.app-titlebar.app-titlebar--mac .brand-mark,
+.panel-header.app-titlebar.app-titlebar--mac .brand-mark-icon {
+  width: 20px;
+  height: 20px;
+  border-radius: 6px;
+}
+
 .compact-header { padding-block: 16px; }
 .brand, .header-back {
   display: flex;

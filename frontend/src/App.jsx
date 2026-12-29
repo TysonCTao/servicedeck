@@ -226,7 +226,13 @@ function App() {
   useEffect(() => {
     hydrate();
     void System.Environment().then((info) => {
-      setPlatform((info?.OS || "").toLowerCase());
+      const os = (info?.OS || "").toLowerCase();
+      setPlatform(os);
+      // Styles need the platform too: macOS has no native window blur in this
+      // build, so the glass theme paints its own frosted backdrop there.
+      if (os) {
+        document.documentElement.dataset.platform = os;
+      }
     }).catch(() => {});
     setFrontendServerUrl(resolveFrontendServerUrl());
   }, []);
@@ -885,7 +891,10 @@ function App() {
       {windowMode !== "compact" ? (
       <main className="workspace enhanced">
         <section className="panel dashboard-panel">
-          <div className="panel-header app-titlebar drag-region" onDoubleClick={handleTitleBarDoubleClick}>
+          <div
+            className={`panel-header app-titlebar drag-region${platform === "darwin" ? " app-titlebar--mac" : ""}`}
+            onDoubleClick={handleTitleBarDoubleClick}
+          >
             <div className="brand">
               <div className="brand-mark">
                 <ThemedAppIcon accentColor={appliedTheme.accentColor} className="brand-mark-icon" />
@@ -895,7 +904,10 @@ function App() {
               </div>
             </div>
             <div className="no-drag">
-              <WindowControls onShrinkToCompact={handleEnterCompactMode} />
+              <WindowControls
+                onShrinkToCompact={handleEnterCompactMode}
+                nativeFrame={platform === "darwin"}
+              />
             </div>
           </div>
 

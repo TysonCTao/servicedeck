@@ -83,7 +83,13 @@ func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 				break
 			}
 			seen[path] = struct{}{}
-			version, _ := unixEnvironmentVersion(path, tool.args)
+			version, err := unixEnvironmentVersion(path, tool.args)
+			if err != nil {
+				// Apple ships shims such as /usr/bin/git and /usr/bin/java that
+				// only prompt for developer tools; they cannot run, so they are
+				// not listed instead of showing an empty version.
+				continue
+			}
 			entries = append(entries, unixEnvironmentEntry(tool.kind, "", path, version))
 			break
 		}
@@ -100,7 +106,10 @@ func DetectEnvironments() ([]domain.EnvironmentEntry, error) {
 				break
 			}
 			seen[path] = struct{}{}
-			version, _ := unixEnvironmentVersion(path, []string{"--version"})
+			version, err := unixEnvironmentVersion(path, []string{"--version"})
+			if err != nil {
+				continue
+			}
 			entries = append(entries, unixEnvironmentEntry(domain.EnvironmentTypeAgent, agent.name, path, version))
 			break
 		}
@@ -233,5 +242,7 @@ func unixEnvironmentVersion(executable string, args []string) (string, error) {
 	if err != nil {
 		return "", fmt.Errorf("%s%w", i18n.Tf(i18n.KeyEnvironmentVersionDetectFailed), err)
 	}
-	return "", errors.New(i18n.Tf(i18n.KeyEnvironmentVersionOutputUnrecognized))
+	// The command worked but printed nothing we recognise: keep the entry with
+	// an empty version rather than hiding a tool that is actually installed.
+	return "", nil
 }

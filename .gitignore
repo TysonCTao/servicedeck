@@ -64,4 +64,9 @@ Thumbs.db
 /*.AppDir/
 /*.AppImage
 
+# 传输到虚拟机用的仓库打包文件
+/*.bundle
+servicedeck-src.tar.gz
+src-worktree.tar.gz
+
 AGENTS.md

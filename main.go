@@ -79,7 +79,7 @@ func main() {
 		MinWidth:         1200,
 		MinHeight:        800,
 		URL:              "/?window=main",
-		Frameless:        true,
+		Frameless:        mainWindowFrameless(),
 		InitialPosition:  application.WindowXY,
 		X:                120,
 		Y:                80,

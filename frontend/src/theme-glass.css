@@ -54,6 +54,19 @@
   background: transparent;
 }
 
+/*
+ * The document root owns the page canvas in style.css (`background: var(--canvas)`
+ * and the window-mode gradients), so it has to carry the glass layer itself:
+ * a translucent tint of the theme background lets the window backdrop show
+ * through while keeping the user's colour scheme recognisable.
+ */
+:root[data-theme-style="glass"],
+:root[data-theme-style="glass"][data-window-mode="main"],
+:root[data-theme-style="glass"][data-window-mode="compact"] {
+  background: rgba(var(--compact-bg-rgb), 0.55);
+}
+
+
 :root[data-theme-style="glass"] .page-shell {
   position: relative;
 }

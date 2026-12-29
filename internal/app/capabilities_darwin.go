@@ -13,5 +13,6 @@ func capabilities() domain.Capabilities {
 		NativeServiceScan:    true,
 		AutoStart:            true,
 		SelfUpdate:           true,
+		Glass:                true,
 	}
 }
