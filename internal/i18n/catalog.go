@@ -54,8 +54,8 @@ var catalog = map[Key]map[Lang]string{
 		LangEnUS: "Docker container resource data is not available yet",
 	},
 	KeyMetricsServiceProcessMissing: {
-		LangZhCN: "未找到 Windows 服务进程",
-		LangEnUS: "Windows service process not found",
+		LangZhCN: "未找到服务进程",
+		LangEnUS: "Service process not found",
 	},
 	KeyMetricsInstallPathMissing: {
 		LangZhCN: "未配置安装路径，无法匹配运行进程",
@@ -90,8 +90,8 @@ var catalog = map[Key]map[Lang]string{
 		LangEnUS: "Could not locate the running program: ",
 	},
 	KeyUpdateAssetMissing: {
-		LangZhCN: "该发布版本没有可用的 Windows 更新程序",
-		LangEnUS: "This release has no Windows updater available",
+		LangZhCN: "该发布版本没有可用的更新程序",
+		LangEnUS: "This release has no updater available",
 	},
 	KeyUpdateDownloadURLInvalid: {
 		LangZhCN: "更新下载地址无效",
@@ -138,8 +138,8 @@ var catalog = map[Key]map[Lang]string{
 		LangEnUS: "Could not read the update file: ",
 	},
 	KeyUpdateInvalidExecutable: {
-		LangZhCN: "下载的更新文件不是有效的 Windows 程序",
-		LangEnUS: "The downloaded update file is not a valid Windows program",
+		LangZhCN: "下载的更新文件不是有效的更新程序",
+		LangEnUS: "The downloaded update file is not a valid update program",
 	},
 	KeyUpdateCheckRequestFailed: {
 		LangZhCN: "无法创建版本检查请求：",
@@ -300,8 +300,8 @@ var catalog = map[Key]map[Lang]string{
 		LangEnUS: "Could not parse the remote Windows service list",
 	},
 	KeyScanWindowsServiceLabel: {
-		LangZhCN: "Windows 服务",
-		LangEnUS: "Windows services",
+		LangZhCN: "系统服务",
+		LangEnUS: "System services",
 	},
 	KeyScanSystemdServiceLabel: {
 		LangZhCN: "systemd 服务",
@@ -462,8 +462,8 @@ var catalog = map[Key]map[Lang]string{
 
 	// Windows service errors.
 	KeyWindowsServicePortReadFailed: {
-		LangZhCN: "读取 Windows 服务实际监听端口失败",
-		LangEnUS: "Could not read the listening ports of Windows services",
+		LangZhCN: "读取服务实际监听端口失败",
+		LangEnUS: "Could not read the listening ports of services",
 	},
 
 	// Platform helper errors. Messages that wrap an underlying error end with

@@ -6,6 +6,26 @@ import { serviceStatusView } from "../utils/status";
 import { logActionText } from "../utils/logText";
 import { t } from "../i18n";
 
+// Native services report their real listening ports; plain command services
+// keep the ports the user configured.
+const NATIVE_SERVICE_SOURCES = new Set(["windows-service", "launchd-service", "systemd-service"]);
+
+function hasNativeServiceScan(source) {
+  return NATIVE_SERVICE_SOURCES.has(source);
+}
+
+// serviceSourceLabelKey names the service manager behind an imported service, so
+// a launchd job is not labelled as a Windows service.
+function serviceSourceLabelKey(source) {
+  if (source === "launchd-service") {
+    return "services.drawer.launchdService";
+  }
+  if (source === "systemd-service") {
+    return "services.drawer.systemdService";
+  }
+  return "services.drawer.windowsService";
+}
+
 export default function ServiceDrawer({
   service,
   metrics = null,
@@ -222,7 +242,7 @@ export default function ServiceDrawer({
               <dt>{t("vm.services.form.ports")}</dt>
               <dd>{service.ports?.length
                 ? service.ports.join(", ")
-                : (service.source === "windows-service" ? t("services.ports.notListening") : t("services.ports.notConfigured"))}</dd>
+                : (hasNativeServiceScan(service.source) ? t("services.ports.notListening") : t("services.ports.notConfigured"))}</dd>
             </div>
             <div>
               <dt>{t("vm.env.form.version")}</dt>
@@ -234,7 +254,7 @@ export default function ServiceDrawer({
             </div>
             {service.isService && service.serviceName ? (
               <div>
-                <dt>{t("services.drawer.windowsService")}</dt>
+                <dt>{t(serviceSourceLabelKey(service.source))}</dt>
                 <dd>{service.serviceName}</dd>
               </div>
             ) : null}

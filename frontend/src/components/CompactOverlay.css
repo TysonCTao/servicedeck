@@ -43,6 +43,18 @@
   cursor: text;
   box-shadow: inset 0 0 0 1px rgba(var(--accent-rgb), 0.28);
 }
+
+/* macOS has no system vibrancy behind the overlay, so the glass opacity has to
+   drive the card itself: the fixed white gradient read as fully opaque. */
+:root[data-platform="darwin"] .compact-card {
+  background:
+    radial-gradient(100% 80% at 100% 0%, rgba(var(--accent-rgb), 0.08), rgba(var(--accent-rgb), 0) 44%),
+    rgba(var(--compact-bg-rgb), var(--glass-tint-alpha, 0.3));
+  /* WKWebView recomposites a live blur on every window backdrop change, which
+     flickers over a transparent window. */
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
+}
 .compact-card.locked {
   --wails-draggable: drag;
 }

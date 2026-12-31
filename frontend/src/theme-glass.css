@@ -63,7 +63,21 @@
 :root[data-theme-style="glass"],
 :root[data-theme-style="glass"][data-window-mode="main"],
 :root[data-theme-style="glass"][data-window-mode="compact"] {
-  background: rgba(var(--compact-bg-rgb), 0.55);
+  background: rgba(var(--compact-bg-rgb), var(--glass-tint-alpha, 0.3));
+}
+
+/*
+ * WKWebView recomposites backdrop-filter layers whenever the window backdrop
+ * changes, which flickers over a transparent window on this driver. macOS keeps
+ * the translucent layers but lets the browser skip the live blur.
+ */
+:root[data-platform="darwin"][data-theme-style="glass"] .panel,
+:root[data-platform="darwin"][data-theme-style="glass"] .panel-header.app-titlebar,
+:root[data-platform="darwin"][data-theme-style="glass"] .dashboard-panel,
+:root[data-platform="darwin"][data-theme-style="glass"] .service-drawer,
+:root[data-platform="darwin"][data-theme-style="glass"] .sidebar {
+  backdrop-filter: none;
+  -webkit-backdrop-filter: none;
 }
 
 

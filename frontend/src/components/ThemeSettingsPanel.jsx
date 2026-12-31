@@ -1,3 +1,4 @@
+import { useEffect, useRef } from "react";
 import FormField from "./common/FormField";
 import { t } from "../i18n";
 import {
@@ -6,6 +7,100 @@ import {
   normalizeThemeSettings,
   themePresetMatches,
 } from "../utils/theme";
+
+const GLASS_OPACITY_MIN = 5;
+const GLASS_OPACITY_MAX = 100;
+const GLASS_OPACITY_STEP = 5;
+
+// The fill width only needs the percentage of the value range.
+function glassOpacityPercent(value) {
+  const numeric = Number(value);
+  const clamped = Math.min(GLASS_OPACITY_MAX, Math.max(GLASS_OPACITY_MIN, Number.isFinite(numeric) ? numeric : GLASS_OPACITY_MIN));
+  return ((clamped - GLASS_OPACITY_MIN) / (GLASS_OPACITY_MAX - GLASS_OPACITY_MIN)) * 100;
+}
+
+function clampGlassOpacity(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric)) return GLASS_OPACITY_MIN;
+  return Math.min(GLASS_OPACITY_MAX, Math.max(GLASS_OPACITY_MIN, Math.round(numeric)));
+}
+
+// The native range input owns the drag (the only reliable drag surface in this
+// WebView); the rail and fill are painted imperatively so a drag step only
+// touches the DOM and the tint variable, without re-rendering the app.
+function GlassOpacitySlider({ value, onChange }) {
+  const inputRef = useRef(null);
+  const fillRef = useRef(null);
+  const liveRef = useRef(clampGlassOpacity(value));
+  const frameRef = useRef(0);
+  const onChangeRef = useRef(onChange);
+  onChangeRef.current = onChange;
+
+  function paint(next) {
+    if (fillRef.current) {
+      fillRef.current.style.width = `${glassOpacityPercent(next)}%`;
+    }
+    document.documentElement.style.setProperty("--glass-tint-alpha", String(next / 100));
+  }
+
+  function handleInput(event) {
+    const next = clampGlassOpacity(event.target.value);
+    liveRef.current = next;
+    // Mouse move events can arrive faster than the screen refreshes; one paint
+    // per animation frame keeps the transparent window from queueing repaints.
+    if (frameRef.current) return;
+    frameRef.current = requestAnimationFrame(() => {
+      frameRef.current = 0;
+      paint(liveRef.current);
+    });
+  }
+
+  function commit() {
+    if (frameRef.current) {
+      cancelAnimationFrame(frameRef.current);
+      frameRef.current = 0;
+    }
+    paint(liveRef.current);
+    onChangeRef.current({ glassOpacity: liveRef.current });
+  }
+
+  // Follow external updates (preset, reset, language switch).
+  useEffect(() => {
+    const next = clampGlassOpacity(value);
+    liveRef.current = next;
+    if (inputRef.current && Number(inputRef.current.value) !== next) {
+      inputRef.current.value = String(next);
+    }
+    paint(next);
+  }, [value]);
+
+  return (
+    <div className="theme-opacity-slider">
+      <span className="theme-opacity-rail" aria-hidden="true">
+        <span
+          className="theme-opacity-fill"
+          ref={fillRef}
+          style={{ width: `${glassOpacityPercent(value)}%` }}
+        />
+      </span>
+      <input
+        className="theme-opacity-input"
+        ref={inputRef}
+        type="range"
+        min={GLASS_OPACITY_MIN}
+        max={GLASS_OPACITY_MAX}
+        step={GLASS_OPACITY_STEP}
+        defaultValue={clampGlassOpacity(value)}
+        aria-label={t("theme.glassOpacity")}
+        onChange={handleInput}
+        onPointerUp={commit}
+        onMouseUp={commit}
+        onKeyUp={commit}
+        onBlur={commit}
+      />
+    </div>
+  );
+}
 
 // Field labels resolve per render so they follow the active language.
 function themeFields() {
@@ -65,6 +160,22 @@ export default function ThemeSettingsPanel({ form, capabilities, onChange, onSub
             </label>
           </FormField>
           <p className="template-hint theme-effect-hint">{t("theme.glassHint")}</p>
+          {glassSupported && theme.style === "glass" ? (
+            <>
+              {/* The slider spans the whole card width instead of the narrow
+                  form column: its right end is the panel edge users aim at. */}
+              <div className="theme-opacity-field">
+                <label>{`${t("theme.glassOpacity")} · ${theme.glassOpacity}%`}</label>
+                <div className="theme-opacity-control">
+                  <GlassOpacitySlider
+                    value={theme.glassOpacity}
+                    onChange={(patch) => onChange(patch)}
+                  />
+                </div>
+              </div>
+              <p className="template-hint theme-effect-hint">{t("theme.glassOpacityHint")}</p>
+            </>
+          ) : null}
           {glassSupported ? null : (
             <p className="template-hint theme-effect-hint">{t("theme.glassUnsupported")}</p>
           )}

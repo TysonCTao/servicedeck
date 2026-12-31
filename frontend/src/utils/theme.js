@@ -6,6 +6,7 @@ export const DEFAULT_THEME_SETTINGS = Object.freeze({
   iconColor: "#3F5232",
   badgeColor: "#526642",
   style: "classic",
+  glassOpacity: 30,
 });
 
 export const THEME_STORAGE_KEY = "servicedeck.theme-settings";
@@ -128,7 +129,19 @@ export function normalizeThemeSettings(input) {
   return {
     ...colors,
     style: normalizeThemeStyle(source.style, colors),
+    glassOpacity: normalizeGlassOpacity(source.glassOpacity),
   };
+}
+
+const GLASS_OPACITY_MIN = 5;
+const GLASS_OPACITY_MAX = 100;
+
+function normalizeGlassOpacity(value) {
+  const numeric = Number(value);
+  if (!Number.isFinite(numeric) || numeric < GLASS_OPACITY_MIN || numeric > GLASS_OPACITY_MAX) {
+    return DEFAULT_THEME_SETTINGS.glassOpacity;
+  }
+  return Math.round(numeric);
 }
 
 function parseHexColor(value) {
@@ -196,6 +209,7 @@ export function deriveThemeCssVariables(input) {
     "--compact-bg-rgb": backgroundRgbString,
     "--compact-bg-strong": accentSoft,
     "--icon-color": theme.iconColor,
+    "--glass-tint-alpha": String(theme.glassOpacity / 100),
   };
 }
 

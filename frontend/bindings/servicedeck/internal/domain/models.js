@@ -232,6 +232,72 @@ export class BasicSettings {
     }
 }
 
+/**
+ * Capabilities names the platform features a build provides. A false value
+ * means the interface must hide or disable the entry point.
+ */
+export class Capabilities {
+    /**
+     * Creates a new Capabilities instance.
+     * @param {Partial<Capabilities>} [$$source = {}] - The source object to create the Capabilities.
+     */
+    constructor($$source = {}) {
+        if (!("nativeServiceControl" in $$source)) {
+            /**
+             * NativeServiceControl means services are started and stopped through the
+             * platform service manager instead of their configured commands.
+             * @member
+             * @type {boolean}
+             */
+            this["nativeServiceControl"] = false;
+        }
+        if (!("autoStart" in $$source)) {
+            /**
+             * AutoStart means the app can register itself to launch at login.
+             * @member
+             * @type {boolean}
+             */
+            this["autoStart"] = false;
+        }
+        if (!("selfUpdate" in $$source)) {
+            /**
+             * SelfUpdate means the app can replace itself with a downloaded build.
+             * @member
+             * @type {boolean}
+             */
+            this["selfUpdate"] = false;
+        }
+        if (!("glass" in $$source)) {
+            /**
+             * Glass means the window can show the native translucent backdrop.
+             * @member
+             * @type {boolean}
+             */
+            this["glass"] = false;
+        }
+        if (!("nativeServiceScan" in $$source)) {
+            /**
+             * NativeServiceScan means scanning the local service manager is available.
+             * @member
+             * @type {boolean}
+             */
+            this["nativeServiceScan"] = false;
+        }
+
+        Object.assign(this, $$source);
+    }
+
+    /**
+     * Creates a new Capabilities instance from a string or object.
+     * @param {any} [$$source = {}]
+     * @returns {Capabilities}
+     */
+    static createFrom($$source = {}) {
+        let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
+        return new Capabilities(/** @type {Partial<Capabilities>} */($$parsedSource));
+    }
+}
+
 export class CompactWindowBounds {
     /**
      * Creates a new CompactWindowBounds instance.
@@ -1420,6 +1486,16 @@ export class SettingsState {
              */
             this["resolvedLanguage"] = undefined;
         }
+        if (!("capabilities" in $$source)) {
+            /**
+             * Capabilities tells the interface which platform features this build can
+             * actually deliver. Entries are hidden or disabled instead of failing when
+             * the user clicks them.
+             * @member
+             * @type {Capabilities}
+             */
+            this["capabilities"] = (new Capabilities());
+        }
 
         Object.assign(this, $$source);
     }
@@ -1434,6 +1510,7 @@ export class SettingsState {
         const $$createField1_0 = $$createType10;
         const $$createField2_0 = $$createType11;
         const $$createField4_0 = $$createType13;
+        const $$createField7_0 = $$createType20;
         let $$parsedSource = typeof $$source === 'string' ? JSON.parse($$source) : $$source;
         if ("defaults" in $$parsedSource) {
             $$parsedSource["defaults"] = $$createField0_0($$parsedSource["defaults"]);
@@ -1446,6 +1523,9 @@ export class SettingsState {
         }
         if ("logs" in $$parsedSource) {
             $$parsedSource["logs"] = $$createField4_0($$parsedSource["logs"]);
+        }
+        if ("capabilities" in $$parsedSource) {
+            $$parsedSource["capabilities"] = $$createField7_0($$parsedSource["capabilities"]);
         }
         return new SettingsState(/** @type {Partial<SettingsState>} */($$parsedSource));
     }
@@ -1537,6 +1617,15 @@ export class ThemeSettings {
              * @type {string}
              */
             this["style"] = "";
+        }
+        if (!("glassOpacity" in $$source)) {
+            /**
+             * GlassOpacity is the percentage of theme background painted under the
+             * glass style: lower values let the window backdrop show through more.
+             * @member
+             * @type {number}
+             */
+            this["glassOpacity"] = 0;
         }
 
         Object.assign(this, $$source);
@@ -1684,6 +1773,15 @@ export class UpdateStatus {
              * @type {string}
              */
             this["checkedAt"] = "";
+        }
+        if (!("canSelfInstall" in $$source)) {
+            /**
+             * CanSelfInstall reports whether this build can download and install an
+             * update in place. Builds that cannot still show the release page.
+             * @member
+             * @type {boolean}
+             */
+            this["canSelfInstall"] = false;
         }
 
         Object.assign(this, $$source);
@@ -2586,6 +2684,33 @@ export class WindowsServiceCandidate {
              */
             this["serviceMode"] = false;
         }
+        if (/** @type {any} */(false)) {
+            /**
+             * Source names the service manager that produced the candidate. An empty
+             * value keeps the original Windows-only behavior.
+             * @member
+             * @type {string | undefined}
+             */
+            this["source"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * DefinitionPath points at the file that defines the service, when the
+             * platform has one (a launchd plist, for example). Windows leaves it empty.
+             * @member
+             * @type {string | undefined}
+             */
+            this["definitionPath"] = undefined;
+        }
+        if (/** @type {any} */(false)) {
+            /**
+             * Scope names the systemd scope ("system" or "user") when the candidate came
+             * from a Linux service manager.
+             * @member
+             * @type {string | undefined}
+             */
+            this["scope"] = undefined;
+        }
 
         Object.assign(this, $$source);
     }
@@ -2626,3 +2751,4 @@ const $$createType16 = $Create.Array($Create.Any);
 const $$createType17 = $Create.Map($Create.Any, $Create.Any);
 const $$createType18 = StatusCheck.createFrom;
 const $$createType19 = $Create.Nullable($$createType18);
+const $$createType20 = Capabilities.createFrom;

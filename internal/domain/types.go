@@ -15,7 +15,7 @@ const (
 	// SourceLaunchdService marks a macOS launchd job imported from the local
 	// user agent or daemon directories.
 	SourceLaunchdService        = "launchd-service"
-	WindowsServiceNotesPrefix   = "来自 Windows 服务："
+	WindowsServiceNotesPrefix   = "来自系统服务："
 	LaunchdServiceNotesPrefix   = "来自 launchd 服务："
 	SystemdServiceNotesPrefix   = "来自 systemd 服务："
 	TypeDockerApp               = "docker-app"
@@ -135,6 +135,9 @@ type ThemeSettings struct {
 	IconColor       string `json:"iconColor"`
 	BadgeColor      string `json:"badgeColor"`
 	Style           string `json:"style"`
+	// GlassOpacity is the percentage of theme background painted under the
+	// glass style: lower values let the window backdrop show through more.
+	GlassOpacity int `json:"glassOpacity"`
 }
 
 type ExecutionLog struct {

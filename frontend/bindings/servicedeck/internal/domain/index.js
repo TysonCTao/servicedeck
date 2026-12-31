@@ -5,6 +5,7 @@
 export {
     AppState,
     BasicSettings,
+    Capabilities,
     CompactWindowBounds,
     DockerContainer,
     EnvironmentEntry,

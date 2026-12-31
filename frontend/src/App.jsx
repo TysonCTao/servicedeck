@@ -840,7 +840,13 @@ function App() {
 
   useEffect(() => {
     applyThemeSettings(appliedTheme);
-  }, [appliedTheme.accentColor, appliedTheme.backgroundColor, appliedTheme.iconColor, appliedTheme.style]);
+  }, [
+    appliedTheme.accentColor,
+    appliedTheme.backgroundColor,
+    appliedTheme.iconColor,
+    appliedTheme.style,
+    appliedTheme.glassOpacity,
+  ]);
 
   useEffect(() => {
     if (!feedback) return undefined;

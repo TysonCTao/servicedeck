@@ -86,9 +86,23 @@
 }
 .panel-header.app-titlebar.app-titlebar--mac .brand-mark,
 .panel-header.app-titlebar.app-titlebar--mac .brand-mark-icon {
-  width: 20px;
-  height: 20px;
+  width: 16px;
+  height: 16px;
   border-radius: 6px;
+}
+
+/* macOS already draws a native title bar above the webview, so the in-app
+   header only needs to host the brand and the compact toggle. */
+:root[data-platform="darwin"] .panel-header.app-titlebar {
+  min-height: 32px;
+  padding-top: 2px;
+  padding-bottom: 2px;
+}
+
+/* macOS chrome reads calmer with slightly smaller navigation icons. */
+:root[data-platform="darwin"] .nav-icon {
+  width: 14px;
+  height: 14px;
 }
 
 .compact-header { padding-block: 16px; }
@@ -2160,6 +2174,58 @@ h1, h2, h3, .brand > div > span {
 .theme-effect-hint { margin: 10px 0 0; line-height: 1.6; }
 .theme-color-field + .theme-color-field { margin-top: 18px; }
 .theme-color-control { display: flex; align-items: center; gap: 10px; min-height: 42px; }
+
+.theme-opacity-field { display: grid; gap: 6px; margin: 14px 0 0; }
+.theme-opacity-field > label { font-size: 12px; color: var(--text-secondary); }
+.theme-opacity-control { display: flex; align-items: center; min-height: 26px; }
+.theme-opacity-slider {
+  position: relative;
+  flex: 1;
+  min-width: 0;
+  height: 22px;
+  display: flex;
+  align-items: center;
+}
+/* The rail is inset by half a thumb: that is exactly where the native thumb
+   centre stops at 5% and 100%, so the thumb and the track end together. */
+.theme-opacity-rail {
+  position: absolute;
+  left: 8px;
+  right: 8px;
+  height: 4px;
+  border-radius: 2px;
+  background: rgba(53, 67, 55, 0.18);
+  overflow: hidden;
+}
+.theme-opacity-fill {
+  display: block;
+  height: 100%;
+  border-radius: 2px;
+  background: var(--accent-color);
+}
+.theme-opacity-input {
+  position: relative;
+  z-index: 2;
+  width: 100%;
+  margin: 0;
+  background: transparent;
+  -webkit-appearance: none;
+  appearance: none;
+}
+.theme-opacity-input::-webkit-slider-runnable-track {
+  height: 4px;
+  background: transparent;
+}
+.theme-opacity-input::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 16px;
+  height: 16px;
+  margin-top: -6px;
+  border-radius: 50%;
+  border: 1px solid rgba(53, 67, 55, 0.22);
+  background: #fff;
+  box-shadow: 0 1px 4px rgba(22, 32, 24, 0.24);
+}
 .theme-color-control input[type="color"] {
   width: 44px;
   height: 34px;

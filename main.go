@@ -2,6 +2,7 @@ package main
 
 import (
 	"embed"
+	"net/http"
 	"os"
 	"strconv"
 	"strings"
@@ -17,6 +18,28 @@ import (
 
 //go:embed all:frontend/dist
 var assets embed.FS
+
+// noStoreMiddleware keeps every asset out of the WebView cache. A cached
+// index.html kept serving the previous bundle after a rebuild, which made UI
+// fixes look like they had no effect; the whole app is served from embedded
+// bytes, so caching buys nothing and only creates confusion.
+func noStoreMiddleware(next http.Handler) http.Handler {
+	return http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		w.Header().Set("Cache-Control", "no-store, no-cache, must-revalidate, max-age=0")
+		w.Header().Set("Pragma", "no-cache")
+		next.ServeHTTP(w, r)
+	})
+}
+
+// windowTitle adds a Beta marker to the window title so a pre-release build is
+// recognisable next to an installed stable one.
+func windowTitle() string {
+	title := platform.InstanceName()
+	if strings.Contains(strings.ToLower(domain.AppVersion), "-beta") {
+		title += " Beta"
+	}
+	return title
+}
 
 func main() {
 	launchMode, compactBounds := parseLaunchArgs(os.Args[1:])
@@ -49,13 +72,14 @@ func main() {
 	wailsApp := application.New(application.Options{
 		Name:        "ServiceDeck",
 		Description: "本地服务台",
-		Icon:        appIcon,
+		Icon:        platform.PrepareAppIcon(appIcon),
 		Services: []application.Service{
 			application.NewService(appService),
 			application.NewService(notifier),
 		},
 		Assets: application.AssetOptions{
-			Handler: application.AssetFileServerFS(assets),
+			Handler:    application.AssetFileServerFS(assets),
+			Middleware: noStoreMiddleware,
 		},
 		Windows: windowsAppOptions(appService),
 		Linux: application.LinuxOptions{
@@ -73,7 +97,7 @@ func main() {
 	backgroundType, backgroundColour := windowBackground()
 	mainWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:             "main",
-		Title:            platform.InstanceName(),
+		Title:            windowTitle(),
 		Width:            1280,
 		Height:           860,
 		MinWidth:         1200,
@@ -91,7 +115,7 @@ func main() {
 	})
 	compactWindow := wailsApp.Window.NewWithOptions(application.WebviewWindowOptions{
 		Name:        "compact",
-		Title:       platform.InstanceName() + " Compact",
+		Title:       windowTitle() + " Compact",
 		Width:       compactBounds.Width,
 		Height:      compactBounds.Height,
 		MinWidth:    domain.CompactMinWidth,

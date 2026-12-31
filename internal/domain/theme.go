@@ -19,6 +19,12 @@ const (
 	glassThemeAccent     = "#247BEB"
 	glassThemeBackground = "#DCEBFF"
 	glassThemeIcon       = "#247BEB"
+
+	// Glass opacity is a percentage; 5% is the most see-through the interface
+	// gets while text on translucent panels stays readable.
+	defaultGlassOpacity = 30
+	minGlassOpacity     = 5
+	maxGlassOpacity     = 100
 )
 
 type rgbColor struct {
@@ -33,6 +39,7 @@ func DefaultThemeSettings() ThemeSettings {
 		IconColor:       defaultThemeIcon,
 		BadgeColor:      defaultThemeAccent,
 		Style:           ThemeStyleClassic,
+		GlassOpacity:    defaultGlassOpacity,
 	}
 }
 
@@ -45,6 +52,7 @@ func NormalizeThemeSettings(input ThemeSettings) ThemeSettings {
 		BackgroundColor: canonicalThemeColorOr(input.BackgroundColor, defaultThemeBackground),
 		IconColor:       canonicalThemeColorOr(input.IconColor, defaultThemeIcon),
 		BadgeColor:      canonicalThemeColorOr(input.BadgeColor, accentColor),
+		GlassOpacity:    normalizeGlassOpacity(input.GlassOpacity),
 	}
 	normalized.Style = normalizeThemeStyle(input.Style, normalized.AccentColor, normalized.BackgroundColor, normalized.IconColor)
 	if validated, err := ValidateThemeSettings(normalized); err == nil {
@@ -94,9 +102,17 @@ func ValidateThemeSettings(input ThemeSettings) (ThemeSettings, error) {
 		BackgroundColor: formatThemeColor(background),
 		IconColor:       formatThemeColor(icon),
 		BadgeColor:      formatThemeColor(badge),
+		GlassOpacity:    normalizeGlassOpacity(input.GlassOpacity),
 	}
 	validated.Style = normalizeThemeStyle(input.Style, validated.AccentColor, validated.BackgroundColor, validated.IconColor)
 	return validated, nil
+}
+
+func normalizeGlassOpacity(value int) int {
+	if value < minGlassOpacity || value > maxGlassOpacity {
+		return defaultGlassOpacity
+	}
+	return value
 }
 
 func canonicalThemeColorOr(value, fallback string) string {
