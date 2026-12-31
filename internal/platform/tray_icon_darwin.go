@@ -6,11 +6,17 @@ import (
 	"bytes"
 	"image"
 	"image/color"
+	"image/draw"
 	"image/png"
 )
 
-// trayIconSide is the status bar icon size at 2x; AppKit draws it at 22pt.
-const trayIconSide = 44
+// trayIconSide is the status bar canvas at 2x; AppKit draws it at 22pt.
+// trayIconGlyph is the artwork size inside that canvas: menu bar icons read as
+// larger than system items when the artwork fills the whole square.
+const (
+	trayIconSide  = 44
+	trayIconGlyph = 30
+)
 
 // PrepareTrayIcon downscales the app icon for the macOS menu bar. The embedded
 // icon is a 1024px application icon, and the status item would otherwise draw it
@@ -26,9 +32,18 @@ func PrepareTrayIcon(icon []byte) []byte {
 	if source.Bounds().Dx() <= trayIconSide && source.Bounds().Dy() <= trayIconSide {
 		return icon
 	}
-	scaled := scaleToSquare(source, trayIconSide)
+	scaled := scaleToSquare(source, trayIconGlyph)
+	canvas := image.NewNRGBA(image.Rect(0, 0, trayIconSide, trayIconSide))
+	offset := (trayIconSide - trayIconGlyph) / 2
+	draw.Draw(
+		canvas,
+		image.Rect(offset, offset, offset+trayIconGlyph, offset+trayIconGlyph),
+		scaled,
+		image.Point{},
+		draw.Over,
+	)
 	var buffer bytes.Buffer
-	if err := png.Encode(&buffer, scaled); err != nil {
+	if err := png.Encode(&buffer, canvas); err != nil {
 		return icon
 	}
 	return buffer.Bytes()

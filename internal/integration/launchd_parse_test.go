@@ -50,7 +50,7 @@ func TestBuildLaunchdCandidate(t *testing.T) {
 		Label:            "com.example.redis",
 		ProgramArguments: []string{"/usr/local/bin/redis-server", "/usr/local/etc/redis.conf"},
 	}
-	candidate := buildLaunchdCandidate(job, definition, "/Users/me/Library/LaunchAgents/com.example.redis.plist")
+	candidate := buildLaunchdCandidate(job, definition, "/Users/me/Library/LaunchAgents/com.example.redis.plist", launchdScopeGUI)
 
 	if candidate.Name != "com.example.redis" || candidate.Source != domain.SourceLaunchdService {
 		t.Fatalf("candidate identity = %+v", candidate)
@@ -65,7 +65,7 @@ func TestBuildLaunchdCandidate(t *testing.T) {
 		t.Fatalf("candidate paths = %+v", candidate)
 	}
 
-	stopped := buildLaunchdCandidate(launchdJob{Label: "com.example.redis", PID: -1, LastExitStatus: 2}, definition, "")
+	stopped := buildLaunchdCandidate(launchdJob{Label: "com.example.redis", PID: -1, LastExitStatus: 2}, definition, "", launchdScopeGUI)
 	if stopped.State != "stopped" || stopped.Status != "exit 2" {
 		t.Fatalf("stopped candidate = %+v", stopped)
 	}
@@ -74,5 +74,57 @@ func TestBuildLaunchdCandidate(t *testing.T) {
 func TestLaunchdLabelFromPath(t *testing.T) {
 	if got := launchdLabelFromPath("/Users/me/Library/LaunchAgents/com.example.redis.plist"); got != "com.example.redis" {
 		t.Fatalf("label = %q", got)
+	}
+}
+
+func TestParseLaunchctlPrintState(t *testing.T) {
+	output := "system/com.oracle.oss.mysql.mysqld = {\n" +
+		"\tactive count = 1\n" +
+		"\tstate = running\n" +
+		"\t\t--pid-file=/usr/local/mysql/data/mysqld.local.pid\n" +
+		"\tpid = 23105\n" +
+		"}\n"
+	if running, pid := parseLaunchctlPrintState(output); !running || pid != 23105 {
+		t.Fatalf("running=%v pid=%d, want running and 23105", running, pid)
+	}
+	if running, pid := parseLaunchctlPrintState("state = not running\n"); running || pid != -1 {
+		t.Fatalf("idle job reported as running=%v pid=%d", running, pid)
+	}
+}
+
+func TestLaunchdProgramName(t *testing.T) {
+	cases := []struct {
+		label   string
+		program string
+		args    []string
+		want    string
+	}{
+		{
+			label:   "local.jenkins",
+			program: "/usr/local/jdk/bin/java",
+			args:    []string{"/usr/local/jdk/bin/java", "-jar", "/usr/local/jenkins/jenkins.war", "--httpPort=8082"},
+			want:    "jenkins",
+		},
+		{
+			label:   "local.tomcat",
+			program: "/usr/local/tomcat/bin/catalina.sh",
+			args:    []string{"/usr/local/tomcat/bin/catalina.sh", "run"},
+			want:    "catalina",
+		},
+		{
+			label:   "com.oracle.oss.mysql.mysqld",
+			program: "/usr/local/mysql/bin/mysqld",
+			want:    "mysqld",
+		},
+		{
+			label:   "local.jvmthing",
+			program: "/usr/bin/java",
+			want:    "jvmthing",
+		},
+	}
+	for _, test := range cases {
+		if got := launchdProgramName(test.label, test.program, test.args); got != test.want {
+			t.Fatalf("launchdProgramName(%q, %q) = %q, want %q", test.label, test.program, got, test.want)
+		}
 	}
 }

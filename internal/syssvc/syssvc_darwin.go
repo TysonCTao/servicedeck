@@ -30,7 +30,7 @@ func (launchdManager) Handles(item domain.ManagedService) bool {
 // "stopped", not an error: only a timeout or a launchctl that cannot start
 // leaves the state unknown.
 func (launchdManager) Status(r Runner, item domain.ManagedService, writeLog bool, timeout time.Duration) (string, error) {
-	command := fmt.Sprintf("/bin/launchctl print %s", launchdTarget(item.ServiceName))
+	command := fmt.Sprintf("/bin/launchctl print %s", launchdTargetFor(item))
 	var (
 		output string
 		err    error
@@ -61,32 +61,51 @@ func (launchdManager) Status(r Runner, item domain.ManagedService, writeLog bool
 // StartSpec kickstarts the job, bootstrapping its plist first when launchd does
 // not know the label yet.
 func (launchdManager) StartSpec(item domain.ManagedService) (string, string) {
-	target := launchdTarget(item.ServiceName)
+	target := launchdTargetFor(item)
 	plist := strings.TrimSpace(item.SourceRef)
 	if plist == "" {
-		return fmt.Sprintf("/bin/launchctl kickstart -k %s", target), ""
+		return launchdEscalate(item, fmt.Sprintf("/bin/launchctl kickstart -k %s", target)), ""
 	}
-	return fmt.Sprintf(
+	command := fmt.Sprintf(
 		`if /bin/launchctl print %s >/dev/null 2>&1; then /bin/launchctl kickstart -k %s; else /bin/launchctl bootstrap %s %s && /bin/launchctl kickstart -k %s; fi`,
-		target, target, launchdDomain(), shellSingleQuote(plist), target,
-	), ""
+		target, target, launchdDomainFor(item), shellSingleQuote(plist), target,
+	)
+	return launchdEscalate(item, command), ""
 }
 
 // StopSpec unloads the job. Unloading is the launchd equivalent of stopping a
 // registered service: the process exits and the job stays on disk, so starting
 // it again re-bootstraps the same plist.
 func (launchdManager) StopSpec(item domain.ManagedService) (string, string) {
-	return fmt.Sprintf("/bin/launchctl bootout %s", launchdTarget(item.ServiceName)), ""
+	command := fmt.Sprintf("/bin/launchctl bootout %s", launchdTargetFor(item))
+	return launchdEscalate(item, command), ""
 }
 
-// launchdDomain returns the per-user GUI domain of the current session.
-func launchdDomain() string {
+// launchdDomainFor returns the launchd domain a job lives in: system daemons
+// under /Library/LaunchDaemons run in the system domain, everything imported
+// from the agent directories runs in the current user's GUI domain.
+func launchdDomainFor(item domain.ManagedService) string {
+	if strings.HasPrefix(strings.TrimSpace(item.SourceRef), "/Library/LaunchDaemons/") {
+		return "system"
+	}
 	return "gui/" + strconv.Itoa(os.Getuid())
 }
 
-// launchdTarget builds "<domain>/<label>", quoting the label for the shell.
-func launchdTarget(label string) string {
-	return launchdDomain() + "/" + shellSingleQuote(strings.TrimSpace(label))
+// launchdTargetFor builds "<domain>/<label>", quoting the label for the shell.
+func launchdTargetFor(item domain.ManagedService) string {
+	return launchdDomainFor(item) + "/" + shellSingleQuote(strings.TrimSpace(item.ServiceName))
+}
+
+// launchdEscalate wraps a command for the system domain in the standard macOS
+// authorisation dialog: a GUI app cannot gain root on its own, and osascript is
+// what every non-privileged mac app uses for this.
+func launchdEscalate(item domain.ManagedService, command string) string {
+	if launchdDomainFor(item) != "system" {
+		return command
+	}
+	escaped := strings.ReplaceAll(command, `\`, `\\`)
+	escaped = strings.ReplaceAll(escaped, `"`, `\"`)
+	return fmt.Sprintf(`/usr/bin/osascript -e 'do shell script "%s" with administrator privileges'`, escaped)
 }
 
 // parseLaunchdStatus mirrors parseLaunchctlPrint in the integration package

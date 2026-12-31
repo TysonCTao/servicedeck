@@ -94,11 +94,7 @@ func darwinLaunchdServiceProcesses(r *command.Runner) []WindowsServiceProcess {
 	if r == nil {
 		return nil
 	}
-	output, err := r.RunRaw("/bin/launchctl list", "", 15*time.Second)
-	if err != nil {
-		return nil
-	}
-	jobs := parseLaunchctlList(output)
+	jobs := listLaunchdJobs(r)
 	services := make([]WindowsServiceProcess, 0, len(jobs))
 	for _, job := range jobs {
 		if job.PID <= 0 {
