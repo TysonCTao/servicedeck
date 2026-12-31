@@ -12,7 +12,17 @@ import (
 const windowsServicePortsRefreshInterval = 20 * time.Second
 
 func isScannedWindowsServiceForPorts(item domain.ManagedService) bool {
-	return item.Source == domain.SourceWindowsService && item.IsService && strings.TrimSpace(item.ServiceName) != ""
+	if !item.IsService || strings.TrimSpace(item.ServiceName) == "" {
+		return false
+	}
+	// Ports are refreshed for services imported from a native service scan;
+	// manually added services keep the ports the user entered.
+	switch item.Source {
+	case domain.SourceWindowsService, domain.SourceLaunchdService, domain.SourceSystemdService:
+		return true
+	default:
+		return false
+	}
 }
 
 // refreshScannedWindowsServicePorts refreshes ports only for services imported
